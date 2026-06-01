@@ -411,7 +411,11 @@ if (!singleInstanceLock) {
         nmElectronDir = unpackedElectron;
       }
     }
-    registerNativeMessagingHosts(nmElectronDir);
+    registerNativeMessagingHosts({
+      electronDir: nmElectronDir,
+      userDataDir: app.getPath('userData'),
+      execPath: process.execPath,
+    });
 
     const initialProtocolArg = process.argv.find((arg) => typeof arg === 'string' && arg.startsWith(`${APP_PROTOCOL}://`));
     if (pendingProtocolUrl) {

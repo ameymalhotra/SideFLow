@@ -41,13 +41,16 @@
   "build": {
     "appId": "ai.sideflow.desktop",
     "productName": "SideFlow",
+    "electronVersion": "41.0.4",
     "asar": true,
     "asarUnpack": [
-      "electron/native-host/**"
+      "electron/**",
+      "node_modules/ws/**"
     ],
     "files": [
       "dist/**/*",
       "electron/**/*",
+      "node_modules/ws/**/*",
       "package.json"
     ],
     "protocols": [
