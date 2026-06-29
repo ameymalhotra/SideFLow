@@ -197,6 +197,10 @@ function registerNativeMessagingHosts({ electronDir, userDataDir, execPath = pro
 
   const manifest = {
     name: HOST_NAME,
+    // Required by Chrome's manifest parser. A missing/invalid description makes
+    // NativeMessagingHostManifest::Parse fail, which Chrome surfaces to the
+    // extension as the misleading "Specified native messaging host not found".
+    description: 'SideFlow Desktop native messaging bridge',
     path: path.resolve(launcherPath),
     type: 'stdio',
     allowed_origins: origins,

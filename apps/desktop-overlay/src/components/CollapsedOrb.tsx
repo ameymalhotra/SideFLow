@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { AnimationEvent, CSSProperties, KeyboardEvent } from 'react';
+import type { CSSProperties, KeyboardEvent } from 'react';
 
 export type ExpansionOrigin = { originX: number; originY: number };
 
@@ -10,7 +10,6 @@ type Props = {
 const DEFAULT_INFO = { orbLeft: 36, orbTop: 36, originX: 50, originY: 50 };
 
 export function CollapsedOrb({ onExpandComplete }: Props) {
-  const [burst, setBurst] = useState(false);
   const [orbOffset, setOrbOffset] = useState<{ left: number; top: number } | null>(null);
   const openedRef = useRef(false);
   const preparingRef = useRef(false);
@@ -43,7 +42,7 @@ export function CollapsedOrb({ onExpandComplete }: Props) {
   };
 
   const runOpen = async () => {
-    if (burst || preparingRef.current) return;
+    if (preparingRef.current || openedRef.current) return;
     preparingRef.current = true;
 
     try {
@@ -58,8 +57,17 @@ export function CollapsedOrb({ onExpandComplete }: Props) {
         return;
       }
 
+      // Safety net in case prepareExpand never resolves; finishOpen is idempotent.
+      fallbackTimerRef.current = window.setTimeout(() => {
+        finishOpen({ originX: info.originX, originY: info.originY });
+      }, 400);
+
+      // Grow the window to panel size FIRST so the orb stays on-screen, then pin
+      // it to its spot inside the panel so the morph grows straight out of it.
+      // (Doing this before the resize would push the orb outside the 68px window
+      // and make it blink out for a few frames.)
+      await window.electronAPI?.prepareExpand?.();
       setOrbOffset({ left: info.orbLeft, top: info.orbTop });
-      setBurst(true);
 
       await new Promise<void>((resolve) => {
         requestAnimationFrame(() => {
@@ -67,11 +75,7 @@ export function CollapsedOrb({ onExpandComplete }: Props) {
         });
       });
 
-      await window.electronAPI?.prepareExpand?.();
-
-      fallbackTimerRef.current = window.setTimeout(() => {
-        finishOpen({ originX: info.originX, originY: info.originY });
-      }, 400);
+      finishOpen({ originX: info.originX, originY: info.originY });
     } catch (e) {
       console.warn('[SideFlow] runOpen failed:', e);
       preparingRef.current = false;
@@ -82,13 +86,6 @@ export function CollapsedOrb({ onExpandComplete }: Props) {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     e.preventDefault();
     void runOpen();
-  };
-
-  const handleAnimationEnd = (e: AnimationEvent<HTMLDivElement>) => {
-    if (!burst) return;
-    if (e.animationName !== 'collapsed-orb-burst' && e.animationName !== 'collapsed-orb-burst-fade') return;
-    if (e.target !== e.currentTarget) return;
-    finishOpen();
   };
 
   const orbStyle: CSSProperties | undefined = orbOffset
@@ -102,11 +99,10 @@ export function CollapsedOrb({ onExpandComplete }: Props) {
     <div
       role="button"
       tabIndex={0}
-      className={['collapsed-orb', burst ? 'collapsed-orb--burst' : ''].filter(Boolean).join(' ')}
+      className="collapsed-orb"
       style={orbStyle}
       onClick={() => void runOpen()}
       onKeyDown={handleKeyDown}
-      onAnimationEnd={handleAnimationEnd}
       aria-label="Open SideFlow"
     >
       <svg
@@ -120,16 +116,16 @@ export function CollapsedOrb({ onExpandComplete }: Props) {
       >
         <defs>
           <linearGradient id="collapsed-orb-glow" x1="12" y1="8" x2="36" y2="42" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#79b6ff" stopOpacity="0.95" />
-            <stop offset="0.5" stopColor="#7f93ff" stopOpacity="0.80" />
-            <stop offset="1" stopColor="#89e0ff" stopOpacity="0.55" />
+            <stop stopColor="hsl(211, 92%, 64%)" stopOpacity="0.95" />
+            <stop offset="0.5" stopColor="hsl(211, 92%, 60%)" stopOpacity="0.8" />
+            <stop offset="1" stopColor="hsl(211, 92%, 66%)" stopOpacity="0.55" />
           </linearGradient>
           <linearGradient id="collapsed-orb-ring" x1="24" y1="4" x2="24" y2="44" gradientUnits="userSpaceOnUse">
-            <stop stopColor="rgba(137,224,255,0.32)" />
-            <stop offset="1" stopColor="rgba(121,182,255,0.08)" />
+            <stop stopColor="hsl(211, 92%, 64%)" stopOpacity="0.32" />
+            <stop offset="1" stopColor="hsl(211, 92%, 60%)" stopOpacity="0.08" />
           </linearGradient>
           <radialGradient id="collapsed-orb-core" cx="24" cy="22" r="14" gradientUnits="userSpaceOnUse">
-            <stop stopColor="rgba(121,182,255,0.10)" />
+            <stop stopColor="hsl(211, 92%, 60%)" stopOpacity="0.1" />
             <stop offset="1" stopColor="transparent" />
           </radialGradient>
           <linearGradient id="collapsed-orb-reflect" x1="14" y1="10" x2="32" y2="30" gradientUnits="userSpaceOnUse">
