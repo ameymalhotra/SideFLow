@@ -24,6 +24,33 @@ export default function ManagerApp() {
   const [modelId, setModelId] = useState('');
   const [modelLabel, setModelLabel] = useState('');
   const [userError, setUserError] = useState<string | null>(null);
+  const [ollamaModels, setOllamaModels] = useState<
+    Array<{ modelId: string; label: string; paramSize: string }>
+  >([]);
+  const [ollamaLoading, setOllamaLoading] = useState(false);
+  const [ollamaError, setOllamaError] = useState<string | null>(null);
+
+  const detectOllamaModels = useCallback(async () => {
+    setOllamaLoading(true);
+    setOllamaError(null);
+    try {
+      const result = await window.electronAPI?.listOllamaModels?.();
+      if (!result || !result.ok) {
+        setOllamaModels([]);
+        setOllamaError(result?.error ?? 'Could not reach Ollama.');
+        return;
+      }
+      setOllamaModels(result.models);
+      if (result.models.length === 0) {
+        setOllamaError('Ollama is running but has no models. Try `ollama pull llama3.2`.');
+      }
+    } catch (e) {
+      setOllamaModels([]);
+      setOllamaError(e instanceof Error ? e.message : 'Could not reach Ollama.');
+    } finally {
+      setOllamaLoading(false);
+    }
+  }, []);
 
   const reportError = useCallback((label: string, err: unknown) => {
     console.error(label, err);
@@ -763,6 +790,63 @@ export default function ManagerApp() {
                         >
                           Save model
                         </button>
+
+                        {modelProviderId === 'ollama' ? (
+                          <div className="mt-1 border-t border-white/10 pt-3">
+                            <button
+                              type="button"
+                              className="w-full rounded-2xl border border-white/12 bg-white/[0.06] px-4 py-2.5 text-[13px] text-white transition-colors hover:bg-white/10 disabled:opacity-50"
+                              disabled={ollamaLoading}
+                              onClick={detectOllamaModels}
+                            >
+                              {ollamaLoading ? 'Detecting…' : 'Detect installed models'}
+                            </button>
+                            {ollamaError ? (
+                              <div className="mt-2 rounded-xl border border-rose-200/18 bg-rose-300/10 px-3 py-2 text-[12px] text-[color:var(--sf-text)]">
+                                {ollamaError}
+                              </div>
+                            ) : null}
+                            {ollamaModels.length > 0 ? (
+                              <div className="mt-2 space-y-1.5">
+                                {ollamaModels.map((m) => {
+                                  const added = desktopState.connectedModels.some(
+                                    (cm) => cm.id === `ollama:${m.modelId}`,
+                                  );
+                                  return (
+                                    <button
+                                      key={m.modelId}
+                                      type="button"
+                                      disabled={added}
+                                      className="flex w-full items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-left transition-colors hover:bg-white/[0.07] disabled:opacity-50 disabled:hover:bg-white/[0.04]"
+                                      onClick={async () => {
+                                        try {
+                                          const nextState = await window.electronAPI?.saveModel?.({
+                                            providerId: 'ollama',
+                                            modelId: m.modelId,
+                                            label: m.label,
+                                          });
+                                          if (nextState) setDesktopState(nextState);
+                                        } catch (e) {
+                                          reportError('Add Ollama model failed', e);
+                                        }
+                                      }}
+                                    >
+                                      <span className="min-w-0">
+                                        <span className="block truncate text-[13px] text-white">{m.label}</span>
+                                        {m.paramSize ? (
+                                          <span className="block text-[11px] text-[color:var(--sf-muted)]">{m.paramSize}</span>
+                                        ) : null}
+                                      </span>
+                                      <span className="shrink-0 text-[11px] text-[color:var(--sf-text-2)]">
+                                        {added ? 'Added' : 'Add'}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            ) : null}
+                          </div>
+                        ) : null}
                       </div>
                     </div>
                   </div>

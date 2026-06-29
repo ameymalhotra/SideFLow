@@ -5,6 +5,7 @@ export const DEFAULT_DESKTOP_STATE: DesktopState = {
   selectedModelId: null,
   conversations: [],
   sideflowChats: [],
+  activeSideflowChatByConversation: {},
   activeConversationId: null,
   preferences: {
     showFloatingOrb: true,

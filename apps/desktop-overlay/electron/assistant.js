@@ -27,12 +27,12 @@ function pickModel(state) {
   );
 }
 
-function buildSideflowChat({ conversation, existingChat, question, fullText }) {
+function buildSideflowChat({ conversation, existingChat, chatId, question, fullText }) {
   const now = Date.now();
-  const chatId = existingChat?.id ?? `sideflow-${now}`;
+  const resolvedId = existingChat?.id ?? chatId ?? `sideflow-${now}`;
   const prevMessages = existingChat?.messages ?? [];
   return {
-    id: chatId,
+    id: resolvedId,
     sourceConversationId: conversation.id,
     sourceLabel: `${conversation.site.toUpperCase()} • ${conversation.lastMessagePreview.slice(0, 72)}`,
     sourceSite: conversation.site,
@@ -57,10 +57,11 @@ function buildSideflowChat({ conversation, existingChat, question, fullText }) {
  * @param {(fullText: string) => void} deps.onDone     - final text once the stream completes
  * @param {(error: string) => void} deps.onError       - terminal failure message
  * @param {() => void} deps.onSideflowChatPersisted    - hook to refresh listeners after persistence
- * @param {{ question?: unknown }} payload
- * @returns {Promise<{ ok: boolean, content: string }>}
+ * @param {AbortSignal} [deps.signal]                  - cancels the stream mid-flight
+ * @param {{ question?: unknown, mode?: 'regenerate' }} payload
+ * @returns {Promise<{ ok: boolean, content: string, aborted?: boolean }>}
  */
-async function runAssistantTurn({ desktopStore, onChunk, onDone, onError, onSideflowChatPersisted }, payload) {
+async function runAssistantTurn({ desktopStore, onChunk, onDone, onError, onSideflowChatPersisted, signal }, payload) {
   const conversation = pickActiveConversation(desktopStore.getState());
   if (!conversation || !Array.isArray(conversation.messages) || conversation.messages.length === 0) {
     return { ok: false, content: NO_CHAT_CONTEXT_MESSAGE };
@@ -94,32 +95,60 @@ async function runAssistantTurn({ desktopStore, onChunk, onDone, onError, onSide
     };
   }
 
-  const existingChat = state.sideflowChats.find(
-    (chat) => chat.sourceConversationId === conversation.id,
-  );
+  // Resolve the active follow-up thread for this conversation. A "pending" result
+  // is a brand-new thread that has no persisted record yet — we keep its id but
+  // treat its history as empty.
+  const activeChat = desktopStore.getActiveSideflowChat(conversation.id);
+  const activeChatId = activeChat?.id ?? null;
+  const storedChat = activeChat && !activeChat.pending ? activeChat : null;
+
+  // On regenerate, drop the last user+assistant pair so the question isn't
+  // duplicated in history and the prior answer is replaced rather than appended.
+  const existingChat =
+    safePayload.mode === 'regenerate' && storedChat
+      ? { ...storedChat, messages: storedChat.messages.slice(0, -2) }
+      : storedChat;
 
   const messages = assembleMessages(conversation, existingChat, question);
 
   onChunk('');
 
   try {
-    const fullText = await streamInference({
+    const { text: fullText, aborted } = await streamInference({
       messages,
       apiKey,
       providerId: model.providerId,
       modelId: model.modelId ?? model.id,
       apiBaseUrl: provider?.apiBaseUrl,
       onChunk,
+      signal,
     });
 
-    const nextSideflowChat = buildSideflowChat({ conversation, existingChat, question, fullText });
+    // On a user-cancelled turn, finalize the visible bubble but do NOT persist
+    // the truncated answer — a half-finished response would otherwise be fed
+    // back as prior-turn context on every subsequent question.
+    if (aborted) {
+      onDone(fullText);
+      return { ok: true, content: fullText, aborted: true };
+    }
+
+    const nextSideflowChat = buildSideflowChat({
+      conversation,
+      existingChat,
+      chatId: activeChatId,
+      question,
+      fullText,
+    });
     const updatedState = desktopStore.getState();
     const otherChats = updatedState.sideflowChats.filter((c) => c.id !== nextSideflowChat.id);
     desktopStore.replaceSideflowChats([nextSideflowChat, ...otherChats]);
+    // Pin the pointer to the thread we just wrote (materializes a pending new
+    // thread, and anchors the legacy fallback-to-most-recent case).
+    desktopStore.setActiveSideflowChat({ conversationId: conversation.id, chatId: nextSideflowChat.id });
 
     onDone(fullText);
     onSideflowChatPersisted();
-    return { ok: true, content: fullText };
+    return { ok: true, content: fullText, aborted: false };
   } catch (err) {
     const errorMsg = err instanceof Error ? err.message : 'Unknown inference error';
     onError(errorMsg);

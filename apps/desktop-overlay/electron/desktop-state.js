@@ -18,6 +18,8 @@ const DEFAULT_STATE = {
   selectedModelId: null,
   conversations: [],
   sideflowChats: [],
+  /** Per-conversation pointer to the active follow-up thread: { [conversationId]: sideflowChatId }. */
+  activeSideflowChatByConversation: {},
   activeConversationId: null,
   preferences: {
     /** When false, the floating orb is hidden while collapsed; use Ctrl+Q to open the chat panel. */
@@ -170,6 +172,19 @@ function normalizeSideflowChat(raw) {
   };
 }
 
+function normalizeSideflowPointers(raw) {
+  if (!raw || typeof raw !== 'object') return {};
+  const out = {};
+  for (const [conversationId, chatId] of Object.entries(raw)) {
+    // Keep pointers leniently — a chatId may reference a thread that hasn't been
+    // materialized yet (a "pending" new chat that gets a record on first answer).
+    if (typeof conversationId === 'string' && typeof chatId === 'string' && chatId) {
+      out[conversationId] = chatId;
+    }
+  }
+  return out;
+}
+
 function normalizeState(raw) {
   const state = cloneDefaultState();
   state.providers = Array.isArray(raw?.providers)
@@ -188,6 +203,7 @@ function normalizeState(raw) {
   state.sideflowChats = Array.isArray(raw?.sideflowChats)
     ? raw.sideflowChats.map(normalizeSideflowChat).filter(Boolean).sort((a, b) => b.updatedAt - a.updatedAt)
     : [];
+  state.activeSideflowChatByConversation = normalizeSideflowPointers(raw?.activeSideflowChatByConversation);
   state.activeConversationId =
     typeof raw?.activeConversationId === 'string' && state.conversations.some((c) => c.id === raw.activeConversationId)
       ? raw.activeConversationId
@@ -238,6 +254,29 @@ function writeSecrets(value) {
 
 function providerLabelFor(providerId) {
   return PROVIDER_CATALOG.find((provider) => provider.id === providerId)?.label ?? providerId;
+}
+
+function threadsForConversation(state, conversationId) {
+  return state.sideflowChats
+    .filter((chat) => chat.sourceConversationId === conversationId)
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+/**
+ * Resolve the active follow-up thread for a conversation.
+ * - If a pointer is set: return the matching record, or `{ id, pending: true }`
+ *   when the thread hasn't been materialized yet (new chat before its first answer).
+ * - Otherwise fall back to the most-recent thread (keeps legacy 1:1 data working).
+ * Returns `null` when the conversation has no threads and no pointer.
+ */
+function resolveActiveSideflowChat(state, conversationId) {
+  if (typeof conversationId !== 'string' || !conversationId) return null;
+  const pointerId = state.activeSideflowChatByConversation?.[conversationId] ?? null;
+  if (pointerId) {
+    const existing = state.sideflowChats.find((chat) => chat.id === pointerId);
+    return existing ?? { id: pointerId, pending: true };
+  }
+  return threadsForConversation(state, conversationId)[0] ?? null;
 }
 
 function createDesktopStateStore() {
@@ -380,10 +419,12 @@ function createDesktopStateStore() {
     if (typeof id !== 'string') return getPublicState();
     const remainingConversations = state.conversations.filter((conversation) => conversation.id !== id);
     const remainingSideflowChats = state.sideflowChats.filter((chat) => chat.sourceConversationId !== id);
+    const { [id]: _removedPointer, ...remainingPointers } = state.activeSideflowChatByConversation;
     state = normalizeState({
       ...state,
       conversations: remainingConversations,
       sideflowChats: remainingSideflowChats,
+      activeSideflowChatByConversation: remainingPointers,
       activeConversationId:
         state.activeConversationId === id ? remainingConversations[0]?.id ?? null : state.activeConversationId,
     });
@@ -424,10 +465,14 @@ function createDesktopStateStore() {
     const remainingSideflow = state.sideflowChats.filter(
       (chat) => !removedIds.has(chat.sourceConversationId ?? ''),
     );
+    const remainingPointers = Object.fromEntries(
+      Object.entries(state.activeSideflowChatByConversation).filter(([conversationId]) => !removedIds.has(conversationId)),
+    );
     state = normalizeState({
       ...state,
       conversations: remaining,
       sideflowChats: remainingSideflow,
+      activeSideflowChatByConversation: remainingPointers,
       activeConversationId: nextActive,
     });
     persist();
@@ -489,6 +534,79 @@ function createDesktopStateStore() {
     return getPublicState();
   };
 
+  const getActiveSideflowChat = (conversationId) => resolveActiveSideflowChat(state, conversationId);
+
+  const getActiveSideflowChatId = (conversationId) => resolveActiveSideflowChat(state, conversationId)?.id ?? null;
+
+  /** Start a fresh follow-up thread for a conversation, preserving existing ones. */
+  const startNewSideflowChat = ({ conversationId } = {}) => {
+    if (typeof conversationId !== 'string' || !conversationId) return getPublicState();
+    const chatId = `sideflow-${Date.now()}`;
+    state = normalizeState({
+      ...state,
+      activeSideflowChatByConversation: {
+        ...state.activeSideflowChatByConversation,
+        [conversationId]: chatId,
+      },
+    });
+    persist();
+    // Surface the new id so the caller can hydrate to it immediately.
+    return { ...getPublicState(), newSideflowChatId: chatId };
+  };
+
+  /** Switch which existing follow-up thread is active for a conversation. */
+  const setActiveSideflowChat = ({ conversationId, chatId } = {}) => {
+    if (typeof conversationId !== 'string' || !conversationId || typeof chatId !== 'string' || !chatId) {
+      return getPublicState();
+    }
+    state = normalizeState({
+      ...state,
+      activeSideflowChatByConversation: {
+        ...state.activeSideflowChatByConversation,
+        [conversationId]: chatId,
+      },
+    });
+    persist();
+    return getPublicState();
+  };
+
+  /** Delete a single follow-up thread; repoint the conversation if it was active. */
+  const deleteSideflowChat = ({ chatId } = {}) => {
+    if (typeof chatId !== 'string' || !chatId) return getPublicState();
+    const target = state.sideflowChats.find((chat) => chat.id === chatId);
+    const remaining = state.sideflowChats.filter((chat) => chat.id !== chatId);
+    const pointers = { ...state.activeSideflowChatByConversation };
+    const conversationId = target?.sourceConversationId ?? null;
+    if (conversationId && pointers[conversationId] === chatId) {
+      const fallback = remaining
+        .filter((chat) => chat.sourceConversationId === conversationId)
+        .sort((a, b) => b.updatedAt - a.updatedAt)[0];
+      if (fallback) {
+        pointers[conversationId] = fallback.id;
+      } else {
+        delete pointers[conversationId];
+      }
+    }
+    state = normalizeState({
+      ...state,
+      sideflowChats: remaining,
+      activeSideflowChatByConversation: pointers,
+    });
+    persist();
+    return getPublicState();
+  };
+
+  /** Reset the follow-up thread for one synced conversation (the overlay "New chat" action). */
+  const clearSideflowChatForConversation = ({ conversationId } = {}) => {
+    if (typeof conversationId !== 'string') return getPublicState();
+    state = normalizeState({
+      ...state,
+      sideflowChats: state.sideflowChats.filter((chat) => chat.sourceConversationId !== conversationId),
+    });
+    persist();
+    return getPublicState();
+  };
+
   const setPreferences = (patch) => {
     if (!patch || typeof patch !== 'object') return getPublicState();
     const next = { ...state.preferences };
@@ -516,6 +634,12 @@ function createDesktopStateStore() {
     removeConversationForSiteLeave,
     getApiKeyForProvider,
     replaceSideflowChats,
+    clearSideflowChatForConversation,
+    getActiveSideflowChat,
+    getActiveSideflowChatId,
+    startNewSideflowChat,
+    setActiveSideflowChat,
+    deleteSideflowChat,
     setPreferences,
   };
 }

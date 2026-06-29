@@ -31,38 +31,67 @@ html[data-sideflow-ui='collapsed'] #root {
 }
 
 :root {
-  --sf-bg: #0b111c;
-  --sf-text: rgba(244, 249, 255, 0.95);
-  --sf-text-2: rgba(228, 238, 251, 0.82);
-  --sf-muted: rgba(211, 224, 240, 0.58);
-  --sf-line: rgba(255, 255, 255, 0.12);
+  /* "Quiet Glass" — warm-graphite near-monochrome surfaces, one restrained accent.
+     Var names are stable: ~40 call sites + Tailwind var() bindings depend on them. */
+  --sf-bg: #131419;
 
-  --sf-surface-1: rgba(12, 18, 31, 0.72);
-  --sf-surface-2: rgba(10, 16, 30, 0.78);
-  --sf-surface-soft: rgba(255, 255, 255, 0.07);
-  --sf-surface-strong: rgba(255, 255, 255, 0.12);
+  /* Text — true neutral, no blue cast so the accent is the only color in the room */
+  --sf-text: rgba(247, 248, 250, 0.96);
+  --sf-text-2: rgba(236, 238, 242, 0.78);
+  --sf-muted: rgba(228, 231, 237, 0.5);
+  --sf-line: rgba(255, 255, 255, 0.1);
 
-  --sf-border-soft: rgba(255, 255, 255, 0.14);
-  --sf-border-medium: rgba(255, 255, 255, 0.24);
+  /* Surfaces — warm graphite glass */
+  --sf-surface-1: rgba(23, 24, 29, 0.74);
+  --sf-surface-2: rgba(16, 17, 22, 0.8);
+  --sf-surface-soft: rgba(255, 255, 255, 0.055);
+  --sf-surface-strong: rgba(255, 255, 255, 0.1);
+  /* Popover/menu surface — near-opaque so content behind never bleeds through */
+  --sf-surface-pop: rgba(22, 23, 28, 0.985);
 
-  --sf-accent-a: #79b6ff;
-  --sf-accent-b: #7f93ff;
-  --sf-accent-c: #89e0ff;
-  --sf-accent-gradient: linear-gradient(140deg, var(--sf-accent-a), var(--sf-accent-b) 60%, var(--sf-accent-c));
+  --sf-border-soft: rgba(255, 255, 255, 0.11);
+  --sf-border-medium: rgba(255, 255, 255, 0.2);
 
+  /* Single accent — defined once as HSL channels so opacity/lightness variants compose */
+  --sf-accent-h: 211;
+  --sf-accent-s: 92%;
+  --sf-accent-l: 60%;
+  --sf-accent: hsl(var(--sf-accent-h) var(--sf-accent-s) var(--sf-accent-l));
+  --sf-accent-soft: hsl(var(--sf-accent-h) var(--sf-accent-s) var(--sf-accent-l) / 0.16);
+  --sf-accent-ring: hsl(var(--sf-accent-h) var(--sf-accent-s) var(--sf-accent-l) / 0.4);
+  /* Legacy a/b/c collapse to the one accent; gradient flattens to a single-hue two-stop. */
+  --sf-accent-a: var(--sf-accent);
+  --sf-accent-b: var(--sf-accent);
+  --sf-accent-c: var(--sf-accent);
+  --sf-accent-gradient: linear-gradient(
+    145deg,
+    hsl(var(--sf-accent-h) var(--sf-accent-s) 63%),
+    hsl(var(--sf-accent-h) var(--sf-accent-s) 54%)
+  );
+
+  /* Depth — softer, flatter, single ambient shadow */
   --sf-shadow-panel:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.25),
-    0 24px 56px rgba(2, 8, 20, 0.36),
-    0 8px 20px rgba(1, 5, 14, 0.26);
-  --sf-shadow-soft: 0 8px 20px rgba(4, 10, 22, 0.22);
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 16px 40px rgba(0, 0, 0, 0.34),
+    0 2px 8px rgba(0, 0, 0, 0.22);
+  --sf-shadow-soft: 0 4px 14px rgba(0, 0, 0, 0.2);
 
-  --sf-blur-panel: 26px;
-  --sf-blur-soft: 10px;
+  --sf-blur-panel: 30px;
+  --sf-blur-soft: 12px;
 
-  --sf-radius-panel: 32px;
-  --sf-radius-bubble: 16px;
+  --sf-radius-panel: 28px;
+  --sf-radius-bubble: 14px;
   --sf-radius-input: 20px;
+  --sf-radius-control: 10px;
+
+  /* Motion — one easing family + one duration scale, shared by CSS and Framer Motion */
+  --sf-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --sf-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --sf-dur-fast: 140ms;
+  --sf-dur-base: 220ms;
+  --sf-dur-slow: 320ms;
+  --sf-dur-morph: 380ms;
 }
 
 .collapsed-orb {
@@ -89,23 +118,34 @@ html[data-sideflow-ui='collapsed'] #root {
   /* No backdrop-filter / CSS filter:url() — rectangular compositor layers on transparent Electron windows. */
   background-color: transparent;
   background-image:
-    radial-gradient(circle at 32% 28%, rgba(121, 182, 255, 0.20) 0%, transparent 50%),
-    radial-gradient(circle at 72% 72%, rgba(137, 224, 255, 0.12) 0%, transparent 48%),
+    radial-gradient(circle at 32% 28%, hsl(var(--sf-accent-h) var(--sf-accent-s) var(--sf-accent-l) / 0.2) 0%, transparent 50%),
+    radial-gradient(circle at 72% 72%, hsl(var(--sf-accent-h) var(--sf-accent-s) var(--sf-accent-l) / 0.1) 0%, transparent 48%),
     radial-gradient(
       circle at 50% 50%,
-      rgba(12, 18, 31, 0.82) 0%,
-      rgba(10, 16, 30, 0.70) 55%,
-      rgba(127, 147, 255, 0.08) 100%
+      rgba(23, 24, 29, 0.86) 0%,
+      rgba(16, 17, 22, 0.74) 55%,
+      hsl(var(--sf-accent-h) var(--sf-accent-s) var(--sf-accent-l) / 0.08) 100%
     );
   box-shadow:
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.20),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.2),
     inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    0 0 18px rgba(121, 182, 255, 0.10),
-    0 0 36px rgba(127, 147, 255, 0.05);
+    0 0 18px hsl(var(--sf-accent-h) var(--sf-accent-s) var(--sf-accent-l) / 0.1),
+    0 0 36px hsl(var(--sf-accent-h) var(--sf-accent-s) var(--sf-accent-l) / 0.05);
   clip-path: circle(50% at 50% 50%);
   -webkit-clip-path: circle(50% at 50% 50%);
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
-  animation: collapsed-orb-idle 6s ease-in-out infinite;
+  transition: transform 0.28s var(--sf-ease-out), box-shadow 0.28s ease;
+  /* Fade in on mount so the handoff from the collapsing panel cross-fades into
+     the orb instead of popping. Opacity-only so it never fights hover/idle. */
+  animation: collapsed-orb-in var(--sf-dur-base) var(--sf-ease-out), collapsed-orb-idle 6s ease-in-out infinite;
+}
+
+@keyframes collapsed-orb-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .collapsed-orb:hover {
@@ -113,8 +153,8 @@ html[data-sideflow-ui='collapsed'] #root {
   box-shadow:
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.26),
     inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 0 24px rgba(121, 182, 255, 0.16),
-    0 0 44px rgba(137, 224, 255, 0.08);
+    0 0 24px hsl(var(--sf-accent-h) var(--sf-accent-s) var(--sf-accent-l) / 0.16),
+    0 0 44px hsl(var(--sf-accent-h) var(--sf-accent-s) var(--sf-accent-l) / 0.08);
 }
 
 .collapsed-orb:active {
@@ -123,18 +163,13 @@ html[data-sideflow-ui='collapsed'] #root {
 
 .collapsed-orb:focus-visible {
   box-shadow:
-    inset 0 0 0 0.5px rgba(121, 182, 255, 0.38),
-    0 0 0 2px rgba(121, 182, 255, 0.22),
-    0 0 18px rgba(121, 182, 255, 0.10);
+    inset 0 0 0 0.5px hsl(var(--sf-accent-h) var(--sf-accent-s) var(--sf-accent-l) / 0.38),
+    0 0 0 2px var(--sf-accent-ring),
+    0 0 18px hsl(var(--sf-accent-h) var(--sf-accent-s) var(--sf-accent-l) / 0.1);
 }
 
 .collapsed-orb__svg {
   display: block;
-  pointer-events: none;
-}
-
-.collapsed-orb--burst {
-  animation: collapsed-orb-burst 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   pointer-events: none;
 }
 
@@ -143,35 +178,16 @@ html[data-sideflow-ui='collapsed'] #root {
   100% {
     box-shadow:
       inset 0 0 0 0.5px rgba(255, 255, 255, 0.18),
-      inset 0 1px 0 rgba(255, 255, 255, 0.10),
-      0 0 14px rgba(121, 182, 255, 0.08),
-      0 0 28px rgba(127, 147, 255, 0.04);
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      0 0 14px hsl(var(--sf-accent-h) var(--sf-accent-s) var(--sf-accent-l) / 0.07),
+      0 0 28px hsl(var(--sf-accent-h) var(--sf-accent-s) var(--sf-accent-l) / 0.03);
   }
   50% {
     box-shadow:
-      inset 0 0 0 0.5px rgba(255, 255, 255, 0.24),
-      inset 0 1px 0 rgba(255, 255, 255, 0.15),
-      0 0 22px rgba(137, 224, 255, 0.14),
-      0 0 40px rgba(121, 182, 255, 0.07);
-  }
-}
-
-@keyframes collapsed-orb-burst {
-  0% {
-    transform: translate3d(-50%, -50%, 0) scale(1);
-    opacity: 0;
-  }
-  12% {
-    transform: translate3d(-50%, -50%, 0) scale(1);
-    opacity: 1;
-  }
-  45% {
-    transform: translate3d(-50%, -50%, 0) scale(1.08);
-    opacity: 1;
-  }
-  100% {
-    transform: translate3d(-50%, -50%, 0) scale(1.85);
-    opacity: 0;
+      inset 0 0 0 0.5px rgba(255, 255, 255, 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.13),
+      0 0 20px hsl(var(--sf-accent-h) var(--sf-accent-s) var(--sf-accent-l) / 0.11),
+      0 0 36px hsl(var(--sf-accent-h) var(--sf-accent-s) var(--sf-accent-l) / 0.05);
   }
 }
 
@@ -179,71 +195,109 @@ html[data-sideflow-ui='collapsed'] #root {
   .collapsed-orb {
     animation: none;
   }
-
-  .collapsed-orb--burst {
-    animation: collapsed-orb-burst-fade 0.18s ease-out forwards;
-  }
 }
 
-@keyframes collapsed-orb-burst-fade {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-/* Expanded panel enter / exit */
+/* Expanded panel — one continuous morph: a circle at the orb's location grows
+   into the rounded-rect panel (and shrinks back on collapse). --sf-orb-x/y are
+   the orb's center within the panel, fed from the same originX/originY the window
+   uses, so the glass appears to grow straight out of the orb. */
 .cloud-panel {
   width: 100%;
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: 16px;
+  /* Grow from the orb's location; transform-origin is also set inline per-mount. */
+  transform-origin: var(--sf-orb-x, 50%) var(--sf-orb-y, 50%);
+  will-change: transform, opacity;
+  backface-visibility: hidden;
 }
 
 .cloud-panel:not(.cloud-panel--leaving) {
-  animation: cloud-enter 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: sf-panel-in var(--sf-dur-morph) var(--sf-ease-out) both;
 }
 
 .cloud-panel.cloud-panel--leaving {
-  animation: cloud-exit 0.3s cubic-bezier(0.4, 0, 1, 1) forwards;
+  animation: sf-panel-out var(--sf-dur-slow) var(--sf-ease-in-out) forwards;
+  pointer-events: none;
 }
 
-@keyframes cloud-enter {
+/* Inner content settles a beat after the shell has begun to grow. */
+.sf-content {
+  animation: sf-content-in var(--sf-dur-base) var(--sf-ease-out) both;
+  animation-delay: 80ms;
+}
+
+.cloud-panel--leaving .sf-content {
+  animation: sf-content-out 120ms var(--sf-ease-in-out) forwards;
+}
+
+/* GPU-composited morph: the rounded panel scales out of the orb (≈0.17 ≈ orb/panel
+   width ratio) and fades in. transform + opacity stay on the compositor, so the
+   backdrop-blur/liquid layers don't re-rasterize every frame. */
+@keyframes sf-panel-in {
   from {
+    transform: scale(0.17);
     opacity: 0;
-    transform: scale(0.82);
   }
+  45% {
+    opacity: 1;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes sf-panel-out {
+  from {
+    transform: scale(1);
+    opacity: 1;
+  }
+  /* Stay opaque while it shrinks so it visibly collapses into the orb, then fade
+     only once it's down at orb size — otherwise it reads as "just disappearing". */
   65% {
     opacity: 1;
   }
   to {
-    opacity: 1;
-    transform: scale(1);
+    transform: scale(0.17);
+    opacity: 0;
   }
 }
 
-@keyframes cloud-exit {
+@keyframes sf-content-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sf-content-out {
   from {
     opacity: 1;
-    transform: scale(1);
-    filter: blur(0);
   }
   to {
     opacity: 0;
-    transform: scale(0.94);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* No clip morph under reduced motion — fade only. */
   .cloud-panel:not(.cloud-panel--leaving) {
     animation: cloud-enter-fade 0.2s ease-out both;
   }
 
   .cloud-panel.cloud-panel--leaving {
     animation: cloud-exit-fade 0.18s ease-in forwards;
+  }
+
+  .sf-content,
+  .cloud-panel--leaving .sf-content {
+    animation: none;
   }
 }
 
@@ -267,7 +321,7 @@ html[data-sideflow-ui='collapsed'] #root {
 
 .sf-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: rgba(169, 198, 236, 0.42) transparent;
+  scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
 }
 
 .sf-scrollbar::-webkit-scrollbar {
@@ -280,16 +334,14 @@ html[data-sideflow-ui='collapsed'] #root {
 }
 
 .sf-scrollbar::-webkit-scrollbar-thumb {
-  background:
-    linear-gradient(180deg, rgba(196, 219, 247, 0.4), rgba(121, 182, 255, 0.26));
+  background: rgba(255, 255, 255, 0.22);
   border: 3px solid transparent;
   border-radius: 999px;
   background-clip: padding-box;
 }
 
 .sf-scrollbar::-webkit-scrollbar-thumb:hover {
-  background:
-    linear-gradient(180deg, rgba(214, 230, 250, 0.52), rgba(121, 182, 255, 0.34));
+  background: rgba(255, 255, 255, 0.32);
   border: 3px solid transparent;
   background-clip: padding-box;
 }
@@ -302,5 +354,27 @@ html[data-sideflow-ui='collapsed'] #root {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+/* Streaming "thinking" caret — soft accent blink rather than a generic pulse. */
+.sf-caret {
+  display: inline-block;
+  width: 2px;
+  height: 14px;
+  margin-left: 2px;
+  vertical-align: middle;
+  border-radius: 1px;
+  background: var(--sf-accent);
+  animation: sf-caret-blink 1.1s var(--sf-ease-in-out) infinite;
+}
+
+@keyframes sf-caret-blink {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.9;
   }
 }

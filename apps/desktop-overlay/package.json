@@ -41,13 +41,19 @@
   "build": {
     "appId": "ai.sideflow.desktop",
     "productName": "SideFlow",
+    "electronVersion": "41.0.4",
+    "directories": {
+      "output": "release"
+    },
     "asar": true,
     "asarUnpack": [
-      "electron/native-host/**"
+      "electron/**",
+      "node_modules/ws/**"
     ],
     "files": [
       "dist/**/*",
       "electron/**/*",
+      "node_modules/ws/**/*",
       "package.json"
     ],
     "protocols": [
@@ -60,17 +66,20 @@
     ],
     "mac": {
       "category": "public.app-category.productivity",
+      "icon": "build/icon.icns",
       "target": [
         "dmg",
         "zip"
       ]
     },
     "win": {
+      "icon": "build/icon.ico",
       "target": [
         "nsis"
       ]
     },
     "linux": {
+      "icon": "build/icons",
       "target": [
         "AppImage"
       ],

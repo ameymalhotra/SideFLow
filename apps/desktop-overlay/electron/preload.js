@@ -39,11 +39,20 @@ contextBridge.exposeInMainWorld('electronAPI', {
   removeApiKey: (providerId) => ipcRenderer.invoke('desktop-remove-api-key', { providerId }),
   saveModel: (payload) => ipcRenderer.invoke('desktop-save-model', payload),
   removeModel: (id) => ipcRenderer.invoke('desktop-remove-model', { id }),
+  listOllamaModels: () => ipcRenderer.invoke('desktop-list-ollama-models'),
   setActiveConversation: (id) => ipcRenderer.invoke('desktop-set-active-conversation', { id }),
   deleteConversation: (id) => ipcRenderer.invoke('desktop-delete-conversation', { id }),
   completeOnboarding: (payload) => ipcRenderer.invoke('desktop-complete-onboarding', payload),
   setPreferences: (payload) => ipcRenderer.invoke('desktop-set-preferences', payload),
   askAssistant: (payload) => ipcRenderer.invoke('assistant-ask', payload),
+  cancelAssistant: () => ipcRenderer.send('assistant-cancel'),
+  clearSideflowChat: (conversationId) =>
+    ipcRenderer.invoke('desktop-clear-sideflow-chat', { conversationId }),
+  startSideflowChat: (conversationId) =>
+    ipcRenderer.invoke('desktop-start-sideflow-chat', { conversationId }),
+  setActiveSideflowChat: (conversationId, chatId) =>
+    ipcRenderer.invoke('desktop-set-active-sideflow-chat', { conversationId, chatId }),
+  deleteSideflowChat: (chatId) => ipcRenderer.invoke('desktop-delete-sideflow-chat', { chatId }),
   onAssistantChunk: (cb) => {
     const handler = (_event, data) => cb(data);
     ipcRenderer.on('assistant-chunk', handler);

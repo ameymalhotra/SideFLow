@@ -22,9 +22,98 @@ let orbPosition = null;
 let wsServer = null;
 const desktopStore = createDesktopStateStore();
 let pendingProtocolUrl = null;
+/** AbortController for the in-flight assistant turn, so the overlay can cancel a stream. */
+let activeAssistantAbort = null;
 
 function getShowFloatingOrb() {
   return desktopStore.getState().preferences?.showFloatingOrb !== false;
+}
+
+const DEFAULT_OLLAMA_BASE_URL = 'http://127.0.0.1:11434/v1';
+
+/** modelId of the Ollama model we've pinned in memory, or null when none is warm. */
+let warmedOllamaModelId = null;
+
+/** Native Ollama host root, derived from the provider's base-URL override (minus `/v1`). */
+function getOllamaRoot() {
+  const provider = desktopStore.getState().providers.find((p) => p.id === 'ollama');
+  const base = (provider?.apiBaseUrl || '').trim() || DEFAULT_OLLAMA_BASE_URL;
+  return base.replace(/\/+$/, '').replace(/\/v1$/, '');
+}
+
+/**
+ * Ask Ollama to load (`keep_alive: -1`, pin until we unload) or unload
+ * (`keep_alive: 0`) a model, with no generation. Fire-and-forget and never
+ * throws — failures (Ollama not running) are logged, not surfaced. The warm
+ * call can take a while for large models, so it gets a generous timeout.
+ */
+async function setOllamaKeepAlive(modelId, keepAlive) {
+  if (typeof modelId !== 'string' || !modelId) return;
+  const root = getOllamaRoot();
+  try {
+    await fetch(`${root}/api/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: modelId, keep_alive: keepAlive }),
+      signal: AbortSignal.timeout(keepAlive === 0 ? 5000 : 180000),
+    });
+  } catch (err) {
+    console.error('[SideFlow] Ollama keep-alive request failed:', err?.message ?? err);
+  }
+}
+
+/**
+ * Reconcile the warm Ollama model with the current selection: unload the
+ * previously-pinned model when the user switches away (to another Ollama model
+ * or a non-Ollama provider), and pin the newly-selected one. Idempotent — safe
+ * to call after any selection/model mutation.
+ */
+function syncOllamaRuntime() {
+  const state = desktopStore.getState();
+  const selected = state.connectedModels.find((m) => m.id === state.selectedModelId) ?? null;
+  const nextModelId = selected?.providerId === 'ollama' ? selected.modelId ?? selected.id : null;
+  if (warmedOllamaModelId && warmedOllamaModelId !== nextModelId) {
+    void setOllamaKeepAlive(warmedOllamaModelId, 0);
+    warmedOllamaModelId = null;
+  }
+  if (nextModelId && nextModelId !== warmedOllamaModelId) {
+    warmedOllamaModelId = nextModelId;
+    void setOllamaKeepAlive(nextModelId, -1);
+  }
+}
+
+/**
+ * Discover models installed in a locally running Ollama instance via its native
+ * `/api/tags` endpoint. Honors a per-provider base-URL override (so a custom
+ * host/port works) by stripping the OpenAI-compat `/v1` suffix to reach the root.
+ * Returns `{ ok, models, error }` — never throws — so the renderer can surface a
+ * friendly message when Ollama isn't running.
+ */
+async function listOllamaModels() {
+  const root = getOllamaRoot();
+  try {
+    const res = await fetch(`${root}/api/tags`, { signal: AbortSignal.timeout(4000) });
+    if (!res.ok) {
+      return { ok: false, models: [], error: `Ollama responded with ${res.status}` };
+    }
+    const data = await res.json();
+    const models = (Array.isArray(data?.models) ? data.models : [])
+      .map((m) => ({
+        modelId: typeof m?.model === 'string' ? m.model : m?.name,
+        label: typeof m?.name === 'string' ? m.name : m?.model,
+        paramSize: m?.details?.parameter_size ?? '',
+      }))
+      .filter((m) => typeof m.modelId === 'string' && m.modelId);
+    return { ok: true, models, error: null };
+  } catch (err) {
+    const message =
+      err?.name === 'TimeoutError'
+        ? `Couldn't reach Ollama at ${root}. Is it running?`
+        : err instanceof Error
+          ? err.message
+          : 'Failed to query Ollama';
+    return { ok: false, models: [], error: message };
+  }
 }
 
 /** Collapsed: show small orb or hide window. Expanded: always show. */
@@ -411,7 +500,11 @@ if (!singleInstanceLock) {
         nmElectronDir = unpackedElectron;
       }
     }
-    registerNativeMessagingHosts(nmElectronDir);
+    registerNativeMessagingHosts({
+      electronDir: nmElectronDir,
+      userDataDir: app.getPath('userData'),
+      execPath: process.execPath,
+    });
 
     const initialProtocolArg = process.argv.find((arg) => typeof arg === 'string' && arg.startsWith(`${APP_PROTOCOL}://`));
     if (pendingProtocolUrl) {
@@ -456,6 +549,7 @@ if (!singleInstanceLock) {
   ipcMain.on('models-set-selected', (event, payload) => {
     if (!isTrustedSender(event)) return;
     desktopStore.setSelectedModel(payload ?? {});
+    syncOllamaRuntime();
     scheduleBroadcastDesktopState();
   });
 
@@ -551,8 +645,14 @@ if (!singleInstanceLock) {
   ipcMain.handle('desktop-remove-model', (event, payload) => {
     if (!isTrustedSender(event)) return null;
     const state = desktopStore.removeModel(payload ?? {});
+    syncOllamaRuntime();
     scheduleBroadcastDesktopState();
     return state;
+  });
+
+  ipcMain.handle('desktop-list-ollama-models', async (event) => {
+    if (!isTrustedSender(event)) return { ok: false, models: [], error: 'untrusted' };
+    return listOllamaModels();
   });
 
   ipcMain.handle('desktop-set-active-conversation', (event, payload) => {
@@ -578,16 +678,57 @@ if (!singleInstanceLock) {
 
   ipcMain.handle('assistant-ask', async (event, payload) => {
     if (!isTrustedSender(event)) return { ok: false, content: 'Untrusted sender.' };
-    return runAssistantTurn(
-      {
-        desktopStore,
-        onChunk: (text) => sendToWindow(overlayWindow, 'assistant-chunk', { text }),
-        onDone: (fullText) => sendToWindow(overlayWindow, 'assistant-done', { fullText }),
-        onError: (error) => sendToWindow(overlayWindow, 'assistant-error', { error }),
-        onSideflowChatPersisted: scheduleBroadcastDesktopState,
-      },
-      payload,
-    );
+    activeAssistantAbort?.abort();
+    const controller = new AbortController();
+    activeAssistantAbort = controller;
+    try {
+      return await runAssistantTurn(
+        {
+          desktopStore,
+          onChunk: (text) => sendToWindow(overlayWindow, 'assistant-chunk', { text }),
+          onDone: (fullText) => sendToWindow(overlayWindow, 'assistant-done', { fullText }),
+          onError: (error) => sendToWindow(overlayWindow, 'assistant-error', { error }),
+          onSideflowChatPersisted: scheduleBroadcastDesktopState,
+          signal: controller.signal,
+        },
+        payload,
+      );
+    } finally {
+      if (activeAssistantAbort === controller) activeAssistantAbort = null;
+    }
+  });
+
+  ipcMain.on('assistant-cancel', (event) => {
+    if (!isTrustedSender(event)) return;
+    activeAssistantAbort?.abort();
+  });
+
+  ipcMain.handle('desktop-clear-sideflow-chat', (event, payload) => {
+    if (!isTrustedSender(event)) return null;
+    const state = desktopStore.clearSideflowChatForConversation(payload ?? {});
+    scheduleBroadcastDesktopState();
+    return state;
+  });
+
+  ipcMain.handle('desktop-start-sideflow-chat', (event, payload) => {
+    if (!isTrustedSender(event)) return null;
+    const state = desktopStore.startNewSideflowChat(payload ?? {});
+    scheduleBroadcastDesktopState();
+    return state;
+  });
+
+  ipcMain.handle('desktop-set-active-sideflow-chat', (event, payload) => {
+    if (!isTrustedSender(event)) return null;
+    const state = desktopStore.setActiveSideflowChat(payload ?? {});
+    scheduleBroadcastDesktopState();
+    return state;
+  });
+
+  ipcMain.handle('desktop-delete-sideflow-chat', (event, payload) => {
+    if (!isTrustedSender(event)) return null;
+    const state = desktopStore.deleteSideflowChat(payload ?? {});
+    scheduleBroadcastDesktopState();
+    return state;
   });
 
   const reclampToWorkArea = () => {
@@ -609,7 +750,7 @@ if (!singleInstanceLock) {
     focusOrb();
   });
 
-  app.on('before-quit', () => {
+  app.on('before-quit', (event) => {
     saveState();
     if (wsServer) {
       wsServer.close();
@@ -618,6 +759,15 @@ if (!singleInstanceLock) {
     screen.removeListener('display-removed', reclampToWorkArea);
     screen.removeListener('display-metrics-changed', reclampToWorkArea);
     screen.removeListener('display-added', reclampToWorkArea);
+    // Release any pinned Ollama model before exiting so it doesn't linger in
+    // memory (keep_alive: -1) after SideFlow is gone. Defer the quit until the
+    // unload request is sent; nulling the id makes the re-entrant quit a no-op.
+    if (warmedOllamaModelId) {
+      event.preventDefault();
+      const modelId = warmedOllamaModelId;
+      warmedOllamaModelId = null;
+      setOllamaKeepAlive(modelId, 0).finally(() => app.quit());
+    }
   });
   }).catch((err) => {
     console.error('[SideFlow] App startup failed:', err);

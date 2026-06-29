@@ -53,9 +53,13 @@ function validateBaseUrl(url) {
 
 /**
  * Streams an LLM response for the given message array.
- * Calls `onChunk(text)` for each token and returns the full accumulated response.
+ * Calls `onChunk(text)` for each token and returns
+ * `{ text, aborted }` — the full accumulated response and whether the stream
+ * was cancelled mid-flight. Pass an `AbortSignal` as `signal` to cancel; on
+ * abort the partial text so far is returned with `aborted: true` instead of
+ * throwing, so callers can finalize the UI without persisting a truncated answer.
  */
-async function streamInference({ messages, apiKey, providerId, modelId, apiBaseUrl, onChunk }) {
+async function streamInference({ messages, apiKey, providerId, modelId, apiBaseUrl, onChunk, signal }) {
   if (!apiKey && NEEDS_API_KEY.has(providerId)) {
     throw new Error(`API key is required for provider "${providerId}".`);
   }
@@ -86,18 +90,27 @@ async function streamInference({ messages, apiKey, providerId, modelId, apiBaseU
     });
   }
 
-  const stream = await model.stream(messages);
   let fullResponse = '';
 
-  for await (const chunk of stream) {
-    const text = typeof chunk.content === 'string' ? chunk.content : '';
-    if (text) {
-      fullResponse += text;
-      if (typeof onChunk === 'function') onChunk(text);
+  try {
+    const stream = await model.stream(messages, signal ? { signal } : undefined);
+    for await (const chunk of stream) {
+      const text = typeof chunk.content === 'string' ? chunk.content : '';
+      if (text) {
+        fullResponse += text;
+        if (typeof onChunk === 'function') onChunk(text);
+      }
     }
+  } catch (err) {
+    // A user-initiated cancel surfaces as an abort error — keep the partial
+    // text but flag it so the caller doesn't persist it as a finished answer.
+    if (signal?.aborted || (err && (err.name === 'AbortError' || err.name === 'APIUserAbortError'))) {
+      return { text: fullResponse, aborted: true };
+    }
+    throw err;
   }
 
-  return fullResponse;
+  return { text: fullResponse, aborted: false };
 }
 
 module.exports = { streamInference };

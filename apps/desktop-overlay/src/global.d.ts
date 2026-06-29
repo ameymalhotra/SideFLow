@@ -74,6 +74,8 @@ interface DesktopState {
   selectedModelId: string | null;
   conversations: CapturedConversation[];
   sideflowChats: SideflowChat[];
+  /** Per-conversation pointer to the active follow-up thread. */
+  activeSideflowChatByConversation: Record<string, string>;
   activeConversationId: string | null;
   preferences: {
     /** When false, the floating orb is hidden while collapsed; open the chat with Ctrl+Q. */
@@ -116,11 +118,25 @@ interface ElectronAPI {
   removeApiKey?: (providerId: string) => Promise<DesktopState>;
   saveModel?: (payload: { providerId: string; label: string; modelId: string }) => Promise<DesktopState>;
   removeModel?: (id: string) => Promise<DesktopState>;
+  listOllamaModels?: () => Promise<{
+    ok: boolean;
+    models: Array<{ modelId: string; label: string; paramSize: string }>;
+    error: string | null;
+  }>;
   setActiveConversation?: (id: string) => Promise<DesktopState>;
   deleteConversation?: (id: string) => Promise<DesktopState>;
   completeOnboarding?: (payload?: { skipped?: boolean }) => Promise<DesktopState>;
   setPreferences?: (payload: { showFloatingOrb?: boolean }) => Promise<DesktopState>;
-  askAssistant?: (payload: { question: string; conversationId?: string | null }) => Promise<{ ok: boolean; content: string }>;
+  askAssistant?: (payload: {
+    question: string;
+    conversationId?: string | null;
+    mode?: 'regenerate';
+  }) => Promise<{ ok: boolean; content: string; aborted?: boolean }>;
+  cancelAssistant?: () => void;
+  clearSideflowChat?: (conversationId: string) => Promise<DesktopState>;
+  startSideflowChat?: (conversationId: string) => Promise<DesktopState & { newSideflowChatId?: string }>;
+  setActiveSideflowChat?: (conversationId: string, chatId: string) => Promise<DesktopState>;
+  deleteSideflowChat?: (chatId: string) => Promise<DesktopState>;
   onAssistantChunk?: (cb: (data: { text: string }) => void) => () => void;
   onAssistantDone?: (cb: (data: { fullText: string }) => void) => () => void;
   onAssistantError?: (cb: (data: { error: string }) => void) => () => void;
