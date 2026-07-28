@@ -2,68 +2,52 @@
 
 **A local desktop companion for ChatGPT, Claude, and Gemini.**
 
-SideFlow captures the context from the AI chat you already have open in your browser, then lets you ask follow-up questions in a separate desktop overlay without copy-pasting the thread somewhere else.
+SideFlow captures the context from the AI chat you already have open in your
+browser, then lets you ask follow-up questions in a separate desktop overlay
+without copy-pasting the thread somewhere else.
 
-The goal is to make this usable as a real product people can download and run locally, not just a demo. The repo is open source under MIT, and contributions are welcome.
+Everything runs on your machine. There is no SideFlow server, no account, and no
+telemetry — your questions go to whichever model provider you configure, with
+your own API key, or to a local model via Ollama and nowhere at all.
 
----
-
-## What SideFlow does
-
-- Captures chat context from supported sites: ChatGPT, Claude, and Gemini.
-- Syncs that context from the browser extension to the desktop app over a local bridge.
-- Lets you ask follow-up questions in a floating desktop UI instead of cluttering the original thread.
-- Keeps the transport local to your machine.
-- Supports multiple model providers in the desktop app, including OpenAI, Anthropic, OpenRouter, Gemini, Ollama, and custom OpenAI-compatible endpoints.
+MIT licensed. Contributions welcome.
 
 ---
+
+## What it does
+
+- Captures conversation context from ChatGPT, Claude, and Gemini.
+- Syncs it from the browser extension to the desktop app over a local,
+  token-authenticated bridge.
+- Lets you ask follow-ups in a floating overlay instead of cluttering the
+  original thread.
+- Works with OpenAI, Anthropic, OpenRouter, Gemini, Ollama, or any
+  OpenAI-compatible endpoint.
 
 ## How it works
 
-SideFlow is a two-part local system:
+```
+Browser tab → extension → Chrome Native Messaging → local WebSocket → SideFlow Desktop
+```
 
-1. A browser extension watches supported AI chat pages and extracts the current conversation.
-2. The extension sends that context to the desktop app through Chrome Native Messaging.
-3. The desktop app stores the synced context locally and uses it to answer follow-up questions in the overlay.
-
-Current transport path:
-
-`Browser tab -> extension -> Chrome Native Messaging host -> local WebSocket bridge -> SideFlow desktop app`
+The chain is longer than it looks like it should be, for reasons that are
+explained in [docs/architecture.md](docs/architecture.md).
 
 ---
 
 ## Current status
 
-What is working now:
+SideFlow runs from source. There are no signed installers yet, so a downloaded
+build would be blocked by Gatekeeper and SmartScreen — running from source is the
+supported path, and the instructions below are the whole story.
 
-- Chrome extension for ChatGPT, Claude, and Gemini
-- Desktop app with overlay and manager UI
-- Native Messaging bridge between the extension and desktop app
-- Local conversation syncing
-- Desktop-side follow-up chat flow
-- Configurable providers and models
-- Packaging scripts for desktop builds via Electron Builder
+**Working:** all three sites; the desktop overlay and manager; the native
+messaging bridge; local conversation sync; follow-up chat; configurable providers
+and models; a scraper regression harness; CI across macOS, Windows, and Linux.
 
-What is still maturing:
-
-- End-user packaging and installation polish
-- Cross-platform setup validation
-- Browser support beyond the current Chromium-first path
-- More testing, release automation, and onboarding improvements
-
-Today, the most reliable way to use SideFlow is to run it from source. The codebase is being shaped toward downloadable desktop releases and a smoother install flow.
-
----
-
-## Tech stack
-
-| Layer | Tech |
-|-------|------|
-| Extension | [WXT](https://wxt.dev) (Chrome MV3), TypeScript |
-| Desktop app | Electron, Vite, React, Tailwind CSS, Framer Motion |
-| Bridge | Chrome Native Messaging -> local Node host -> WebSocket (`127.0.0.1:9847`) |
-| Models | `@langchain/openai`, `@langchain/anthropic`, Ollama, OpenAI-compatible APIs |
-| Scraping | DOM + `MutationObserver`, site-specific scrapers |
+**Not yet:** code signing and notarization, auto-update, a Chrome Web Store
+listing, and Firefox support. `docs/` and the issue templates say where each
+stands.
 
 ---
 
@@ -71,12 +55,15 @@ Today, the most reliable way to use SideFlow is to run it from source. The codeb
 
 ### Prerequisites
 
-- Node.js 20.19+ (22 LTS recommended — see `.nvmrc`)
-- npm
-- Chrome or another Chromium-based browser for the extension flow
-- macOS, Windows, or Linux supported by Electron for the desktop app
+- **Node.js 20.19+** (22 LTS recommended — see `.nvmrc`). Node 18 will not work;
+  Vite 8 and Electron 41 both require newer.
+- A Chromium-based browser (Chrome, Edge, Brave, Arc, Vivaldi).
+- macOS, Windows, or Linux.
 
-### Clone and install
+You do **not** need Node on your PATH for the bridge to work afterwards — the
+native messaging host runs through the app's own bundled Electron runtime.
+
+### 1. Clone and install
 
 ```bash
 git clone https://github.com/ameymalhotra/SideFlow.git
@@ -84,104 +71,140 @@ cd SideFlow
 npm install
 ```
 
-### Start the desktop app
+Install from the repo root. This is an npm workspaces monorepo; installing
+inside `apps/*` creates a nested `node_modules` that shadows the hoisted one.
+
+### 2. Start the desktop app first
 
 ```bash
-cd apps/desktop-overlay
-npm run dev
+npm run dev:desktop
 ```
 
-This launches the Electron app and registers the local Native Messaging host manifest for supported Chromium browsers on your machine.
+**Order matters.** On startup the desktop app writes the Native Messaging host
+manifest into every installed Chromium browser. Until it has run at least once,
+the extension has nothing to connect to.
 
-### Build and load the extension
+Follow the onboarding wizard to add an API key and a model. For a fully local
+setup, install [Ollama](https://ollama.com), pull a model, and pick it from the
+Ollama section — nothing then leaves your machine.
+
+### 3. Build and load the extension
 
 In a second terminal:
 
 ```bash
-cd apps/extension
-npm run build
+npm run build:extension
 ```
 
-Then open `chrome://extensions/`, enable Developer mode, click **Load unpacked**, and select:
+Then in your browser:
 
-`apps/extension/dist/chrome-mv3`
+1. Open `chrome://extensions/`
+2. Enable **Developer mode**
+3. **Load unpacked** → select `apps/extension/dist/chrome-mv3`
 
-### Use it
+### 4. Use it
 
-1. Keep the desktop app running.
-2. Open ChatGPT, Claude, or Gemini in Chrome.
-3. Wait for the extension to connect to the desktop app.
-4. Ask your follow-up question inside SideFlow.
-
-For extension-specific testing and troubleshooting, see [apps/extension/TESTING.md](apps/extension/TESTING.md).
+Open ChatGPT, Claude, or Gemini, then press
+<kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd> (or click the orb) and ask
+a follow-up.
 
 ---
 
-## Desktop build scripts
+## Verify it worked
 
-The desktop app includes packaging scripts:
+Four things should be true. If any is not, the section links to the fix.
+
+| Check | Expected | If not |
+| --- | --- | --- |
+| Browser toolbar icon | Green within 60 seconds | [Troubleshooting](docs/troubleshooting.md) |
+| Extension popup | "Connected" | The popup names the exact problem; each state has a section in [Troubleshooting](docs/troubleshooting.md) |
+| Desktop app → Conversations | Your open chat is listed | [The overlay never shows any conversation](docs/troubleshooting.md#the-overlay-never-shows-any-conversation) |
+| Ask a follow-up | The answer refers to the conversation | Check a model is selected in Settings |
+
+The popup's **Copy diagnostics** button collects everything needed for a bug
+report and includes nothing from your conversations.
+
+Common first-run snag: if you loaded the extension **before** first launching the
+desktop app, Chrome has cached the failure. Reload the extension from
+`chrome://extensions` and it will connect.
+
+---
+
+## Documentation
+
+| | |
+| --- | --- |
+| [Troubleshooting](docs/troubleshooting.md) | Every connection failure state and its fix |
+| [Privacy](docs/privacy.md) | What is captured, where it is stored, what leaves your machine |
+| [Architecture](docs/architecture.md) | How the pieces fit and why they are shaped that way |
+| [Contributing](CONTRIBUTING.md) | Dev setup and the things about this repo that surprise people |
+| [Manual QA](docs/manual-qa.md) | The pre-release checklist CI cannot cover |
+| [Security](SECURITY.md) | Reporting a vulnerability; what is in and out of scope |
+
+---
+
+## Development
 
 ```bash
-cd apps/desktop-overlay
-npm run dist
-npm run dist:mac
-npm run dist:win
+npm run dev:desktop      # Vite + Electron
+npm run dev:extension    # WXT with hot reload
+
+npm run lint             # Biome
+npm run typecheck        # renderer, Electron main (checkJs), and extension
+npm test                 # Vitest
+npm run build            # both apps
 ```
 
-These are part of the path toward installable releases. If you are contributing release or packaging work, start here.
+Packaging (unsigned):
+
+```bash
+npm run dist --workspace apps/desktop-overlay
+```
+
+A few things are genuinely surprising about this repo — the pinned extension ID,
+the four places the supported-site list lives, why `electron/` is CommonJS, and
+the exclusive use of port 9847. They are all in
+[CONTRIBUTING.md](CONTRIBUTING.md); it is worth five minutes before your first
+change.
 
 ---
 
-## Developer notes
+## Tech stack
 
-- This is an npm workspaces monorepo rooted at `apps/*`. Always `npm install` from the repo root.
-- The desktop app and the extension's mock WebSocket server both bind port `9847`; only one may run at a time. In development the Electron single-instance lock is skipped, so two dev instances will also fight over it.
-- The extension no longer connects directly to a raw WebSocket in normal usage; the primary path is Native Messaging to the desktop app.
-- See [CONTRIBUTING.md](CONTRIBUTING.md) for the things about this repo that are genuinely surprising — the pinned extension ID, the four places the site list lives, and why `electron/` stays CommonJS.
-
----
+| Layer | Tech |
+| --- | --- |
+| Extension | [WXT](https://wxt.dev) (Chrome MV3), TypeScript |
+| Desktop | Electron, Vite, React, Tailwind, Framer Motion |
+| Bridge | Chrome Native Messaging → local WebSocket (`127.0.0.1:9847`) |
+| Models | `@langchain/openai`, `@langchain/anthropic`, Ollama, OpenAI-compatible APIs |
+| Scraping | DOM + `MutationObserver`, per-site scrapers with a fixture regression harness |
+| Tooling | Biome, Vitest, GitHub Actions |
 
 ## Project structure
 
 ```text
 SideFlow/
-├── package.json
 ├── apps/
-│   ├── desktop-overlay/     # Electron desktop app
-│   │   ├── electron/        # main process, native host, local bridge
-│   │   └── src/             # React UI for overlay + manager
-│   └── extension/           # browser extension
-│       ├── src/entrypoints/ # background, content, popup
-│       ├── src/lib/         # scrapers, site helpers, native bridge
-│       └── scripts/         # mock desktop server, icon generation
-└── README.md
+│   ├── desktop-overlay/      # Electron desktop app
+│   │   ├── electron/         # main process, native host, local bridge (CommonJS)
+│   │   ├── src/              # React UI for the overlay + manager
+│   │   └── tests/            # main-process unit tests
+│   └── extension/            # browser extension
+│       ├── src/entrypoints/  # background, content, popup
+│       ├── src/lib/          # scrapers, site helpers, native bridge
+│       └── tests/            # scraper harness + committed fixtures
+├── docs/
+└── scripts/                  # version sync, manifest and bundle assertions
 ```
-
----
 
 ## Contributing
 
-Contributions are welcome.
+Good places to start: extension reliability across the supported sites, scraper
+fixtures (see `apps/extension/tests/fixtures/CAPTURE.md`), packaging and
+installation, cross-browser support, and desktop UX.
 
-Useful contribution areas right now:
-
-- installation and packaging improvements
-- desktop UX polish
-- extension reliability across supported sites
-- cross-browser support
-- tests and release automation
-- documentation and onboarding
-
-If you want to contribute:
-
-1. Open an issue for bugs, product gaps, or proposed features.
-2. If you already know the change you want to make, open a PR directly.
-3. Keep changes scoped and explain the user-facing impact.
-
-If you are picking up packaging or install work, please keep the README and testing docs in sync with the actual flow.
-
----
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first, then open an issue or a PR.
 
 ## License
 
-Open source under the [MIT License](LICENSE).
+[MIT](LICENSE).
