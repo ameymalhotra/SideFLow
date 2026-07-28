@@ -11,6 +11,72 @@ module.exports = {
         body: ['12.5px', { lineHeight: '1.5' }],
         title: ['13px', { lineHeight: '1.2', letterSpacing: '0.18em' }],
       },
+      // ---------------------------------------------------------------------
+      // Design tokens — thin Tailwind bindings over the CSS custom properties
+      // defined in src/styles/global.css (:33-95). These do NOT introduce new
+      // values or override anything; they only expose the existing --sf-* vars
+      // as first-class utilities (e.g. text-sf-text-2, bg-sf-surface-soft,
+      // rounded-sf-bubble) so consumers stop writing text-[color:var(--…)].
+      // global.css remains the single source of truth for the values.
+      // ---------------------------------------------------------------------
+      colors: {
+        'sf-bg': 'var(--sf-bg)',
+        'sf-text': {
+          DEFAULT: 'var(--sf-text)',
+          2: 'var(--sf-text-2)',
+        },
+        'sf-muted': 'var(--sf-muted)',
+        'sf-line': 'var(--sf-line)',
+        'sf-surface': {
+          1: 'var(--sf-surface-1)',
+          2: 'var(--sf-surface-2)',
+          soft: 'var(--sf-surface-soft)',
+          strong: 'var(--sf-surface-strong)',
+          pop: 'var(--sf-surface-pop)',
+        },
+        'sf-border': {
+          soft: 'var(--sf-border-soft)',
+          medium: 'var(--sf-border-medium)',
+        },
+        'sf-accent': {
+          DEFAULT: 'var(--sf-accent)',
+          soft: 'var(--sf-accent-soft)',
+          ring: 'var(--sf-accent-ring)',
+        },
+      },
+      backgroundImage: {
+        // The ONE canonical accent gradient (single-hue). Manager's divergent
+        // blue→purple is intentionally not registered.
+        'sf-accent-gradient': 'var(--sf-accent-gradient)',
+      },
+      borderRadius: {
+        'sf-panel': 'var(--sf-radius-panel)',
+        'sf-bubble': 'var(--sf-radius-bubble)',
+        'sf-input': 'var(--sf-radius-input)',
+        'sf-control': 'var(--sf-radius-control)',
+      },
+      boxShadow: {
+        'sf-panel': 'var(--sf-shadow-panel)',
+        'sf-soft': 'var(--sf-shadow-soft)',
+      },
+      blur: {
+        'sf-panel': 'var(--sf-blur-panel)',
+        'sf-soft': 'var(--sf-blur-soft)',
+      },
+      backdropBlur: {
+        'sf-panel': 'var(--sf-blur-panel)',
+        'sf-soft': 'var(--sf-blur-soft)',
+      },
+      transitionTimingFunction: {
+        'sf-out': 'var(--sf-ease-out)',
+        'sf-in-out': 'var(--sf-ease-in-out)',
+      },
+      transitionDuration: {
+        'sf-fast': 'var(--sf-dur-fast)',
+        'sf-base': 'var(--sf-dur-base)',
+        'sf-slow': 'var(--sf-dur-slow)',
+        'sf-morph': 'var(--sf-dur-morph)',
+      },
       animation: {
         'fluid-mesh': 'fluid 28s ease infinite',
         'drift-slow': 'drift 34s ease-in-out infinite',

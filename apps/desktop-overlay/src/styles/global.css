@@ -94,7 +94,23 @@ html[data-sideflow-ui='collapsed'] #root {
   --sf-dur-morph: 380ms;
 }
 
-.collapsed-orb {
+/* Persistent overlay shell — one element that is the orb when collapsed and the
+   glass card when expanded. Only classes + inner content toggle; the DOM node is
+   never unmounted, so there is no orb→panel handoff seam. The glass surface is
+   shared by both states; collapsed just clips it to a 68px circle. */
+.overlay-shell {
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+/* The shared glass surface fills the shell and follows its rounded shape. */
+.overlay-surface {
+  border-radius: inherit;
+}
+
+/* Collapsed: a 68px glass circle, pinned at the orb's location while expanding
+   (--orb-left/top) or centered in the 68px window at rest. */
+.overlay-shell--collapsed {
   position: fixed;
   left: var(--orb-left, 50%);
   top: var(--orb-top, 50%);
@@ -102,40 +118,19 @@ html[data-sideflow-ui='collapsed'] #root {
   width: 68px;
   height: 68px;
   border-radius: 50%;
-  border: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   cursor: pointer;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  overflow: hidden;
-  -webkit-appearance: none;
-  appearance: none;
   outline: none;
-  /* No backdrop-filter / CSS filter:url() — rectangular compositor layers on transparent Electron windows. */
-  background-color: transparent;
-  background-image:
-    radial-gradient(circle at 32% 28%, hsl(var(--sf-accent-h) var(--sf-accent-s) var(--sf-accent-l) / 0.2) 0%, transparent 50%),
-    radial-gradient(circle at 72% 72%, hsl(var(--sf-accent-h) var(--sf-accent-s) var(--sf-accent-l) / 0.1) 0%, transparent 48%),
-    radial-gradient(
-      circle at 50% 50%,
-      rgba(23, 24, 29, 0.86) 0%,
-      rgba(16, 17, 22, 0.74) 55%,
-      hsl(var(--sf-accent-h) var(--sf-accent-s) var(--sf-accent-l) / 0.08) 100%
-    );
+  clip-path: circle(50% at 50% 50%);
+  -webkit-clip-path: circle(50% at 50% 50%);
   box-shadow:
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.2),
     inset 0 1px 0 rgba(255, 255, 255, 0.12),
     0 0 18px hsl(var(--sf-accent-h) var(--sf-accent-s) var(--sf-accent-l) / 0.1),
     0 0 36px hsl(var(--sf-accent-h) var(--sf-accent-s) var(--sf-accent-l) / 0.05);
-  clip-path: circle(50% at 50% 50%);
-  -webkit-clip-path: circle(50% at 50% 50%);
   transition: transform 0.28s var(--sf-ease-out), box-shadow 0.28s ease;
-  /* Fade in on mount so the handoff from the collapsing panel cross-fades into
-     the orb instead of popping. Opacity-only so it never fights hover/idle. */
+  /* Fade in on mount so the collapse hand-off cross-fades into the orb. */
   animation: collapsed-orb-in var(--sf-dur-base) var(--sf-ease-out), collapsed-orb-idle 6s ease-in-out infinite;
 }
 
@@ -148,7 +143,7 @@ html[data-sideflow-ui='collapsed'] #root {
   }
 }
 
-.collapsed-orb:hover {
+.overlay-shell--collapsed:hover {
   transform: translate3d(-50%, -50%, 0) scale(1.06);
   box-shadow:
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.26),
@@ -157,18 +152,18 @@ html[data-sideflow-ui='collapsed'] #root {
     0 0 44px hsl(var(--sf-accent-h) var(--sf-accent-s) var(--sf-accent-l) / 0.08);
 }
 
-.collapsed-orb:active {
+.overlay-shell--collapsed:active {
   transform: translate3d(-50%, -50%, 0) scale(0.96);
 }
 
-.collapsed-orb:focus-visible {
+.overlay-shell--collapsed:focus-visible {
   box-shadow:
     inset 0 0 0 0.5px hsl(var(--sf-accent-h) var(--sf-accent-s) var(--sf-accent-l) / 0.38),
     0 0 0 2px var(--sf-accent-ring),
     0 0 18px hsl(var(--sf-accent-h) var(--sf-accent-s) var(--sf-accent-l) / 0.1);
 }
 
-.collapsed-orb__svg {
+.overlay-orb-glyph {
   display: block;
   pointer-events: none;
 }
@@ -192,7 +187,7 @@ html[data-sideflow-ui='collapsed'] #root {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .collapsed-orb {
+  .overlay-shell--collapsed {
     animation: none;
   }
 }
@@ -201,23 +196,22 @@ html[data-sideflow-ui='collapsed'] #root {
    into the rounded-rect panel (and shrinks back on collapse). --sf-orb-x/y are
    the orb's center within the panel, fed from the same originX/originY the window
    uses, so the glass appears to grow straight out of the orb. */
-.cloud-panel {
+/* Expanded — one continuous morph: the panel grows out of the orb's location.
+   --sf-orb-x/y (from originX/originY) mark the orb's center within the panel so
+   the glass appears to grow straight out of the orb. */
+.overlay-shell--expanded {
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 16px;
+  height: 100%;
+  border-radius: var(--sf-radius-panel);
   /* Grow from the orb's location; transform-origin is also set inline per-mount. */
   transform-origin: var(--sf-orb-x, 50%) var(--sf-orb-y, 50%);
-  will-change: transform, opacity;
-  backface-visibility: hidden;
 }
 
-.cloud-panel:not(.cloud-panel--leaving) {
+.overlay-shell--expanded:not(.overlay-shell--leaving) {
   animation: sf-panel-in var(--sf-dur-morph) var(--sf-ease-out) both;
 }
 
-.cloud-panel.cloud-panel--leaving {
+.overlay-shell--expanded.overlay-shell--leaving {
   animation: sf-panel-out var(--sf-dur-slow) var(--sf-ease-in-out) forwards;
   pointer-events: none;
 }
@@ -228,7 +222,7 @@ html[data-sideflow-ui='collapsed'] #root {
   animation-delay: 80ms;
 }
 
-.cloud-panel--leaving .sf-content {
+.overlay-shell--leaving .sf-content {
   animation: sf-content-out 120ms var(--sf-ease-in-out) forwards;
 }
 
@@ -287,16 +281,16 @@ html[data-sideflow-ui='collapsed'] #root {
 
 @media (prefers-reduced-motion: reduce) {
   /* No clip morph under reduced motion — fade only. */
-  .cloud-panel:not(.cloud-panel--leaving) {
+  .overlay-shell--expanded:not(.overlay-shell--leaving) {
     animation: cloud-enter-fade 0.2s ease-out both;
   }
 
-  .cloud-panel.cloud-panel--leaving {
+  .overlay-shell--expanded.overlay-shell--leaving {
     animation: cloud-exit-fade 0.18s ease-in forwards;
   }
 
   .sf-content,
-  .cloud-panel--leaving .sf-content {
+  .overlay-shell--leaving .sf-content {
     animation: none;
   }
 }

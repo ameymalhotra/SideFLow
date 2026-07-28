@@ -1,8 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CollapsedOrb, type ExpansionOrigin } from './components/CollapsedOrb';
-import { ChatPanel } from './components/overlay/ChatPanel';
+import { OverlayShell, type ExpansionOrigin } from './components/overlay/OverlayShell';
 import { useAssistantStream } from './hooks/useAssistantStream';
 import { useOverlayDrag } from './hooks/useOverlayDrag';
+
+const DEFAULT_EXPANSION = { orbLeft: 36, orbTop: 36, originX: 50, originY: 50 };
+
+/** Wait two animation frames so a just-committed layout change has painted. */
+function nextTwoFrames() {
+  return new Promise<void>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  });
+}
 
 export default function OverlayApp() {
   const [overlayMode, setOverlayMode] = useState<'collapsed' | 'expanded'>('collapsed');
@@ -17,8 +25,14 @@ export default function OverlayApp() {
   const [modelsState, setModelsState] = useState<ModelsState>({ models: [], selectedId: null });
   const [showFloatingOrb, setShowFloatingOrb] = useState(true);
   const [collapsing, setCollapsing] = useState(false);
+  const [pinnedOrb, setPinnedOrb] = useState<{ left: number; top: number } | null>(null);
 
   const drag = useOverlayDrag(overlayMode);
+
+  // Mirror of overlayMode readable inside stable callbacks without re-subscribing.
+  const overlayModeRef = useRef(overlayMode);
+  overlayModeRef.current = overlayMode;
+  const openingRef = useRef(false);
 
   // Threads for the active conversation (most-recent first) and the resolved
   // active thread id — mirrors the backend resolver: explicit pointer, else the
@@ -56,8 +70,43 @@ export default function OverlayApp() {
     }
     collapsingRef.current = false;
     setCollapsing(false);
+    setPinnedOrb(null);
     setOverlayMode('collapsed');
   }, []);
+
+  // Grow the window first, pin the collapsed circle at the orb's spot inside the
+  // now-larger window, then flip to expanded so the panel morphs straight out of
+  // the orb. Shared by click-to-open and the Ctrl+Q / focusOrb IPC path.
+  const expand = useCallback(async () => {
+    if (openingRef.current || overlayModeRef.current === 'expanded') return;
+    openingRef.current = true;
+    try {
+      const info = (await window.electronAPI?.getExpansionInfo?.()) ?? DEFAULT_EXPANSION;
+      setExpandOrigin({ originX: info.originX, originY: info.originY });
+      collapsingRef.current = false;
+      setCollapsing(false);
+
+      const reduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+      await Promise.race([
+        window.electronAPI?.prepareExpand?.() ?? Promise.resolve(),
+        new Promise((resolve) => window.setTimeout(resolve, 400)),
+      ]);
+
+      if (!reduced) {
+        setPinnedOrb({ left: info.orbLeft, top: info.orbTop });
+        await nextTwoFrames();
+      }
+      setOverlayMode('expanded');
+    } finally {
+      openingRef.current = false;
+    }
+  }, []);
+
+  const expandRef = useRef(expand);
+  expandRef.current = expand;
 
   // Begin collapse: play the exit morph first, then finalize on animationend.
   // Idempotent so spamming Esc / the close button can't strand the panel.
@@ -145,14 +194,10 @@ export default function OverlayApp() {
 
     if (window.electronAPI?.onOverlayMode) {
       cleanups.push(
-        window.electronAPI.onOverlayMode(async (mode) => {
+        window.electronAPI.onOverlayMode((mode) => {
           if (mode === 'expanded') {
-            const expansion = await window.electronAPI?.getExpansionInfo?.();
-            if (expansion) setExpandOrigin({ originX: expansion.originX, originY: expansion.originY });
-            await window.electronAPI?.prepareExpand?.();
-            collapsingRef.current = false;
-            setCollapsing(false);
-            setOverlayMode('expanded');
+            // Same gated grow→pin→morph path as click-to-open.
+            void expandRef.current();
           } else {
             // Route collapse (e.g. Ctrl+Q) through the gated reverse morph.
             collapseRef.current();
@@ -194,31 +239,16 @@ export default function OverlayApp() {
     }
   }, [overlayMode]);
 
-  if (overlayMode === 'collapsed') {
-    return (
-      <div
-        className="h-full w-full bg-transparent"
-        onPointerDown={drag.handleStartDrag}
-        onPointerMove={drag.handleMoveDrag}
-        onPointerUp={drag.handleEndDrag}
-        onPointerCancel={drag.handleEndDrag}
-        onClickCapture={drag.onClickCapture}
-      >
-        <CollapsedOrb
-          onExpandComplete={(info) => {
-            setExpandOrigin(info);
-            setOverlayMode('expanded');
-          }}
-        />
-      </div>
-    );
-  }
-
   return (
-    <ChatPanel
+    <OverlayShell
+      mode={overlayMode}
+      leaving={collapsing}
+      transformOrigin={expandOrigin}
+      pinnedOrb={pinnedOrb}
       dragHandlers={dragHandlers}
       onClickCapture={drag.onClickCapture}
-      transformOrigin={expandOrigin}
+      onOpen={() => void expand()}
+      onExitComplete={finalizeCollapse}
       context={context}
       chatContextAvailable={chatContextAvailable}
       activeConversationId={activeConversationId}
@@ -229,9 +259,7 @@ export default function OverlayApp() {
       sourceGenerating={sourceGenerating}
       modelsState={modelsState}
       showFloatingOrb={showFloatingOrb}
-      leaving={collapsing}
       onCollapse={collapse}
-      onExitComplete={finalizeCollapse}
       assistant={assistant}
     />
   );
