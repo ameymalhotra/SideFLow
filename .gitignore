@@ -21,6 +21,11 @@ Thumbs.db
 *.swp
 *.swo
 
+# AI coding agents (local config, may contain machine-specific paths)
+.claude/
+.cursor/
+.aider*
+
 # Logs
 *.log
 npm-debug.log*
