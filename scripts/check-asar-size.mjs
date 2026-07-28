@@ -16,7 +16,19 @@ import { readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const MAX_MB = 40;
+/*
+ * Measured baseline is ~49 MB, almost all of it the LLM SDKs the main process
+ * requires at runtime: openai, @anthropic-ai/sdk, @langchain/core and zod.
+ * That is irreducible without dropping providers.
+ *
+ * The budget exists to catch the regression that actually happened: renderer-only
+ * packages (lucide-react alone was 43 MB) sitting in `dependencies`, where
+ * electron-builder packs them even though Vite has already bundled them into
+ * dist/. That took the asar to 85 MB.
+ *
+ * Raise this only alongside a genuine new runtime dependency, and say why.
+ */
+const MAX_MB = 55;
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const releaseDir = join(repoRoot, 'apps/desktop-overlay/release');
