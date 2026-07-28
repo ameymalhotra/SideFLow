@@ -1,14 +1,14 @@
-# SideFLow
+# SideFlow
 
 **A local desktop companion for ChatGPT, Claude, and Gemini.**
 
-SideFLow captures the context from the AI chat you already have open in your browser, then lets you ask follow-up questions in a separate desktop overlay without copy-pasting the thread somewhere else.
+SideFlow captures the context from the AI chat you already have open in your browser, then lets you ask follow-up questions in a separate desktop overlay without copy-pasting the thread somewhere else.
 
 The goal is to make this usable as a real product people can download and run locally, not just a demo. The repo is open source under MIT, and contributions are welcome.
 
 ---
 
-## What SideFLow does
+## What SideFlow does
 
 - Captures chat context from supported sites: ChatGPT, Claude, and Gemini.
 - Syncs that context from the browser extension to the desktop app over a local bridge.
@@ -20,7 +20,7 @@ The goal is to make this usable as a real product people can download and run lo
 
 ## How it works
 
-SideFLow is a two-part local system:
+SideFlow is a two-part local system:
 
 1. A browser extension watches supported AI chat pages and extracts the current conversation.
 2. The extension sends that context to the desktop app through Chrome Native Messaging.
@@ -28,7 +28,7 @@ SideFLow is a two-part local system:
 
 Current transport path:
 
-`Browser tab -> extension -> Chrome Native Messaging host -> local WebSocket bridge -> SideFLow desktop app`
+`Browser tab -> extension -> Chrome Native Messaging host -> local WebSocket bridge -> SideFlow desktop app`
 
 ---
 
@@ -51,7 +51,7 @@ What is still maturing:
 - Browser support beyond the current Chromium-first path
 - More testing, release automation, and onboarding improvements
 
-Today, the most reliable way to use SideFLow is to run it from source. The codebase is being shaped toward downloadable desktop releases and a smoother install flow.
+Today, the most reliable way to use SideFlow is to run it from source. The codebase is being shaped toward downloadable desktop releases and a smoother install flow.
 
 ---
 
@@ -71,7 +71,7 @@ Today, the most reliable way to use SideFLow is to run it from source. The codeb
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 20.19+ (22 LTS recommended — see `.nvmrc`)
 - npm
 - Chrome or another Chromium-based browser for the extension flow
 - macOS, Windows, or Linux supported by Electron for the desktop app
@@ -79,8 +79,8 @@ Today, the most reliable way to use SideFLow is to run it from source. The codeb
 ### Clone and install
 
 ```bash
-git clone https://github.com/ameymalhotra/SideFLow.git
-cd SideFLow
+git clone https://github.com/ameymalhotra/SideFlow.git
+cd SideFlow
 npm install
 ```
 
@@ -111,7 +111,7 @@ Then open `chrome://extensions/`, enable Developer mode, click **Load unpacked**
 1. Keep the desktop app running.
 2. Open ChatGPT, Claude, or Gemini in Chrome.
 3. Wait for the extension to connect to the desktop app.
-4. Ask your follow-up question inside SideFLow.
+4. Ask your follow-up question inside SideFlow.
 
 For extension-specific testing and troubleshooting, see [apps/extension/TESTING.md](apps/extension/TESTING.md).
 
@@ -134,17 +134,17 @@ These are part of the path toward installable releases. If you are contributing 
 
 ## Developer notes
 
-- This is an npm workspaces monorepo rooted at `apps/*`.
-- The desktop app and the extension dev server both use port `9847`; do not run both at the same time.
+- This is an npm workspaces monorepo rooted at `apps/*`. Always `npm install` from the repo root.
+- The desktop app and the extension's mock WebSocket server both bind port `9847`; only one may run at a time. In development the Electron single-instance lock is skipped, so two dev instances will also fight over it.
 - The extension no longer connects directly to a raw WebSocket in normal usage; the primary path is Native Messaging to the desktop app.
-- The extension dev server exists mainly for debugging scraped context and protocol behavior.
+- See [CONTRIBUTING.md](CONTRIBUTING.md) for the things about this repo that are genuinely surprising — the pinned extension ID, the four places the site list lives, and why `electron/` stays CommonJS.
 
 ---
 
 ## Project structure
 
 ```text
-SideFLow/
+SideFlow/
 ├── package.json
 ├── apps/
 │   ├── desktop-overlay/     # Electron desktop app
@@ -153,7 +153,7 @@ SideFLow/
 │   └── extension/           # browser extension
 │       ├── src/entrypoints/ # background, content, popup
 │       ├── src/lib/         # scrapers, site helpers, native bridge
-│       └── scripts/         # debug and dev helpers
+│       └── scripts/         # mock desktop server, icon generation
 └── README.md
 ```
 

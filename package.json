@@ -1,11 +1,47 @@
 {
   "name": "sideflow-workspace",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
+  "description": "A local desktop companion for ChatGPT, Claude, and Gemini — captures the chat you already have open and lets you ask follow-ups in a floating overlay.",
+  "license": "MIT",
+  "author": "Amey Malhotra",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ameymalhotra/SideFlow.git"
+  },
+  "homepage": "https://github.com/ameymalhotra/SideFlow#readme",
+  "bugs": {
+    "url": "https://github.com/ameymalhotra/SideFlow/issues"
+  },
+  "keywords": [
+    "electron",
+    "chrome-extension",
+    "llm",
+    "chatgpt",
+    "claude",
+    "gemini",
+    "ollama",
+    "local-first"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
   "workspaces": [
     "apps/*"
   ],
-  "dependencies": {
-    "lightningcss": "^1.32.0"
-  }
+  "scripts": {
+    "dev:desktop": "npm run dev --workspace apps/desktop-overlay",
+    "dev:extension": "npm run dev --workspace apps/extension",
+    "build": "npm run build:desktop && npm run build:extension",
+    "build:desktop": "npm run build --workspace apps/desktop-overlay",
+    "build:extension": "npm run build --workspace apps/extension",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format --write .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "version": "node scripts/sync-version.mjs && git add apps/*/package.json"
+  },
+  "devDependencies": {}
 }

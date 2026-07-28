@@ -3,7 +3,9 @@
 ## Prerequisites
 
 - Chrome (or another Chromium browser)
-- Node.js 18+ on your PATH (used by the Native Messaging host that bridges to the desktop app)
+- Node.js 20.19+ to build the extension (see `.nvmrc`). The Native Messaging
+  host itself does **not** need Node on your PATH — it runs through the desktop
+  app's bundled Electron runtime via `ELECTRON_RUN_AS_NODE`.
 - **SideFlow Desktop** running (`apps/desktop-overlay`) so it can:
   - listen on the local WebSocket `ws://127.0.0.1:9847`
   - write `bridge-token.json` under Electron user data
@@ -65,19 +67,17 @@ The extension **no longer** opens a raw WebSocket to port 9847. To test **only**
 
 ```bash
 cd apps/extension
-npm run test:server
+npm run mock:desktop
 ```
 
-Use a WebSocket client or scripts against `ws://127.0.0.1:9847` with the auth handshake from [desktop-state bridge token](../desktop-overlay/electron/desktop-state.js). This does **not** exercise the Chrome extension path.
+Use a WebSocket client against `ws://127.0.0.1:9847` with the auth handshake from [desktop-state bridge token](../desktop-overlay/electron/desktop-state.js). This does **not** exercise the Chrome extension path.
 
-## Dev server with `/ask` (scraped JSON files)
+Do not run this at the same time as SideFlow Desktop — they bind the same port. Stop one before starting the other.
 
-```bash
-cd apps/extension
-npm run dev:server
-```
-
-Do not run this on 9847 at the same time as SideFlow Desktop. Stop one before starting the other.
+> To capture a scraper regression fixture, use the DevTools snippet described in
+> [`tests/fixtures/CAPTURE.md`](tests/fixtures/CAPTURE.md) rather than this
+> server. Fixtures are raw HTML, which is what a scraper can actually be re-run
+> against.
 
 ## Reconnection
 

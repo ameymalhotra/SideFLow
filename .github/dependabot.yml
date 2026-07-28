@@ -1,0 +1,46 @@
+version: 2
+
+# Grouped deliberately. This is a three-package workspace with Electron, Vite,
+# React and LangChain in it — ungrouped weekly updates would be a PR firehose
+# that nobody reviews, which is worse than no Dependabot at all.
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      production:
+        dependency-type: production
+        update-types:
+          - minor
+          - patch
+      development:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # Electron majors move the Chromium and Node versions under the app and
+      # need manual testing of the native-messaging and window code. Track them
+      # by hand.
+      - dependency-name: electron
+        update-types: [version-update:semver-major]
+      - dependency-name: electron-builder
+        update-types: [version-update:semver-major]
+      # React 19 is a deliberate deferral: @types/react is already ahead of the
+      # runtime and unifying them is its own piece of work.
+      - dependency-name: react
+        update-types: [version-update:semver-major]
+      - dependency-name: react-dom
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns:
+          - "*"

@@ -1,0 +1,105 @@
+name: Scraper broken
+description: SideFlow captured no context, partial context, or wrong context from a chat site
+title: "[scraper] "
+labels: ["scraper", "bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this when the overlay shows no conversation, only some of it, or content
+        that isn't from the chat you were reading.
+
+        These sites change their markup without notice, so this is expected to happen
+        periodically — thank you for reporting it. A **fixture** (below) is by far the
+        most useful thing you can attach: it lets us fix the scraper without an account
+        on that site and turns the fix into a permanent regression test.
+
+  - type: dropdown
+    id: site
+    attributes:
+      label: Which site?
+      options:
+        - ChatGPT (chatgpt.com)
+        - Claude (claude.ai)
+        - Gemini (gemini.google.com)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: symptom
+    attributes:
+      label: What happened?
+      options:
+        - No context captured at all — the overlay shows nothing
+        - Partial context — some messages are missing
+        - Wrong content — text that isn't from the conversation
+        - Roles are wrong — user and assistant messages are swapped or mislabeled
+        - Context is stale — it doesn't update as the conversation continues
+    validations:
+      required: true
+
+  - type: input
+    id: url-shape
+    attributes:
+      label: URL shape
+      description: >-
+        The *shape* of the page URL, not the real one. Replace the conversation ID
+        with a placeholder.
+      placeholder: https://chatgpt.com/c/<id>
+    validations:
+      required: true
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: >-
+        Click the SideFlow toolbar icon, then **Copy diagnostics**, and paste here.
+        This includes the extension ID, bridge status, and last error — no
+        conversation content.
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: conversation-shape
+    attributes:
+      label: What was in the conversation?
+      description: >-
+        Not the content — the *shape*. Roughly how many messages? Any code blocks,
+        tables, images, canvases, or artifacts? Any very short replies? Was the
+        assistant still streaming a response?
+      placeholder: |
+        ~14 messages, two code blocks, one very short reply ("Yes."),
+        assistant was finished responding.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: ui-language
+    attributes:
+      label: Is the site's UI in English?
+      description: >-
+        Some scrapers have historically depended on English UI strings, so this
+        matters more than it should.
+      options:
+        - "Yes"
+        - "No — please say which language in the box below"
+    validations:
+      required: true
+
+  - type: textarea
+    id: fixture
+    attributes:
+      label: Fixture (optional but very valuable)
+      description: >-
+        See `apps/extension/tests/fixtures/CAPTURE.md` for the capture steps.
+        **Capture from a throwaway conversation with made-up content** — a fixture
+        containing real personal data cannot be accepted. Attach the file by
+        dragging it into this box.
+
+  - type: textarea
+    id: anything-else
+    attributes:
+      label: Anything else
+      description: Browser and version, OS, whether it used to work, when it stopped.

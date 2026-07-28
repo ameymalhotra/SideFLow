@@ -1,0 +1,13 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Setup and connection problems
+    url: https://github.com/ameymalhotra/SideFlow/blob/main/docs/troubleshooting.md
+    about: >-
+      "Waiting for extension", "host not found", port 9847 in use, and OS keychain
+      errors each have a documented fix — please check here first.
+  - name: Security vulnerability
+    url: https://github.com/ameymalhotra/SideFlow/security/advisories/new
+    about: Please report security issues privately, not as a public issue.
+  - name: Questions and ideas
+    url: https://github.com/ameymalhotra/SideFlow/discussions
+    about: For open-ended questions and discussion.

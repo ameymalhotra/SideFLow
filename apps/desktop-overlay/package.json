@@ -1,12 +1,13 @@
 {
   "name": "sideflow-desktop",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "main": "electron/main.js",
   "scripts": {
     "dev": "concurrently -k \"vite\" \"wait-on http://localhost:5173 && cross-env NODE_ENV=development electron .\"",
     "dev:vite": "vite",
     "dev:electron": "cross-env NODE_ENV=development electron .",
+    "typecheck": "tsc --noEmit",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "dist": "npm run build && electron-builder",

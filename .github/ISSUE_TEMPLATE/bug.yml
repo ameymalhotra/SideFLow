@@ -1,0 +1,90 @@
+name: Bug report
+description: Something in the desktop app or the bridge isn't working
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For "SideFlow isn't seeing my conversation", please use the
+        **Scraper broken** template instead.
+
+        Before filing, it's worth a look at
+        [docs/troubleshooting.md](../blob/main/docs/troubleshooting.md) — the
+        common connection failures each have a specific fix.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you got instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start the desktop app
+        2. ...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+        - Windows
+        - Linux
+    validations:
+      required: true
+
+  - type: input
+    id: node-version
+    attributes:
+      label: Node version
+      description: Output of `node --version`. Must be 20.19 or newer.
+      placeholder: v22.11.0
+    validations:
+      required: true
+
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: Chrome 131
+
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Which model provider were you using?
+      options:
+        - OpenAI
+        - Anthropic
+        - OpenRouter
+        - Gemini
+        - Ollama
+        - Custom (OpenAI-compatible)
+        - Not applicable
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: >-
+        If the problem involves the browser extension: click the SideFlow toolbar
+        icon → **Copy diagnostics** and paste here.
+      render: text
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: >-
+        Terminal output from `npm run dev:desktop`, and/or the service worker
+        console from `chrome://extensions`. **Redact your API keys.**
+      render: shell
