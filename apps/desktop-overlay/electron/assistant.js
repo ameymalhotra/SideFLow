@@ -61,9 +61,16 @@ function buildSideflowChat({ conversation, existingChat, chatId, question, fullT
  * @param {{ question?: unknown, mode?: 'regenerate' }} payload
  * @returns {Promise<{ ok: boolean, content: string, aborted?: boolean }>}
  */
-async function runAssistantTurn({ desktopStore, onChunk, onDone, onError, onSideflowChatPersisted, signal }, payload) {
+async function runAssistantTurn(
+  { desktopStore, onChunk, onDone, onError, onSideflowChatPersisted, signal },
+  payload,
+) {
   const conversation = pickActiveConversation(desktopStore.getState());
-  if (!conversation || !Array.isArray(conversation.messages) || conversation.messages.length === 0) {
+  if (
+    !conversation ||
+    !Array.isArray(conversation.messages) ||
+    conversation.messages.length === 0
+  ) {
     return { ok: false, content: NO_CHAT_CONTEXT_MESSAGE };
   }
 
@@ -76,7 +83,10 @@ async function runAssistantTurn({ desktopStore, onChunk, onDone, onError, onSide
   const state = desktopStore.getState();
   const model = pickModel(state);
   if (!model) {
-    return { ok: false, content: 'No model is connected. Add one in the desktop app settings.' };
+    return {
+      ok: false,
+      content: 'No model is connected. Add one in the desktop app settings.',
+    };
   }
 
   const provider = state.providers.find((p) => p.id === model.providerId) ?? null;
@@ -144,7 +154,10 @@ async function runAssistantTurn({ desktopStore, onChunk, onDone, onError, onSide
     desktopStore.replaceSideflowChats([nextSideflowChat, ...otherChats]);
     // Pin the pointer to the thread we just wrote (materializes a pending new
     // thread, and anchors the legacy fallback-to-most-recent case).
-    desktopStore.setActiveSideflowChat({ conversationId: conversation.id, chatId: nextSideflowChat.id });
+    desktopStore.setActiveSideflowChat({
+      conversationId: conversation.id,
+      chatId: nextSideflowChat.id,
+    });
 
     onDone(fullText);
     onSideflowChatPersisted();

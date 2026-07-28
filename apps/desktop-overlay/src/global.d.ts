@@ -106,7 +106,12 @@ interface ElectronAPI {
   onOverlayBoundsChanged?: (
     cb: (payload: { mode: 'collapsed' | 'expanded'; x: number; y: number }) => void,
   ) => () => void;
-  getExpansionInfo?: () => Promise<{ orbLeft: number; orbTop: number; originX: number; originY: number }>;
+  getExpansionInfo?: () => Promise<{
+    orbLeft: number;
+    orbTop: number;
+    originX: number;
+    originY: number;
+  }>;
   prepareExpand?: () => Promise<void>;
   expandOverlay?: () => void;
   collapseOverlay?: () => void;
@@ -116,19 +121,36 @@ interface ElectronAPI {
   setSelectedModel?: (id: string) => void;
   onModelsState?: (cb: (state: ModelsState) => void) => () => void;
   getDesktopState?: () => Promise<DesktopState>;
-  saveApiKey?: (payload: { providerId: string; apiKey: string; apiBaseUrl?: string }) => Promise<DesktopState>;
+  saveApiKey?: (payload: {
+    providerId: string;
+    apiKey: string;
+    apiBaseUrl?: string;
+  }) => Promise<DesktopState>;
   removeApiKey?: (providerId: string) => Promise<DesktopState>;
-  saveModel?: (payload: { providerId: string; label: string; modelId: string }) => Promise<DesktopState>;
+  saveModel?: (payload: {
+    providerId: string;
+    label: string;
+    modelId: string;
+  }) => Promise<DesktopState>;
   removeModel?: (id: string) => Promise<DesktopState>;
   listOllamaModels?: () => Promise<{
     ok: boolean;
-    models: Array<{ modelId: string; label: string; paramSize: string; family: string; size: number }>;
+    models: Array<{
+      modelId: string;
+      label: string;
+      paramSize: string;
+      family: string;
+      size: number;
+    }>;
     error: string | null;
   }>;
   setActiveConversation?: (id: string) => Promise<DesktopState>;
   deleteConversation?: (id: string) => Promise<DesktopState>;
   completeOnboarding?: (payload?: { skipped?: boolean }) => Promise<DesktopState>;
-  setPreferences?: (payload: { showFloatingOrb?: boolean; setupChecklistDismissed?: boolean }) => Promise<DesktopState>;
+  setPreferences?: (payload: {
+    showFloatingOrb?: boolean;
+    setupChecklistDismissed?: boolean;
+  }) => Promise<DesktopState>;
   askAssistant?: (payload: {
     question: string;
     conversationId?: string | null;
@@ -136,7 +158,9 @@ interface ElectronAPI {
   }) => Promise<{ ok: boolean; content: string; aborted?: boolean }>;
   cancelAssistant?: () => void;
   clearSideflowChat?: (conversationId: string) => Promise<DesktopState>;
-  startSideflowChat?: (conversationId: string) => Promise<DesktopState & { newSideflowChatId?: string }>;
+  startSideflowChat?: (
+    conversationId: string,
+  ) => Promise<DesktopState & { newSideflowChatId?: string }>;
   setActiveSideflowChat?: (conversationId: string, chatId: string) => Promise<DesktopState>;
   deleteSideflowChat?: (chatId: string) => Promise<DesktopState>;
   onAssistantChunk?: (cb: (data: { text: string }) => void) => () => void;

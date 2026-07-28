@@ -4,7 +4,7 @@ export const DEBOUNCE_MS = 300;
 
 export function debounce<T extends (...args: unknown[]) => void>(
   fn: T,
-  delay: number
+  delay: number,
 ): (...args: Parameters<T>) => void {
   let timeoutId: ReturnType<typeof setTimeout>;
   return (...args: Parameters<T>) => {
@@ -82,14 +82,14 @@ export function createScrapedContext(
   site: ScrapedContext['site'],
   url: string,
   messages: ChatMessage[],
-  conversationId?: string
+  conversationId?: string,
 ): ScrapedContext {
   return {
     site,
     url,
     conversationId,
     messages,
-    scrapedAt: Date.now()
+    scrapedAt: Date.now(),
   };
 }
 
@@ -103,22 +103,18 @@ export function deduplicateMessagesByContent(messages: ChatMessage[]): ChatMessa
   for (let i = 0; i < messages.length; i++) {
     const cur = messages[i];
     const prev = result[result.length - 1];
-    if (
-      !prev ||
-      prev.role !== cur.role ||
-      prev.content !== cur.content
-    ) {
+    if (!prev || prev.role !== cur.role || prev.content !== cur.content) {
       result.push({
         id: messageId(cur.content, result.length),
         role: cur.role,
         content: cur.content,
-        isStreaming: cur.isStreaming
+        isStreaming: cur.isStreaming,
       });
     } else {
       const last = result[result.length - 1];
       result[result.length - 1] = {
         ...last,
-        isStreaming: Boolean(last.isStreaming || cur.isStreaming)
+        isStreaming: Boolean(last.isStreaming || cur.isStreaming),
       };
     }
   }

@@ -6,7 +6,14 @@ const { execFileSync } = require('child_process');
 const HOST_NAME = 'com.sideflow.nmh';
 
 /** Profile subdir names a Chromium user-data dir can contain (Chrome 110+ also reads per-profile NMH dirs). */
-const PROFILE_SUBDIRS = ['Default', 'Profile 1', 'Profile 2', 'Profile 3', 'Profile 4', 'Profile 5'];
+const PROFILE_SUBDIRS = [
+  'Default',
+  'Profile 1',
+  'Profile 2',
+  'Profile 3',
+  'Profile 4',
+  'Profile 5',
+];
 
 /**
  * Directories where Chrome/Chromium/Edge look for Native Messaging host manifests
@@ -93,7 +100,9 @@ function readAllowedOrigins(electronDir) {
   try {
     const raw = JSON.parse(fs.readFileSync(p, 'utf8'));
     if (Array.isArray(raw.origins)) {
-      return raw.origins.filter((o) => typeof o === 'string' && o.startsWith('chrome-extension://'));
+      return raw.origins.filter(
+        (o) => typeof o === 'string' && o.startsWith('chrome-extension://'),
+      );
     }
   } catch {
     /* missing */
@@ -177,7 +186,9 @@ function registerWindowsHosts(manifestPath) {
 function registerNativeMessagingHosts({ electronDir, userDataDir, execPath = process.execPath }) {
   const origins = readAllowedOrigins(electronDir);
   if (origins.length === 0) {
-    console.warn('SideFlow: native messaging allowed-origins.json has no origins; extension bridge will not register.');
+    console.warn(
+      'SideFlow: native messaging allowed-origins.json has no origins; extension bridge will not register.',
+    );
     return;
   }
 
@@ -219,7 +230,9 @@ function registerNativeMessagingHosts({ electronDir, userDataDir, execPath = pro
     }
     const count = registerWindowsHosts(manifestPath);
     if (count > 0) {
-      console.log(`[SideFlow] Registered native messaging host '${HOST_NAME}' in ${count} registry location(s).`);
+      console.log(
+        `[SideFlow] Registered native messaging host '${HOST_NAME}' in ${count} registry location(s).`,
+      );
       console.log(`  manifest: ${manifestPath}`);
       console.log(`  launcher: ${launcherPath}`);
     } else {
@@ -247,7 +260,9 @@ function registerNativeMessagingHosts({ electronDir, userDataDir, execPath = pro
       console.log(`  manifest: ${target}`);
     }
   } else {
-    console.warn('[SideFlow] Failed to write any native messaging manifest. Extension will not connect.');
+    console.warn(
+      '[SideFlow] Failed to write any native messaging manifest. Extension will not connect.',
+    );
   }
 }
 

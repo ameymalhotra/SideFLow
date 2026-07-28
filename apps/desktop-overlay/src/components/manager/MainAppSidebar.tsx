@@ -1,8 +1,12 @@
-import { LayoutDashboard, MessageSquareText, Orbit, Settings } from 'lucide-react';
-import type { TabId } from './types';
+import { LayoutDashboard, MessageSquareText, type Orbit, Settings } from 'lucide-react';
 import { formatTimestamp } from '../../lib/format';
+import type { TabId } from './types';
 
-export const NAV_ITEMS: Array<{ id: TabId; label: string; icon: typeof Orbit }> = [
+export const NAV_ITEMS: Array<{
+  id: TabId;
+  label: string;
+  icon: typeof Orbit;
+}> = [
   { id: 'home', label: 'Home', icon: LayoutDashboard },
   { id: 'chats', label: 'Chats', icon: MessageSquareText },
   { id: 'settings', label: 'Settings', icon: Settings },

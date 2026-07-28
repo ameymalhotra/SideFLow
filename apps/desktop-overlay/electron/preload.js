@@ -51,7 +51,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   startSideflowChat: (conversationId) =>
     ipcRenderer.invoke('desktop-start-sideflow-chat', { conversationId }),
   setActiveSideflowChat: (conversationId, chatId) =>
-    ipcRenderer.invoke('desktop-set-active-sideflow-chat', { conversationId, chatId }),
+    ipcRenderer.invoke('desktop-set-active-sideflow-chat', {
+      conversationId,
+      chatId,
+    }),
   deleteSideflowChat: (chatId) => ipcRenderer.invoke('desktop-delete-sideflow-chat', { chatId }),
   onAssistantChunk: (cb) => {
     const handler = (_event, data) => cb(data);

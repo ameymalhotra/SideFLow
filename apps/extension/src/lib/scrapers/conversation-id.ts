@@ -2,7 +2,8 @@ import { simpleHash } from './base';
 
 /** ChatGPT: canonical `/c/{id}` segment. */
 export function extractChatGptConversationId(): string | undefined {
-  const match = typeof window !== 'undefined' ? window.location.pathname.match(/\/c\/([a-f0-9-]+)/i) : null;
+  const match =
+    typeof window !== 'undefined' ? window.location.pathname.match(/\/c\/([a-f0-9-]+)/i) : null;
   return match?.[1];
 }
 

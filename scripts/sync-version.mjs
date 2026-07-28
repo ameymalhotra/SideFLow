@@ -32,10 +32,7 @@ for (const workspace of WORKSPACES) {
 
   // Rewrite in place rather than re-serializing the whole object, so key order
   // and formatting survive.
-  const updated = raw.replace(
-    /("version"\s*:\s*)"[^"]*"/,
-    `$1"${version}"`,
-  );
+  const updated = raw.replace(/("version"\s*:\s*)"[^"]*"/, `$1"${version}"`);
   if (updated === raw) {
     console.error(`[sync-version] could not find a version field in ${workspace}/package.json`);
     process.exit(1);

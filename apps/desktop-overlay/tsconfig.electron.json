@@ -1,0 +1,31 @@
+{
+  // Typechecks the Electron main process, which is plain CommonJS JavaScript.
+  //
+  // electron/ deliberately is not TypeScript: native-host/sideflow-native-host.js
+  // has to be runnable directly off disk from app.asar.unpacked/ by
+  // ELECTRON_RUN_AS_NODE, and main.js is Electron's entry point. A build step
+  // whose output must land at exactly those paths has broken packaging before.
+  // So we get type safety from checkJs + JSDoc instead of a migration.
+  //
+  // strict and noImplicitAny are off for now and are meant to be ratcheted on
+  // once the current findings are annotated away. Do not turn them off again to
+  // silence a new error.
+  "compilerOptions": {
+    "composite": true,
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.electron.tsbuildinfo",
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "node16",
+    "moduleResolution": "node16",
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "forceConsistentCasingInFileNames": true,
+    "strict": false,
+    "noImplicitAny": false,
+    "types": ["node"]
+  },
+  "include": ["electron"]
+}

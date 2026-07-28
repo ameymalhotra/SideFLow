@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
+import { useEffect, useId, useRef } from 'react';
 import { easeOut } from '../../lib/motion';
 
 interface ModelSelectorProps {
@@ -15,7 +15,8 @@ interface ModelSelectorProps {
 export function ModelSelector({ models, selectedId, open, onToggle, onClose }: ModelSelectorProps) {
   const listId = useId();
   const ref = useRef<HTMLDivElement>(null);
-  const selectedLabel = models.find((item) => item.id === selectedId)?.label ?? 'No model connected';
+  const selectedLabel =
+    models.find((item) => item.id === selectedId)?.label ?? 'No model connected';
 
   useEffect(() => {
     if (!open) return;
@@ -57,51 +58,51 @@ export function ModelSelector({ models, selectedId, open, onToggle, onClose }: M
 
       <AnimatePresence>
         {open && models.length > 0 ? (
-        <motion.div
-          id={listId}
-          initial={{ opacity: 0, y: 4, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 4, scale: 0.98 }}
-          transition={easeOut}
-          className="absolute bottom-full right-0 z-40 mb-0.5 max-h-[min(180px,38vh)] w-max min-w-[7.5rem] max-w-[min(240px,calc(100vw-3rem))] origin-bottom overflow-y-auto rounded-lg border border-[color:var(--sf-border-soft)] bg-[color:var(--sf-surface-pop)] py-0.5 shadow-[var(--sf-shadow-soft)] backdrop-blur-md scrollbar-hide"
-          role="listbox"
-          tabIndex={-1}
-          onKeyDown={(e) => {
-            const i = models.findIndex((m) => m.id === selectedId);
-            if (e.key === 'ArrowDown') {
-              e.preventDefault();
-              const next = models[Math.min(i + 1, models.length - 1)];
-              if (next) window.electronAPI?.setSelectedModel?.(next.id);
-            } else if (e.key === 'ArrowUp') {
-              e.preventDefault();
-              const next = models[Math.max(i - 1, 0)];
-              if (next) window.electronAPI?.setSelectedModel?.(next.id);
-            }
-          }}
-        >
-          {models.map((model) => {
-            const active = model.id === selectedId;
-            return (
-              <button
-                key={model.id}
-                type="button"
-                role="option"
-                aria-selected={active}
-                className={
-                  active
-                    ? 'block w-full whitespace-nowrap bg-white/[0.07] px-2 py-1 text-left text-micro leading-snug text-[color:var(--sf-text)]'
-                    : 'block w-full whitespace-nowrap px-2 py-1 text-left text-micro leading-snug text-[color:var(--sf-text-2)] hover:bg-white/[0.05]'
-                }
-                onClick={() => {
-                  window.electronAPI?.setSelectedModel?.(model.id);
-                  onClose();
-                }}
-              >
-                {model.label}
-              </button>
-            );
-          })}
-        </motion.div>
+          <motion.div
+            id={listId}
+            initial={{ opacity: 0, y: 4, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 4, scale: 0.98 }}
+            transition={easeOut}
+            className="absolute bottom-full right-0 z-40 mb-0.5 max-h-[min(180px,38vh)] w-max min-w-[7.5rem] max-w-[min(240px,calc(100vw-3rem))] origin-bottom overflow-y-auto rounded-lg border border-[color:var(--sf-border-soft)] bg-[color:var(--sf-surface-pop)] py-0.5 shadow-[var(--sf-shadow-soft)] backdrop-blur-md scrollbar-hide"
+            role="listbox"
+            tabIndex={-1}
+            onKeyDown={(e) => {
+              const i = models.findIndex((m) => m.id === selectedId);
+              if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                const next = models[Math.min(i + 1, models.length - 1)];
+                if (next) window.electronAPI?.setSelectedModel?.(next.id);
+              } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                const next = models[Math.max(i - 1, 0)];
+                if (next) window.electronAPI?.setSelectedModel?.(next.id);
+              }
+            }}
+          >
+            {models.map((model) => {
+              const active = model.id === selectedId;
+              return (
+                <button
+                  key={model.id}
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  className={
+                    active
+                      ? 'block w-full whitespace-nowrap bg-white/[0.07] px-2 py-1 text-left text-micro leading-snug text-[color:var(--sf-text)]'
+                      : 'block w-full whitespace-nowrap px-2 py-1 text-left text-micro leading-snug text-[color:var(--sf-text-2)] hover:bg-white/[0.05]'
+                  }
+                  onClick={() => {
+                    window.electronAPI?.setSelectedModel?.(model.id);
+                    onClose();
+                  }}
+                >
+                  {model.label}
+                </button>
+              );
+            })}
+          </motion.div>
         ) : null}
       </AnimatePresence>
     </div>

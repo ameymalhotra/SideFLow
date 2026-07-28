@@ -9,7 +9,9 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "esModuleInterop": true,
-    "lib": ["ESNext", "DOM"],
+    // DOM.Iterable so NodeList/HTMLCollection can be iterated and spread, which
+    // the scrapers rely on heavily.
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "types": ["chrome", "node"],
     "baseUrl": ".",
     "paths": { "~/*": ["./src/*"] }

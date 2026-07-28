@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { History, Trash2 } from 'lucide-react';
+import { useEffect, useId, useRef } from 'react';
 import { easeOut } from '../../lib/motion';
 
 interface ThreadSwitcherProps {
@@ -56,10 +56,20 @@ export function ThreadSwitcher({
   const activeIsPending = activeThreadId != null && !threads.some((t) => t.id === activeThreadId);
   const items = activeIsPending
     ? [
-        { id: activeThreadId, title: 'New chat', lastMessagePreview: '', updatedAt: null as number | null },
+        {
+          id: activeThreadId,
+          title: 'New chat',
+          lastMessagePreview: '',
+          updatedAt: null as number | null,
+        },
         ...threads,
       ]
-    : threads.map((t) => ({ id: t.id, title: t.title, lastMessagePreview: t.lastMessagePreview, updatedAt: t.updatedAt }));
+    : threads.map((t) => ({
+        id: t.id,
+        title: t.title,
+        lastMessagePreview: t.lastMessagePreview,
+        updatedAt: t.updatedAt,
+      }));
 
   if (items.length <= 1) return null;
 

@@ -1,9 +1,9 @@
-import { memo, useCallback, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Check, Copy, RefreshCw, RotateCcw } from 'lucide-react';
-import { RichTextContent } from '../../lib/renderRichText';
-import { easeOutContent } from '../../lib/motion';
+import { memo, useCallback, useState } from 'react';
 import type { ChatMessage } from '../../hooks/useAssistantStream';
+import { easeOutContent } from '../../lib/motion';
+import { RichTextContent } from '../../lib/renderRichText';
 
 const messageVariants = {
   initial: { opacity: 0, scale: 0.9 },
@@ -80,7 +80,11 @@ export const MessageBubble = memo(function MessageBubble({
                   title={copied ? 'Copied' : 'Copy'}
                   onClick={copy}
                 >
-                  {copied ? <Check size={11} strokeWidth={2.5} /> : <Copy size={11} strokeWidth={2.25} />}
+                  {copied ? (
+                    <Check size={11} strokeWidth={2.5} />
+                  ) : (
+                    <Copy size={11} strokeWidth={2.25} />
+                  )}
                 </button>
               ) : null}
               {showRetry ? (

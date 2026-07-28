@@ -12,23 +12,21 @@ export default defineBackground(() => {
 
   const iconSizes = [16, 32, 48, 128];
   const connectedPaths = Object.fromEntries(
-    iconSizes.map((s) => [s, `icon/icon-connected-${s}.png`])
+    iconSizes.map((s) => [s, `icon/icon-connected-${s}.png`]),
   );
-  const disconnectedPaths = Object.fromEntries(
-    iconSizes.map((s) => [s, `icon/icon-${s}.png`])
-  );
+  const disconnectedPaths = Object.fromEntries(iconSizes.map((s) => [s, `icon/icon-${s}.png`]));
 
   const setIconConnected = () => {
-    chrome.action.setIcon({ path: connectedPaths }).catch((err) =>
-      console.error('SideFlow: setIcon failed (connected)', err)
-    );
+    chrome.action
+      .setIcon({ path: connectedPaths })
+      .catch((err) => console.error('SideFlow: setIcon failed (connected)', err));
     chrome.action.setTitle({ title: 'SideFlow - Connected' });
   };
 
   const setIconDisconnected = () => {
-    chrome.action.setIcon({ path: disconnectedPaths }).catch((err) =>
-      console.error('SideFlow: setIcon failed (disconnected)', err)
-    );
+    chrome.action
+      .setIcon({ path: disconnectedPaths })
+      .catch((err) => console.error('SideFlow: setIcon failed (disconnected)', err));
     chrome.action.setTitle({ title: 'SideFlow - Disconnected' });
   };
 
@@ -75,7 +73,11 @@ export default defineBackground(() => {
     const t = msg.type;
     if (t === 'ping') return true;
     if (t === 'site_left') {
-      return typeof msg.site === 'string' && ALLOWED_SITES.has(msg.site) && (msg.url === undefined || typeof msg.url === 'string');
+      return (
+        typeof msg.site === 'string' &&
+        ALLOWED_SITES.has(msg.site) &&
+        (msg.url === undefined || typeof msg.url === 'string')
+      );
     }
     if (t === 'site_detected' || t === 'chat_update') {
       if (typeof msg.site !== 'string' || !ALLOWED_SITES.has(msg.site)) return false;
@@ -224,9 +226,14 @@ export default defineBackground(() => {
 
   chrome.runtime.onMessage.addListener(
     (
-      message: { type: string; site?: string; url?: string; messages?: unknown[] },
+      message: {
+        type: string;
+        site?: string;
+        url?: string;
+        messages?: unknown[];
+      },
       _sender,
-      sendResponse
+      sendResponse,
     ) => {
       if (message.type === 'get_status') {
         ensureBridgeConnected();
@@ -240,15 +247,13 @@ export default defineBackground(() => {
         (message.type === 'site_detected' ||
           message.type === 'chat_update' ||
           message.type === 'site_left') &&
-        (message.site === 'chatgpt' ||
-          message.site === 'gemini' ||
-          message.site === 'claude');
+        (message.site === 'chatgpt' || message.site === 'gemini' || message.site === 'claude');
       if (isAllowedSiteMessage) {
         sendToServer(message);
       }
       sendResponse?.();
       return true;
-    }
+    },
   );
 
   // Re-inject content script into currently open supported chat tabs.
@@ -258,7 +263,7 @@ export default defineBackground(() => {
       chrome.scripting
         .executeScript({
           target: { tabId: tab.id },
-          files: ['content-scripts/content.js']
+          files: ['content-scripts/content.js'],
         })
         .catch(() => {
           // Tab may be invalid or not injectable; ignore

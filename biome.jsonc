@@ -1,0 +1,116 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": [
+      "**",
+      "!**/dist",
+      "!**/release",
+      "!**/.output",
+      "!**/.wxt",
+      "!**/node_modules",
+      "!**/package-lock.json",
+      "!apps/extension/tests/fixtures"
+    ]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100,
+    "lineEnding": "lf"
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "jsxQuoteStyle": "double",
+      "trailingCommas": "all",
+      "semicolons": "always",
+      "arrowParentheses": "always"
+    }
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "recommended": true,
+      "a11y": {
+        // Warn, not error. The overlay is a frameless always-on-top window whose
+        // orb is a pointer-driven drag surface with a conditional button role,
+        // and the thread list wraps real <button>s in role="option" rows. Both
+        // are keyboard-operable but their ARIA is imperfect. Warnings keep these
+        // visible as real follow-up work rather than silencing them with
+        // per-line suppressions that read as "already handled".
+        "noSvgWithoutTitle": "warn",
+        "noStaticElementInteractions": "warn",
+        "useAriaPropsSupportedByRole": "warn",
+        "useFocusableInteractive": "warn"
+      },
+      "correctness": {
+        // The overlay deliberately reads current state through refs inside
+        // otherwise-stable callbacks (OverlayApp's overlayModeRef,
+        // useAssistantStream's threadsRef). Exhaustive deps would fight that.
+        "useExhaustiveDependencies": "warn"
+      },
+      "style": {
+        "noNonNullAssertion": "warn",
+        "useConst": "error"
+      },
+      "suspicious": {
+        "noExplicitAny": "warn"
+      }
+    }
+  },
+  "overrides": [
+    {
+      // Tailwind's directives are not at-rules the CSS parser knows about.
+      "includes": ["**/*.css"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noUnknownAtRules": "off"
+          }
+        }
+      }
+    },
+    {
+      // Main-process and script logging is intentional operator output, not
+      // leftover debugging.
+      "includes": ["apps/desktop-overlay/electron/**", "**/scripts/**"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "off"
+          }
+        }
+      }
+    },
+    {
+      // WXT injects these as auto-imports; Biome would otherwise call them undefined.
+      "includes": ["apps/extension/src/**"],
+      "javascript": {
+        "globals": [
+          "defineBackground",
+          "defineContentScript",
+          "defineConfig",
+          "defineUnlistedScript",
+          "browser",
+          "chrome"
+        ]
+      }
+    },
+    {
+      "includes": ["**/*.d.ts"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedVariables": "off"
+          }
+        }
+      }
+    }
+  ]
+}

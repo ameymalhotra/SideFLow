@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Orbit, Settings, Trash2 } from 'lucide-react';
-import { RichTextContent } from './lib/renderRichText';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { MainAppSidebar } from './components/manager/MainAppSidebar';
+import { OllamaModelPicker } from './components/manager/OllamaModelPicker';
+import { Onboarding } from './components/manager/Onboarding';
+import type { TabId } from './components/manager/types';
 import { DEFAULT_DESKTOP_STATE } from './lib/desktop-defaults';
 import { formatTimestamp } from './lib/format';
-import { MainAppSidebar } from './components/manager/MainAppSidebar';
-import { Onboarding } from './components/manager/Onboarding';
-import { OllamaModelPicker } from './components/manager/OllamaModelPicker';
-import type { TabId } from './components/manager/types';
+import { RichTextContent } from './lib/renderRichText';
 
 type SelectedDetail = { kind: 'synced' | 'sideflow'; id: string | null };
 
@@ -40,7 +40,10 @@ export default function ManagerApp() {
   );
 
   const activeSideflowChat = useMemo(
-    () => desktopState.sideflowChats.find((item) => item.id === selectedDetail.id) ?? desktopState.sideflowChats[0] ?? null,
+    () =>
+      desktopState.sideflowChats.find((item) => item.id === selectedDetail.id) ??
+      desktopState.sideflowChats[0] ??
+      null,
     [desktopState.sideflowChats, selectedDetail.id],
   );
 
@@ -80,16 +83,28 @@ export default function ManagerApp() {
   useEffect(() => {
     if (selectedDetail.kind === 'synced') {
       const fallbackId = activeConversation?.id ?? null;
-      if (selectedDetail.id == null || !desktopState.conversations.some((item) => item.id === selectedDetail.id)) {
+      if (
+        selectedDetail.id == null ||
+        !desktopState.conversations.some((item) => item.id === selectedDetail.id)
+      ) {
         setSelectedDetail({ kind: 'synced', id: fallbackId });
       }
       return;
     }
     const fallbackId = desktopState.sideflowChats[0]?.id ?? null;
-    if (selectedDetail.id == null || !desktopState.sideflowChats.some((item) => item.id === selectedDetail.id)) {
+    if (
+      selectedDetail.id == null ||
+      !desktopState.sideflowChats.some((item) => item.id === selectedDetail.id)
+    ) {
       setSelectedDetail({ kind: 'sideflow', id: fallbackId });
     }
-  }, [activeConversation?.id, desktopState.conversations, desktopState.sideflowChats, selectedDetail.id, selectedDetail.kind]);
+  }, [
+    activeConversation?.id,
+    desktopState.conversations,
+    desktopState.sideflowChats,
+    selectedDetail.id,
+    selectedDetail.kind,
+  ]);
 
   const statusTone = desktopState.extension.connected
     ? 'bg-emerald-300/80'
@@ -97,14 +112,16 @@ export default function ManagerApp() {
       ? 'bg-rose-300/80'
       : 'bg-amber-200/80';
 
-  const launchOrbButtonLabel = desktopState.preferences?.showFloatingOrb !== false ? 'Focus Orb' : 'Open chat';
+  const launchOrbButtonLabel =
+    desktopState.preferences?.showFloatingOrb !== false ? 'Focus Orb' : 'Open chat';
 
   const setupChecks = {
     extensionConnected: desktopState.extension.connected,
     hasProviderKey: desktopState.providers.some((provider) => provider.keyConfigured),
     hasModel: desktopState.connectedModels.length > 0,
   };
-  const setupComplete = setupChecks.hasProviderKey && setupChecks.hasModel && setupChecks.extensionConnected;
+  const setupComplete =
+    setupChecks.hasProviderKey && setupChecks.hasModel && setupChecks.extensionConnected;
   const setupChecklistDismissed = desktopState.preferences?.setupChecklistDismissed === true;
 
   // Show the checklist only during first-time setup. Once every step has been
@@ -147,9 +164,12 @@ export default function ManagerApp() {
       <div className="mx-auto flex h-full max-w-[1440px] flex-col px-6 py-6">
         <header className="flex shrink-0 items-center justify-between gap-4 rounded-[28px] border border-white/10 bg-white/[0.05] px-6 py-5 shadow-[var(--sf-shadow-soft)]">
           <div>
-            <div className="text-[12px] font-semibold tracking-[0.24em] text-[color:var(--sf-text-2)]">SIDEFLOW DESKTOP</div>
+            <div className="text-[12px] font-semibold tracking-[0.24em] text-[color:var(--sf-text-2)]">
+              SIDEFLOW DESKTOP
+            </div>
             <div className="mt-2 max-w-[720px] text-[14px] text-[color:var(--sf-text-2)]">
-              Manage providers, API keys, synced chats, and extension health here. The orb remains a separate overlay for chat.
+              Manage providers, API keys, synced chats, and extension health here. The orb remains a
+              separate overlay for chat.
             </div>
           </div>
           <button
@@ -194,7 +214,9 @@ export default function ManagerApp() {
             {activeTab === 'home' ? (
               <div className="flex h-full flex-col gap-5 overflow-y-auto sf-scrollbar pr-1">
                 <div>
-                  <div className="text-[11px] uppercase tracking-[0.18em] text-[color:var(--sf-muted)]">Dashboard</div>
+                  <div className="text-[11px] uppercase tracking-[0.18em] text-[color:var(--sf-muted)]">
+                    Dashboard
+                  </div>
                   <h2 className="mt-2 text-[22px] font-semibold text-white">Overview</h2>
                 </div>
 
@@ -203,7 +225,9 @@ export default function ManagerApp() {
                   <div className="rounded-[24px] border border-white/10 bg-white/[0.04] p-5">
                     <div className="flex items-center gap-2.5">
                       <div className={`h-3 w-3 rounded-full ${statusTone}`} />
-                      <div className="text-[12px] uppercase tracking-[0.16em] text-[color:var(--sf-muted)]">Extension</div>
+                      <div className="text-[12px] uppercase tracking-[0.16em] text-[color:var(--sf-muted)]">
+                        Extension
+                      </div>
                     </div>
                     <div className="mt-3 text-[20px] font-medium text-white">
                       {desktopState.extension.connected ? 'Connected' : 'Disconnected'}
@@ -215,17 +239,23 @@ export default function ManagerApp() {
 
                   {/* Active model card */}
                   <div className="rounded-[24px] border border-white/10 bg-white/[0.04] p-5">
-                    <div className="text-[12px] uppercase tracking-[0.16em] text-[color:var(--sf-muted)]">Active model</div>
+                    <div className="text-[12px] uppercase tracking-[0.16em] text-[color:var(--sf-muted)]">
+                      Active model
+                    </div>
                     {activeModel ? (
                       <>
-                        <div className="mt-3 truncate text-[20px] font-medium text-white">{activeModel.label}</div>
+                        <div className="mt-3 truncate text-[20px] font-medium text-white">
+                          {activeModel.label}
+                        </div>
                         <div className="mt-2 text-[12px] text-[color:var(--sf-text-2)]">
                           {activeModel.providerLabel ?? activeModel.providerId ?? 'Provider'}
                         </div>
                       </>
                     ) : (
                       <>
-                        <div className="mt-3 text-[20px] font-medium text-[color:var(--sf-text-2)]">None</div>
+                        <div className="mt-3 text-[20px] font-medium text-[color:var(--sf-text-2)]">
+                          None
+                        </div>
                         <button
                           type="button"
                           className="mt-2 text-[12px] text-blue-300/80 hover:text-blue-200"
@@ -239,8 +269,12 @@ export default function ManagerApp() {
 
                   {/* Synced chats card */}
                   <div className="rounded-[24px] border border-white/10 bg-white/[0.04] p-5">
-                    <div className="text-[12px] uppercase tracking-[0.16em] text-[color:var(--sf-muted)]">Synced chats</div>
-                    <div className="mt-3 text-[20px] font-medium text-white">{desktopState.conversations.length}</div>
+                    <div className="text-[12px] uppercase tracking-[0.16em] text-[color:var(--sf-muted)]">
+                      Synced chats
+                    </div>
+                    <div className="mt-3 text-[20px] font-medium text-white">
+                      {desktopState.conversations.length}
+                    </div>
                     <div className="mt-2 text-[12px] text-[color:var(--sf-text-2)]">
                       {desktopState.conversations.length > 0
                         ? `Latest: ${desktopState.conversations[0]?.site.toUpperCase()}`
@@ -250,17 +284,23 @@ export default function ManagerApp() {
 
                   {/* Recent activity card */}
                   <div className="rounded-[24px] border border-white/10 bg-white/[0.04] p-5">
-                    <div className="text-[12px] uppercase tracking-[0.16em] text-[color:var(--sf-muted)]">Recent activity</div>
+                    <div className="text-[12px] uppercase tracking-[0.16em] text-[color:var(--sf-muted)]">
+                      Recent activity
+                    </div>
                     {lastSideflowChat ? (
                       <>
-                        <div className="mt-3 line-clamp-1 text-[14px] font-medium text-white">{lastSideflowChat.title}</div>
+                        <div className="mt-3 line-clamp-1 text-[14px] font-medium text-white">
+                          {lastSideflowChat.title}
+                        </div>
                         <div className="mt-2 text-[12px] text-[color:var(--sf-text-2)]">
                           {formatTimestamp(lastSideflowChat.updatedAt)}
                         </div>
                       </>
                     ) : (
                       <>
-                        <div className="mt-3 text-[14px] font-medium text-[color:var(--sf-text-2)]">No activity yet</div>
+                        <div className="mt-3 text-[14px] font-medium text-[color:var(--sf-text-2)]">
+                          No activity yet
+                        </div>
                         <div className="mt-2 text-[12px] text-[color:var(--sf-text-2)]">
                           Ask something from the orb to get started
                         </div>
@@ -305,36 +345,56 @@ export default function ManagerApp() {
                     </div>
                     <div className="mt-4 space-y-3">
                       <div className="flex items-center gap-3">
-                        <div className={`grid h-6 w-6 place-items-center rounded-full text-[10px] ${setupChecks.hasProviderKey ? 'border border-emerald-300/30 bg-emerald-400/20 text-emerald-200' : 'border border-white/12 bg-white/[0.06] text-[color:var(--sf-text-2)]'}`}>
+                        <div
+                          className={`grid h-6 w-6 place-items-center rounded-full text-[10px] ${setupChecks.hasProviderKey ? 'border border-emerald-300/30 bg-emerald-400/20 text-emerald-200' : 'border border-white/12 bg-white/[0.06] text-[color:var(--sf-text-2)]'}`}
+                        >
                           {setupChecks.hasProviderKey ? '\u2713' : '1'}
                         </div>
-                        <div className={`text-[13px] ${setupChecks.hasProviderKey ? 'text-[color:var(--sf-text-2)] line-through' : 'text-white'}`}>
+                        <div
+                          className={`text-[13px] ${setupChecks.hasProviderKey ? 'text-[color:var(--sf-text-2)] line-through' : 'text-white'}`}
+                        >
                           Add a provider API key
                         </div>
                         {!setupChecks.hasProviderKey ? (
-                          <button type="button" className="ml-auto text-[12px] text-blue-300/80 hover:text-blue-200" onClick={() => setActiveTab('settings')}>
+                          <button
+                            type="button"
+                            className="ml-auto text-[12px] text-blue-300/80 hover:text-blue-200"
+                            onClick={() => setActiveTab('settings')}
+                          >
                             Go to Settings
                           </button>
                         ) : null}
                       </div>
                       <div className="flex items-center gap-3">
-                        <div className={`grid h-6 w-6 place-items-center rounded-full text-[10px] ${setupChecks.hasModel ? 'border border-emerald-300/30 bg-emerald-400/20 text-emerald-200' : 'border border-white/12 bg-white/[0.06] text-[color:var(--sf-text-2)]'}`}>
+                        <div
+                          className={`grid h-6 w-6 place-items-center rounded-full text-[10px] ${setupChecks.hasModel ? 'border border-emerald-300/30 bg-emerald-400/20 text-emerald-200' : 'border border-white/12 bg-white/[0.06] text-[color:var(--sf-text-2)]'}`}
+                        >
                           {setupChecks.hasModel ? '\u2713' : '2'}
                         </div>
-                        <div className={`text-[13px] ${setupChecks.hasModel ? 'text-[color:var(--sf-text-2)] line-through' : 'text-white'}`}>
+                        <div
+                          className={`text-[13px] ${setupChecks.hasModel ? 'text-[color:var(--sf-text-2)] line-through' : 'text-white'}`}
+                        >
                           Connect a model
                         </div>
                         {!setupChecks.hasModel ? (
-                          <button type="button" className="ml-auto text-[12px] text-blue-300/80 hover:text-blue-200" onClick={() => setActiveTab('settings')}>
+                          <button
+                            type="button"
+                            className="ml-auto text-[12px] text-blue-300/80 hover:text-blue-200"
+                            onClick={() => setActiveTab('settings')}
+                          >
                             Go to Settings
                           </button>
                         ) : null}
                       </div>
                       <div className="flex items-center gap-3">
-                        <div className={`grid h-6 w-6 place-items-center rounded-full text-[10px] ${setupChecks.extensionConnected ? 'border border-emerald-300/30 bg-emerald-400/20 text-emerald-200' : 'border border-white/12 bg-white/[0.06] text-[color:var(--sf-text-2)]'}`}>
+                        <div
+                          className={`grid h-6 w-6 place-items-center rounded-full text-[10px] ${setupChecks.extensionConnected ? 'border border-emerald-300/30 bg-emerald-400/20 text-emerald-200' : 'border border-white/12 bg-white/[0.06] text-[color:var(--sf-text-2)]'}`}
+                        >
                           {setupChecks.extensionConnected ? '\u2713' : '3'}
                         </div>
-                        <div className={`text-[13px] ${setupChecks.extensionConnected ? 'text-[color:var(--sf-text-2)] line-through' : 'text-white'}`}>
+                        <div
+                          className={`text-[13px] ${setupChecks.extensionConnected ? 'text-[color:var(--sf-text-2)] line-through' : 'text-white'}`}
+                        >
                           Connect the browser extension
                         </div>
                       </div>
@@ -381,11 +441,14 @@ export default function ManagerApp() {
                     {chatMode === 'synced' ? (
                       desktopState.conversations.length === 0 ? (
                         <div className="rounded-2xl border border-dashed border-white/12 px-4 py-6 text-[13px] text-[color:var(--sf-text-2)]">
-                          No synced chats yet. Keep the desktop app open, then browse with the extension enabled.
+                          No synced chats yet. Keep the desktop app open, then browse with the
+                          extension enabled.
                         </div>
                       ) : (
                         desktopState.conversations.map((conversation) => {
-                          const active = selectedDetail.kind === 'synced' && conversation.id === selectedDetail.id;
+                          const active =
+                            selectedDetail.kind === 'synced' &&
+                            conversation.id === selectedDetail.id;
                           return (
                             <button
                               key={conversation.id}
@@ -397,17 +460,27 @@ export default function ManagerApp() {
                               }
                               onClick={async () => {
                                 try {
-                                  const nextState = await window.electronAPI?.setActiveConversation?.(conversation.id);
+                                  const nextState =
+                                    await window.electronAPI?.setActiveConversation?.(
+                                      conversation.id,
+                                    );
                                   if (nextState) setDesktopState(nextState);
-                                  setSelectedDetail({ kind: 'synced', id: conversation.id });
+                                  setSelectedDetail({
+                                    kind: 'synced',
+                                    id: conversation.id,
+                                  });
                                 } catch (e) {
                                   reportError('Could not select conversation', e);
                                 }
                               }}
                             >
                               <div className="flex items-center justify-between gap-3">
-                                <div className="text-[12px] font-medium text-white">{conversation.site.toUpperCase()}</div>
-                                <div className="text-[10px] text-[color:var(--sf-muted)]">{formatTimestamp(conversation.updatedAt)}</div>
+                                <div className="text-[12px] font-medium text-white">
+                                  {conversation.site.toUpperCase()}
+                                </div>
+                                <div className="text-[10px] text-[color:var(--sf-muted)]">
+                                  {formatTimestamp(conversation.updatedAt)}
+                                </div>
                               </div>
                               <div className="mt-2 line-clamp-3 text-[12px] leading-relaxed text-[color:var(--sf-text-2)]">
                                 {conversation.lastMessagePreview}
@@ -421,11 +494,13 @@ export default function ManagerApp() {
                       )
                     ) : desktopState.sideflowChats.length === 0 ? (
                       <div className="rounded-2xl border border-dashed border-white/12 px-4 py-6 text-[13px] text-[color:var(--sf-text-2)]">
-                        No SideFlow chats yet. Ask something from the orb and it will appear here linked to its synced source chat.
+                        No SideFlow chats yet. Ask something from the orb and it will appear here
+                        linked to its synced source chat.
                       </div>
                     ) : (
                       desktopState.sideflowChats.map((chat) => {
-                        const active = selectedDetail.kind === 'sideflow' && chat.id === selectedDetail.id;
+                        const active =
+                          selectedDetail.kind === 'sideflow' && chat.id === selectedDetail.id;
                         return (
                           <button
                             key={chat.id}
@@ -435,7 +510,12 @@ export default function ManagerApp() {
                                 ? 'block w-full rounded-2xl border border-white/16 bg-white/[0.09] px-4 py-3 text-left'
                                 : 'block w-full rounded-2xl border border-transparent bg-white/[0.03] px-4 py-3 text-left hover:border-white/10 hover:bg-white/[0.07]'
                             }
-                            onClick={() => setSelectedDetail({ kind: 'sideflow', id: chat.id })}
+                            onClick={() =>
+                              setSelectedDetail({
+                                kind: 'sideflow',
+                                id: chat.id,
+                              })
+                            }
                           >
                             <div className="text-[12px] font-medium text-white">{chat.title}</div>
                             <div className="mt-1 text-[10px] uppercase tracking-[0.16em] text-[color:var(--sf-muted)]">
@@ -454,8 +534,12 @@ export default function ManagerApp() {
                 <section className="flex min-h-0 flex-col overflow-hidden rounded-[24px] border border-white/10 bg-white/[0.04] p-4">
                   {chatMode === 'sideflow' && activeSideflowChat ? (
                     <>
-                      <div className="shrink-0 text-[11px] uppercase tracking-[0.18em] text-[color:var(--sf-muted)]">SideFlow chat</div>
-                      <div className="mt-2 text-[15px] text-[color:var(--sf-text)]">{activeSideflowChat.title}</div>
+                      <div className="shrink-0 text-[11px] uppercase tracking-[0.18em] text-[color:var(--sf-muted)]">
+                        SideFlow chat
+                      </div>
+                      <div className="mt-2 text-[15px] text-[color:var(--sf-text)]">
+                        {activeSideflowChat.title}
+                      </div>
                       <div className="mt-2 text-[12px] text-[color:var(--sf-text-2)]">
                         Based on {activeSideflowChat.sourceLabel}
                       </div>
@@ -465,7 +549,12 @@ export default function ManagerApp() {
                       <div className="sf-scrollbar mt-4 min-h-0 flex-1 overflow-y-auto pr-2">
                         <div className="space-y-3">
                           {activeSideflowChat.messages.map((message) => (
-                            <div key={message.id} className={message.role === 'user' ? 'flex justify-end' : 'flex justify-start'}>
+                            <div
+                              key={message.id}
+                              className={
+                                message.role === 'user' ? 'flex justify-end' : 'flex justify-start'
+                              }
+                            >
                               <div
                                 className={
                                   message.role === 'user'
@@ -484,9 +573,13 @@ export default function ManagerApp() {
                     <>
                       <div className="flex shrink-0 items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <div className="text-[11px] uppercase tracking-[0.18em] text-[color:var(--sf-muted)]">Synced conversation</div>
+                          <div className="text-[11px] uppercase tracking-[0.18em] text-[color:var(--sf-muted)]">
+                            Synced conversation
+                          </div>
                           <div className="mt-2 text-[15px] text-[color:var(--sf-text)]">
-                            {activeConversation ? activeConversation.site.toUpperCase() : 'No conversation selected'}
+                            {activeConversation
+                              ? activeConversation.site.toUpperCase()
+                              : 'No conversation selected'}
                           </div>
                         </div>
                         {activeConversation ? (
@@ -500,7 +593,9 @@ export default function ManagerApp() {
                               );
                               if (!confirmed) return;
                               try {
-                                const nextState = await window.electronAPI?.deleteConversation?.(activeConversation.id);
+                                const nextState = await window.electronAPI?.deleteConversation?.(
+                                  activeConversation.id,
+                                );
                                 if (nextState) {
                                   setDesktopState(nextState);
                                   setSelectedDetail({
@@ -518,13 +613,21 @@ export default function ManagerApp() {
                         ) : null}
                       </div>
                       <div className="mt-2 text-[12px] text-[color:var(--sf-text-2)]">
-                        {activeConversation?.url || 'Select a captured conversation to inspect its source.'}
+                        {activeConversation?.url ||
+                          'Select a captured conversation to inspect its source.'}
                       </div>
                       <div className="sf-scrollbar mt-4 min-h-0 flex-1 overflow-y-auto pr-2">
                         {activeConversation ? (
                           <div className="space-y-3">
                             {activeConversation.messages.map((message) => (
-                              <div key={message.id} className={message.role === 'user' ? 'flex justify-end' : 'flex justify-start'}>
+                              <div
+                                key={message.id}
+                                className={
+                                  message.role === 'user'
+                                    ? 'flex justify-end'
+                                    : 'flex justify-start'
+                                }
+                              >
                                 <div
                                   className={
                                     message.role === 'user'
@@ -555,7 +658,9 @@ export default function ManagerApp() {
             {activeTab === 'settings' ? (
               <div className="sf-scrollbar h-full space-y-6 overflow-y-auto pr-1">
                 <div>
-                  <div className="text-[11px] uppercase tracking-[0.18em] text-[color:var(--sf-muted)]">Configuration</div>
+                  <div className="text-[11px] uppercase tracking-[0.18em] text-[color:var(--sf-muted)]">
+                    Configuration
+                  </div>
                   <h2 className="mt-2 text-[22px] font-semibold text-white">Settings</h2>
                 </div>
 
@@ -578,7 +683,9 @@ export default function ManagerApp() {
                         checked={desktopState.preferences?.showFloatingOrb !== false}
                         onChange={async () => {
                           try {
-                            const next = await window.electronAPI?.setPreferences?.({ showFloatingOrb: true });
+                            const next = await window.electronAPI?.setPreferences?.({
+                              showFloatingOrb: true,
+                            });
                             if (next) setDesktopState(next);
                           } catch (e) {
                             reportError('Update preferences failed', e);
@@ -600,7 +707,9 @@ export default function ManagerApp() {
                         checked={desktopState.preferences?.showFloatingOrb === false}
                         onChange={async () => {
                           try {
-                            const next = await window.electronAPI?.setPreferences?.({ showFloatingOrb: false });
+                            const next = await window.electronAPI?.setPreferences?.({
+                              showFloatingOrb: false,
+                            });
                             if (next) setDesktopState(next);
                           } catch (e) {
                             reportError('Update preferences failed', e);
@@ -610,7 +719,8 @@ export default function ManagerApp() {
                       <div>
                         <div className="text-[13px] text-white">Keyboard shortcut only</div>
                         <div className="mt-1 text-[12px] leading-relaxed text-[color:var(--sf-text-2)]">
-                          Hide the orb when the chat is closed. Press Ctrl+Q to open or close the chat panel.
+                          Hide the orb when the chat is closed. Press Ctrl+Q to open or close the
+                          chat panel.
                         </div>
                       </div>
                     </label>
@@ -623,17 +733,32 @@ export default function ManagerApp() {
                   <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
                     <div className="space-y-3">
                       {desktopState.providerCatalog.map((provider) => {
-                        const configured = desktopState.providers.find((item) => item.id === provider.id);
+                        const configured = desktopState.providers.find(
+                          (item) => item.id === provider.id,
+                        );
                         return (
-                          <div key={provider.id} className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3">
+                          <div
+                            key={provider.id}
+                            className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3"
+                          >
                             <div>
                               <div className="text-[14px] text-white">{provider.label}</div>
                               <div className="mt-1 text-[12px] text-[color:var(--sf-text-2)]">
-                                {configured?.keyConfigured ? 'API key stored locally' : provider.needsKey ? 'No API key configured' : 'Key optional'}
+                                {configured?.keyConfigured
+                                  ? 'API key stored locally'
+                                  : provider.needsKey
+                                    ? 'No API key configured'
+                                    : 'Key optional'}
                               </div>
                             </div>
                             <div className="flex items-center gap-2">
-                              <div className={configured?.keyConfigured ? 'rounded-full border border-emerald-200/20 bg-emerald-300/10 px-3 py-1 text-[11px] text-white' : 'rounded-full border border-white/12 bg-white/10 px-3 py-1 text-[11px] text-[color:var(--sf-text-2)]'}>
+                              <div
+                                className={
+                                  configured?.keyConfigured
+                                    ? 'rounded-full border border-emerald-200/20 bg-emerald-300/10 px-3 py-1 text-[11px] text-white'
+                                    : 'rounded-full border border-white/12 bg-white/10 px-3 py-1 text-[11px] text-[color:var(--sf-text-2)]'
+                                }
+                              >
                                 {configured?.keyConfigured ? 'Configured' : 'Missing'}
                               </div>
                               {configured?.keyConfigured ? (
@@ -642,7 +767,9 @@ export default function ManagerApp() {
                                   className="grid h-8 w-8 place-items-center rounded-full border border-white/12 bg-white/10 text-[color:var(--sf-text-2)] hover:bg-white/14"
                                   onClick={async () => {
                                     try {
-                                      const nextState = await window.electronAPI?.removeApiKey?.(provider.id);
+                                      const nextState = await window.electronAPI?.removeApiKey?.(
+                                        provider.id,
+                                      );
                                       if (nextState) setDesktopState(nextState);
                                     } catch (e) {
                                       reportError('Remove API key failed', e);
@@ -659,23 +786,48 @@ export default function ManagerApp() {
                     </div>
 
                     <div className="rounded-[20px] border border-white/10 bg-white/[0.04] p-4">
-                      <div className="text-[11px] uppercase tracking-[0.18em] text-[color:var(--sf-muted)]">Save key</div>
+                      <div className="text-[11px] uppercase tracking-[0.18em] text-[color:var(--sf-muted)]">
+                        Save key
+                      </div>
                       <div className="mt-4 space-y-3">
                         <label className="block">
-                          <span className="mb-2 block text-[12px] text-[color:var(--sf-text-2)]">Provider</span>
-                          <select value={providerId} className="w-full rounded-2xl border border-white/12 bg-white/[0.06] px-3 py-2.5 text-[13px] text-white outline-none" onChange={(e) => setProviderId(e.target.value)}>
+                          <span className="mb-2 block text-[12px] text-[color:var(--sf-text-2)]">
+                            Provider
+                          </span>
+                          <select
+                            value={providerId}
+                            className="w-full rounded-2xl border border-white/12 bg-white/[0.06] px-3 py-2.5 text-[13px] text-white outline-none"
+                            onChange={(e) => setProviderId(e.target.value)}
+                          >
                             {desktopState.providerCatalog.map((provider) => (
-                              <option key={provider.id} value={provider.id}>{provider.label}</option>
+                              <option key={provider.id} value={provider.id}>
+                                {provider.label}
+                              </option>
                             ))}
                           </select>
                         </label>
                         <label className="block">
-                          <span className="mb-2 block text-[12px] text-[color:var(--sf-text-2)]">API key</span>
-                          <input value={apiKey} type="password" className="w-full rounded-2xl border border-white/12 bg-white/[0.06] px-3 py-2.5 text-[13px] text-white outline-none placeholder:text-[color:var(--sf-muted)]" placeholder="sk-..." onChange={(e) => setApiKey(e.target.value)} />
+                          <span className="mb-2 block text-[12px] text-[color:var(--sf-text-2)]">
+                            API key
+                          </span>
+                          <input
+                            value={apiKey}
+                            type="password"
+                            className="w-full rounded-2xl border border-white/12 bg-white/[0.06] px-3 py-2.5 text-[13px] text-white outline-none placeholder:text-[color:var(--sf-muted)]"
+                            placeholder="sk-..."
+                            onChange={(e) => setApiKey(e.target.value)}
+                          />
                         </label>
                         <label className="block">
-                          <span className="mb-2 block text-[12px] text-[color:var(--sf-text-2)]">Base URL</span>
-                          <input value={apiBaseUrl} className="w-full rounded-2xl border border-white/12 bg-white/[0.06] px-3 py-2.5 text-[13px] text-white outline-none placeholder:text-[color:var(--sf-muted)]" placeholder="Optional override" onChange={(e) => setApiBaseUrl(e.target.value)} />
+                          <span className="mb-2 block text-[12px] text-[color:var(--sf-text-2)]">
+                            Base URL
+                          </span>
+                          <input
+                            value={apiBaseUrl}
+                            className="w-full rounded-2xl border border-white/12 bg-white/[0.06] px-3 py-2.5 text-[13px] text-white outline-none placeholder:text-[color:var(--sf-muted)]"
+                            placeholder="Optional override"
+                            onChange={(e) => setApiBaseUrl(e.target.value)}
+                          />
                         </label>
                         <button
                           type="button"
@@ -715,11 +867,15 @@ export default function ManagerApp() {
                         desktopState.connectedModels.map((model) => {
                           const active = model.id === desktopState.selectedModelId;
                           return (
-                            <div key={model.id} className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3">
+                            <div
+                              key={model.id}
+                              className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3"
+                            >
                               <div className="min-w-0">
                                 <div className="truncate text-[14px] text-white">{model.label}</div>
                                 <div className="mt-1 text-[12px] text-[color:var(--sf-text-2)]">
-                                  {(model.providerLabel ?? model.providerId) || 'Provider'} &bull; {model.modelId ?? model.id}
+                                  {(model.providerLabel ?? model.providerId) || 'Provider'} &bull;{' '}
+                                  {model.modelId ?? model.id}
                                 </div>
                               </div>
                               <div className="flex items-center gap-2">
@@ -739,7 +895,9 @@ export default function ManagerApp() {
                                   className="grid h-8 w-8 place-items-center rounded-full border border-white/12 bg-white/10 text-[color:var(--sf-text-2)] hover:bg-white/14"
                                   onClick={async () => {
                                     try {
-                                      const nextState = await window.electronAPI?.removeModel?.(model.id);
+                                      const nextState = await window.electronAPI?.removeModel?.(
+                                        model.id,
+                                      );
                                       if (nextState) setDesktopState(nextState);
                                     } catch (e) {
                                       reportError('Remove model failed', e);
@@ -756,13 +914,23 @@ export default function ManagerApp() {
                     </div>
 
                     <div className="rounded-[20px] border border-white/10 bg-white/[0.04] p-4">
-                      <div className="text-[11px] uppercase tracking-[0.18em] text-[color:var(--sf-muted)]">Connect model</div>
+                      <div className="text-[11px] uppercase tracking-[0.18em] text-[color:var(--sf-muted)]">
+                        Connect model
+                      </div>
                       <div className="mt-4 space-y-3">
                         <label className="block">
-                          <span className="mb-2 block text-[12px] text-[color:var(--sf-text-2)]">Provider</span>
-                          <select value={modelProviderId} className="w-full rounded-2xl border border-white/12 bg-white/[0.06] px-3 py-2.5 text-[13px] text-white outline-none" onChange={(e) => setModelProviderId(e.target.value)}>
+                          <span className="mb-2 block text-[12px] text-[color:var(--sf-text-2)]">
+                            Provider
+                          </span>
+                          <select
+                            value={modelProviderId}
+                            className="w-full rounded-2xl border border-white/12 bg-white/[0.06] px-3 py-2.5 text-[13px] text-white outline-none"
+                            onChange={(e) => setModelProviderId(e.target.value)}
+                          >
                             {desktopState.providerCatalog.map((provider) => (
-                              <option key={provider.id} value={provider.id}>{provider.label}</option>
+                              <option key={provider.id} value={provider.id}>
+                                {provider.label}
+                              </option>
                             ))}
                           </select>
                         </label>
@@ -776,12 +944,26 @@ export default function ManagerApp() {
                         ) : (
                           <>
                             <label className="block">
-                              <span className="mb-2 block text-[12px] text-[color:var(--sf-text-2)]">Model ID</span>
-                              <input value={modelId} className="w-full rounded-2xl border border-white/12 bg-white/[0.06] px-3 py-2.5 text-[13px] text-white outline-none placeholder:text-[color:var(--sf-muted)]" placeholder="gpt-4.1-mini" onChange={(e) => setModelId(e.target.value)} />
+                              <span className="mb-2 block text-[12px] text-[color:var(--sf-text-2)]">
+                                Model ID
+                              </span>
+                              <input
+                                value={modelId}
+                                className="w-full rounded-2xl border border-white/12 bg-white/[0.06] px-3 py-2.5 text-[13px] text-white outline-none placeholder:text-[color:var(--sf-muted)]"
+                                placeholder="gpt-4.1-mini"
+                                onChange={(e) => setModelId(e.target.value)}
+                              />
                             </label>
                             <label className="block">
-                              <span className="mb-2 block text-[12px] text-[color:var(--sf-text-2)]">Label</span>
-                              <input value={modelLabel} className="w-full rounded-2xl border border-white/12 bg-white/[0.06] px-3 py-2.5 text-[13px] text-white outline-none placeholder:text-[color:var(--sf-muted)]" placeholder="OpenAI reasoning" onChange={(e) => setModelLabel(e.target.value)} />
+                              <span className="mb-2 block text-[12px] text-[color:var(--sf-text-2)]">
+                                Label
+                              </span>
+                              <input
+                                value={modelLabel}
+                                className="w-full rounded-2xl border border-white/12 bg-white/[0.06] px-3 py-2.5 text-[13px] text-white outline-none placeholder:text-[color:var(--sf-muted)]"
+                                placeholder="OpenAI reasoning"
+                                onChange={(e) => setModelLabel(e.target.value)}
+                              />
                             </label>
                             <button
                               type="button"
@@ -821,20 +1003,28 @@ export default function ManagerApp() {
                           <div className="text-[12px] text-[color:var(--sf-muted)]">Connection</div>
                           <div className="mt-2 flex items-center gap-2">
                             <div className={`h-2.5 w-2.5 rounded-full ${statusTone}`} />
-                            <div className="text-[18px] text-white">{desktopState.extension.connected ? 'Connected' : 'Idle'}</div>
+                            <div className="text-[18px] text-white">
+                              {desktopState.extension.connected ? 'Connected' : 'Idle'}
+                            </div>
                           </div>
                         </div>
                         <div className="rounded-[20px] border border-white/10 bg-white/[0.04] px-4 py-4">
                           <div className="text-[12px] text-[color:var(--sf-muted)]">Clients</div>
-                          <div className="mt-2 text-[18px] text-white">{desktopState.extension.clients}</div>
+                          <div className="mt-2 text-[18px] text-white">
+                            {desktopState.extension.clients}
+                          </div>
                         </div>
                         <div className="rounded-[20px] border border-white/10 bg-white/[0.04] px-4 py-4">
                           <div className="text-[12px] text-[color:var(--sf-muted)]">Last site</div>
-                          <div className="mt-2 text-[18px] text-white">{desktopState.extension.lastSite?.toUpperCase() ?? 'None'}</div>
+                          <div className="mt-2 text-[18px] text-white">
+                            {desktopState.extension.lastSite?.toUpperCase() ?? 'None'}
+                          </div>
                         </div>
                         <div className="rounded-[20px] border border-white/10 bg-white/[0.04] px-4 py-4">
                           <div className="text-[12px] text-[color:var(--sf-muted)]">Last seen</div>
-                          <div className="mt-2 text-[18px] text-white">{formatTimestamp(desktopState.extension.lastSeenAt)}</div>
+                          <div className="mt-2 text-[18px] text-white">
+                            {formatTimestamp(desktopState.extension.lastSeenAt)}
+                          </div>
                         </div>
                       </div>
                       {desktopState.extension.lastError ? (
@@ -845,12 +1035,23 @@ export default function ManagerApp() {
                     </div>
 
                     <div className="rounded-[20px] border border-white/10 bg-white/[0.04] p-5">
-                      <div className="text-[11px] uppercase tracking-[0.18em] text-[color:var(--sf-muted)]">Setup instructions</div>
+                      <div className="text-[11px] uppercase tracking-[0.18em] text-[color:var(--sf-muted)]">
+                        Setup instructions
+                      </div>
                       <ol className="mt-4 space-y-3 text-[13px] leading-relaxed text-[color:var(--sf-text-2)]">
-                        <li>1. Keep this desktop app running so it can register the extension bridge and accept the local connection.</li>
+                        <li>
+                          1. Keep this desktop app running so it can register the extension bridge
+                          and accept the local connection.
+                        </li>
                         <li>2. Load the browser extension and keep it enabled.</li>
-                        <li>3. Open ChatGPT, Claude, Gemini, or a normal browser page to let the extension sync context.</li>
-                        <li>4. Open SideFlow chat from the orb or with Ctrl+Q (see SideFlow chat access above).</li>
+                        <li>
+                          3. Open ChatGPT, Claude, Gemini, or a normal browser page to let the
+                          extension sync context.
+                        </li>
+                        <li>
+                          4. Open SideFlow chat from the orb or with Ctrl+Q (see SideFlow chat
+                          access above).
+                        </li>
                       </ol>
                     </div>
                   </div>

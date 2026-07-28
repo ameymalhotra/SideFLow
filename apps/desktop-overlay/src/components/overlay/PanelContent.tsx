@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { MessageSquarePlus, Send, Square, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AssistantStream } from '../../hooks/useAssistantStream';
 import { DUR, EASE_OUT } from '../../lib/motion';
+import { ContextPicker } from './ContextPicker';
 import { MessageBubble } from './MessageBubble';
 import { ModelSelector } from './ModelSelector';
-import { ContextPicker } from './ContextPicker';
 import { ThreadSwitcher } from './ThreadSwitcher';
 
 export interface PanelContentProps {
@@ -43,7 +43,8 @@ export function PanelContent({
   onCollapse,
   assistant,
 }: PanelContentProps) {
-  const { messages, isStreaming, send, stop, regenerate, retry, startNewChat, switchThread } = assistant;
+  const { messages, isStreaming, send, stop, regenerate, retry, startNewChat, switchThread } =
+    assistant;
   const [input, setInput] = useState('');
   const [openMenu, setOpenMenu] = useState<'model' | 'context' | 'threads' | null>(null);
   const [showThreadPrompt, setShowThreadPrompt] = useState(false);
@@ -65,7 +66,9 @@ export function PanelContent({
 
   useEffect(() => {
     if (!window.electronAPI?.onFocusInput) return;
-    return window.electronAPI.onFocusInput(() => window.setTimeout(() => inputRef.current?.focus(), 0));
+    return window.electronAPI.onFocusInput(() =>
+      window.setTimeout(() => inputRef.current?.focus(), 0),
+    );
   }, []);
 
   // Escape closes an open dropdown first, otherwise collapses the panel.
@@ -308,7 +311,10 @@ export function PanelContent({
           </motion.button>
         </div>
 
-        <div data-no-window-drag className="mt-1.5 flex min-h-[18px] items-center justify-between gap-2">
+        <div
+          data-no-window-drag
+          className="mt-1.5 flex min-h-[18px] items-center justify-between gap-2"
+        >
           <div className="min-w-0 flex-1 text-micro leading-tight text-[color:var(--sf-muted)]">
             <span className="mr-3 inline">
               <span className="rounded border border-[color:var(--sf-border-soft)] bg-[color:var(--sf-surface-soft)] px-1.5 py-0.5">

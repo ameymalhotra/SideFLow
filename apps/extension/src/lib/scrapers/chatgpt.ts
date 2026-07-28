@@ -1,22 +1,17 @@
-import type { ChatScraper, ChatMessage, ScrapedContext } from './types';
-import {
-  createDOMObserver,
-  getTextContent,
-  messageId,
-  createScrapedContext
-} from './base';
 import { urlMatchesSite } from '../sites';
+import { createDOMObserver, createScrapedContext, getTextContent, messageId } from './base';
 import { extractChatGptConversationId } from './conversation-id';
+import type { ChatMessage, ChatScraper, ScrapedContext } from './types';
 
 const MESSAGE_SELECTORS = [
   '[data-message-author-role]',
   '[data-testid^="conversation-turn"]',
-  '[class*="group"][class*="message"]'
+  '[class*="group"][class*="message"]',
 ];
 
 const CONTENT_SELECTORS = {
   user: ['.whitespace-pre-wrap', '[data-message-author-role="user"]'],
-  assistant: ['.markdown', '.prose', '[data-message-author-role="assistant"]']
+  assistant: ['.markdown', '.prose', '[data-message-author-role="assistant"]'],
 };
 
 function getMessageContent(el: Element, role: 'user' | 'assistant'): string {
@@ -30,7 +25,7 @@ function getMessageContent(el: Element, role: 'user' | 'assistant'): string {
 
 function isStreaming(messageEl: Element): boolean {
   const hasActionButtons = messageEl.querySelector(
-    '[data-testid="copy-button"], button[aria-label*="Copy"], [class*="copy"]'
+    '[data-testid="copy-button"], button[aria-label*="Copy"], [class*="copy"]',
   );
   return !hasActionButtons && messageEl.getAttribute('data-message-author-role') === 'assistant';
 }
@@ -44,12 +39,10 @@ export class ChatGPTScraper implements ChatScraper {
 
   scrape(): ScrapedContext {
     const messages: ChatMessage[] = [];
-    let container: Element | null = null;
 
     for (const sel of MESSAGE_SELECTORS) {
       const els = document.querySelectorAll(sel);
       if (els.length > 0) {
-        container = els[0].closest('main') ?? document.body;
         els.forEach((el, i) => {
           const roleAttr = el.getAttribute('data-message-author-role');
           const role =
@@ -64,7 +57,7 @@ export class ChatGPTScraper implements ChatScraper {
               id: messageId(content, i),
               role,
               content,
-              isStreaming: role === 'assistant' ? isStreaming(el) : false
+              isStreaming: role === 'assistant' ? isStreaming(el) : false,
             });
           }
         });
@@ -76,7 +69,7 @@ export class ChatGPTScraper implements ChatScraper {
       this.site,
       window.location.href,
       messages,
-      extractChatGptConversationId()
+      extractChatGptConversationId(),
     );
   }
 

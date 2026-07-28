@@ -101,13 +101,25 @@ function normalizeProvider(raw) {
     apiBaseUrl: typeof raw.apiBaseUrl === 'string' ? raw.apiBaseUrl : '',
     needsKey: Boolean(raw.needsKey),
     keyConfigured: Boolean(raw.keyConfigured),
-    status: typeof raw.status === 'string' ? raw.status : raw.keyConfigured ? 'ready' : raw.needsKey ? 'needs_key' : 'ready',
+    status:
+      typeof raw.status === 'string'
+        ? raw.status
+        : raw.keyConfigured
+          ? 'ready'
+          : raw.needsKey
+            ? 'needs_key'
+            : 'ready',
     updatedAt: Number.isFinite(raw.updatedAt) ? raw.updatedAt : Date.now(),
   };
 }
 
 function normalizeModel(raw) {
-  if (!raw || typeof raw.id !== 'string' || typeof raw.label !== 'string' || typeof raw.providerId !== 'string') {
+  if (
+    !raw ||
+    typeof raw.id !== 'string' ||
+    typeof raw.label !== 'string' ||
+    typeof raw.providerId !== 'string'
+  ) {
     return null;
   }
   return {
@@ -123,7 +135,13 @@ function normalizeModel(raw) {
 function normalizeConversation(raw) {
   if (!raw || typeof raw.id !== 'string' || !Array.isArray(raw.messages)) return null;
   const messages = raw.messages
-    .filter((m) => m && typeof m.id === 'string' && typeof m.role === 'string' && typeof m.content === 'string')
+    .filter(
+      (m) =>
+        m &&
+        typeof m.id === 'string' &&
+        typeof m.role === 'string' &&
+        typeof m.content === 'string',
+    )
     .map((m) => ({
       id: m.id,
       role: m.role === 'assistant' ? 'assistant' : 'user',
@@ -143,7 +161,7 @@ function normalizeConversation(raw) {
     lastMessagePreview:
       typeof raw.lastMessagePreview === 'string'
         ? raw.lastMessagePreview
-        : lastMessage?.content.slice(0, 180) ?? 'No messages yet',
+        : (lastMessage?.content.slice(0, 180) ?? 'No messages yet'),
     messages,
   };
 }
@@ -151,7 +169,13 @@ function normalizeConversation(raw) {
 function normalizeSideflowChat(raw) {
   if (!raw || typeof raw.id !== 'string' || !Array.isArray(raw.messages)) return null;
   const messages = raw.messages
-    .filter((m) => m && typeof m.id === 'string' && typeof m.role === 'string' && typeof m.content === 'string')
+    .filter(
+      (m) =>
+        m &&
+        typeof m.id === 'string' &&
+        typeof m.role === 'string' &&
+        typeof m.content === 'string',
+    )
     .map((m) => ({
       id: m.id,
       role: m.role === 'assistant' ? 'assistant' : 'user',
@@ -160,16 +184,20 @@ function normalizeSideflowChat(raw) {
 
   return {
     id: raw.id,
-    sourceConversationId: typeof raw.sourceConversationId === 'string' ? raw.sourceConversationId : null,
+    sourceConversationId:
+      typeof raw.sourceConversationId === 'string' ? raw.sourceConversationId : null,
     sourceLabel: typeof raw.sourceLabel === 'string' ? raw.sourceLabel : 'Unknown source',
     sourceSite: typeof raw.sourceSite === 'string' ? raw.sourceSite : 'browser',
     createdAt: Number.isFinite(raw.createdAt) ? raw.createdAt : Date.now(),
     updatedAt: Number.isFinite(raw.updatedAt) ? raw.updatedAt : Date.now(),
-    title: typeof raw.title === 'string' ? raw.title : messages[0]?.content.slice(0, 80) ?? 'SideFlow chat',
+    title:
+      typeof raw.title === 'string'
+        ? raw.title
+        : (messages[0]?.content.slice(0, 80) ?? 'SideFlow chat'),
     lastMessagePreview:
       typeof raw.lastMessagePreview === 'string'
         ? raw.lastMessagePreview
-        : messages[messages.length - 1]?.content.slice(0, 180) ?? 'No messages yet',
+        : (messages[messages.length - 1]?.content.slice(0, 180) ?? 'No messages yet'),
     messages,
   };
 }
@@ -196,20 +224,30 @@ function normalizeState(raw) {
     ? raw.connectedModels.map(normalizeModel).filter(Boolean)
     : [];
   state.selectedModelId =
-    typeof raw?.selectedModelId === 'string' && state.connectedModels.some((m) => m.id === raw.selectedModelId)
+    typeof raw?.selectedModelId === 'string' &&
+    state.connectedModels.some((m) => m.id === raw.selectedModelId)
       ? raw.selectedModelId
-      : state.connectedModels[0]?.id ?? null;
+      : (state.connectedModels[0]?.id ?? null);
   state.conversations = Array.isArray(raw?.conversations)
-    ? raw.conversations.map(normalizeConversation).filter(Boolean).sort((a, b) => b.updatedAt - a.updatedAt)
+    ? raw.conversations
+        .map(normalizeConversation)
+        .filter(Boolean)
+        .sort((a, b) => b.updatedAt - a.updatedAt)
     : [];
   state.sideflowChats = Array.isArray(raw?.sideflowChats)
-    ? raw.sideflowChats.map(normalizeSideflowChat).filter(Boolean).sort((a, b) => b.updatedAt - a.updatedAt)
+    ? raw.sideflowChats
+        .map(normalizeSideflowChat)
+        .filter(Boolean)
+        .sort((a, b) => b.updatedAt - a.updatedAt)
     : [];
-  state.activeSideflowChatByConversation = normalizeSideflowPointers(raw?.activeSideflowChatByConversation);
+  state.activeSideflowChatByConversation = normalizeSideflowPointers(
+    raw?.activeSideflowChatByConversation,
+  );
   state.activeConversationId =
-    typeof raw?.activeConversationId === 'string' && state.conversations.some((c) => c.id === raw.activeConversationId)
+    typeof raw?.activeConversationId === 'string' &&
+    state.conversations.some((c) => c.id === raw.activeConversationId)
       ? raw.activeConversationId
-      : state.conversations[0]?.id ?? null;
+      : (state.conversations[0]?.id ?? null);
   state.onboarding = {
     completed: Boolean(raw?.onboarding?.completed),
     completedAt: Number.isFinite(raw?.onboarding?.completedAt) ? raw.onboarding.completedAt : null,
@@ -221,12 +259,16 @@ function normalizeState(raw) {
     lastSeenAt: Number.isFinite(raw?.extension?.lastSeenAt) ? raw.extension.lastSeenAt : null,
     lastSite: typeof raw?.extension?.lastSite === 'string' ? raw.extension.lastSite : null,
     lastConversationId:
-      typeof raw?.extension?.lastConversationId === 'string' ? raw.extension.lastConversationId : null,
+      typeof raw?.extension?.lastConversationId === 'string'
+        ? raw.extension.lastConversationId
+        : null,
     lastError: typeof raw?.extension?.lastError === 'string' ? raw.extension.lastError : null,
   };
   state.preferences = {
     showFloatingOrb:
-      typeof raw?.preferences?.showFloatingOrb === 'boolean' ? raw.preferences.showFloatingOrb : true,
+      typeof raw?.preferences?.showFloatingOrb === 'boolean'
+        ? raw.preferences.showFloatingOrb
+        : true,
     setupChecklistDismissed: Boolean(raw?.preferences?.setupChecklistDismissed),
   };
   return state;
@@ -370,7 +412,11 @@ function createDesktopStateStore() {
   };
 
   const upsertModel = ({ providerId, label, modelId }) => {
-    if (typeof providerId !== 'string' || typeof label !== 'string' || typeof modelId !== 'string') {
+    if (
+      typeof providerId !== 'string' ||
+      typeof label !== 'string' ||
+      typeof modelId !== 'string'
+    ) {
       return getPublicState();
     }
     const nextModel = {
@@ -420,8 +466,12 @@ function createDesktopStateStore() {
 
   const deleteConversation = ({ id }) => {
     if (typeof id !== 'string') return getPublicState();
-    const remainingConversations = state.conversations.filter((conversation) => conversation.id !== id);
-    const remainingSideflowChats = state.sideflowChats.filter((chat) => chat.sourceConversationId !== id);
+    const remainingConversations = state.conversations.filter(
+      (conversation) => conversation.id !== id,
+    );
+    const remainingSideflowChats = state.sideflowChats.filter(
+      (chat) => chat.sourceConversationId !== id,
+    );
     const { [id]: _removedPointer, ...remainingPointers } = state.activeSideflowChatByConversation;
     state = normalizeState({
       ...state,
@@ -429,7 +479,9 @@ function createDesktopStateStore() {
       sideflowChats: remainingSideflowChats,
       activeSideflowChatByConversation: remainingPointers,
       activeConversationId:
-        state.activeConversationId === id ? remainingConversations[0]?.id ?? null : state.activeConversationId,
+        state.activeConversationId === id
+          ? (remainingConversations[0]?.id ?? null)
+          : state.activeConversationId,
     });
     persist();
     return getPublicState();
@@ -460,7 +512,9 @@ function createDesktopStateStore() {
       return false;
     });
     const keptIds = new Set(remaining.map((c) => c.id));
-    const removedIds = new Set(state.conversations.filter((c) => !keptIds.has(c.id)).map((c) => c.id));
+    const removedIds = new Set(
+      state.conversations.filter((c) => !keptIds.has(c.id)).map((c) => c.id),
+    );
     let nextActive = state.activeConversationId;
     if (nextActive && removedIds.has(nextActive)) {
       nextActive = remaining[0]?.id ?? null;
@@ -484,8 +538,10 @@ function createDesktopStateStore() {
   const upsertConversation = (context) => {
     if (!context || !Array.isArray(context.messages)) return getPublicState();
     const site = typeof context.site === 'string' ? context.site : 'browser';
-    const conversationId = typeof context.conversationId === 'string' ? context.conversationId : null;
-    const id = conversationId || `${site}:${typeof context.url === 'string' ? context.url : 'unknown'}`;
+    const conversationId =
+      typeof context.conversationId === 'string' ? context.conversationId : null;
+    const id =
+      conversationId || `${site}:${typeof context.url === 'string' ? context.url : 'unknown'}`;
     const messages = context.messages
       .filter((m) => m && typeof m.id === 'string' && typeof m.content === 'string')
       .map((m) => ({
@@ -536,11 +592,16 @@ function createDesktopStateStore() {
     return getPublicState();
   };
 
-  const getActiveSideflowChat = (conversationId) => resolveActiveSideflowChat(state, conversationId);
+  const getActiveSideflowChat = (conversationId) =>
+    resolveActiveSideflowChat(state, conversationId);
 
-  const getActiveSideflowChatId = (conversationId) => resolveActiveSideflowChat(state, conversationId)?.id ?? null;
+  const getActiveSideflowChatId = (conversationId) =>
+    resolveActiveSideflowChat(state, conversationId)?.id ?? null;
 
-  /** Start a fresh follow-up thread for a conversation, preserving existing ones. */
+  /**
+   * Start a fresh follow-up thread for a conversation, preserving existing ones.
+   * @param {{ conversationId?: string }} [payload]
+   */
   const startNewSideflowChat = ({ conversationId } = {}) => {
     if (typeof conversationId !== 'string' || !conversationId) return getPublicState();
     const chatId = `sideflow-${Date.now()}`;
@@ -556,9 +617,17 @@ function createDesktopStateStore() {
     return { ...getPublicState(), newSideflowChatId: chatId };
   };
 
-  /** Switch which existing follow-up thread is active for a conversation. */
+  /**
+   * Switch which existing follow-up thread is active for a conversation.
+   * @param {{ conversationId?: string, chatId?: string }} [payload]
+   */
   const setActiveSideflowChat = ({ conversationId, chatId } = {}) => {
-    if (typeof conversationId !== 'string' || !conversationId || typeof chatId !== 'string' || !chatId) {
+    if (
+      typeof conversationId !== 'string' ||
+      !conversationId ||
+      typeof chatId !== 'string' ||
+      !chatId
+    ) {
       return getPublicState();
     }
     state = normalizeState({
@@ -572,7 +641,10 @@ function createDesktopStateStore() {
     return getPublicState();
   };
 
-  /** Delete a single follow-up thread; repoint the conversation if it was active. */
+  /**
+   * Delete a single follow-up thread; repoint the conversation if it was active.
+   * @param {{ chatId?: string }} [payload]
+   */
   const deleteSideflowChat = ({ chatId } = {}) => {
     if (typeof chatId !== 'string' || !chatId) return getPublicState();
     const target = state.sideflowChats.find((chat) => chat.id === chatId);
@@ -598,12 +670,17 @@ function createDesktopStateStore() {
     return getPublicState();
   };
 
-  /** Reset the follow-up thread for one synced conversation (the overlay "New chat" action). */
+  /**
+   * Reset the follow-up thread for one synced conversation (the overlay "New chat" action).
+   * @param {{ conversationId?: string }} [payload]
+   */
   const clearSideflowChatForConversation = ({ conversationId } = {}) => {
     if (typeof conversationId !== 'string') return getPublicState();
     state = normalizeState({
       ...state,
-      sideflowChats: state.sideflowChats.filter((chat) => chat.sourceConversationId !== conversationId),
+      sideflowChats: state.sideflowChats.filter(
+        (chat) => chat.sourceConversationId !== conversationId,
+      ),
     });
     persist();
     return getPublicState();

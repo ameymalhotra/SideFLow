@@ -21,13 +21,20 @@ export const DUR = {
 } as const;
 
 /** Snappy spring for glyph / menu micro-interactions. */
-export const spring: Transition = { type: 'spring', stiffness: 520, damping: 34 };
+export const spring: Transition = {
+  type: 'spring',
+  stiffness: 520,
+  damping: 34,
+};
 
 /** Default decelerating transition for small enter/exit moves. */
 export const easeOut: Transition = { duration: DUR.fast, ease: EASE_OUT };
 
 /** Slightly slower variant for content (messages) so text settles rather than snaps. */
-export const easeOutContent: Transition = { duration: DUR.base, ease: EASE_OUT };
+export const easeOutContent: Transition = {
+  duration: DUR.base,
+  ease: EASE_OUT,
+};
 
 /** Symmetric transition for morph/collapse moves — matches --sf-ease-in-out. */
 export const easeInOut: Transition = { duration: DUR.base, ease: EASE_IN_OUT };

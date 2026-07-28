@@ -18,8 +18,7 @@ function getUserDataPath() {
       return path.join(appData, APP_DIR_NAME);
     }
     default: {
-      const config =
-        process.env.XDG_CONFIG_HOME || path.join(home, '.config');
+      const config = process.env.XDG_CONFIG_HOME || path.join(home, '.config');
       return path.join(config, APP_DIR_NAME);
     }
   }

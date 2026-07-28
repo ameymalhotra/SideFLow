@@ -51,10 +51,7 @@ function startPing() {
 
 function scheduleReconnect() {
   if (reconnectTimer || !extensionAlive) return;
-  const delay =
-    RECONNECT_DELAYS_MS[
-      Math.min(reconnectAttempt, RECONNECT_DELAYS_MS.length - 1)
-    ];
+  const delay = RECONNECT_DELAYS_MS[Math.min(reconnectAttempt, RECONNECT_DELAYS_MS.length - 1)];
   reconnectAttempt++;
   reconnectTimer = setTimeout(() => {
     reconnectTimer = null;
@@ -167,7 +164,8 @@ function processStdinBuffer() {
   }
 }
 
-process.stdin.on('data', (chunk) => {
+// stdin has no encoding set, so chunks always arrive as Buffers.
+process.stdin.on('data', (/** @type {Buffer} */ chunk) => {
   stdinBuffer = Buffer.concat([stdinBuffer, chunk]);
   processStdinBuffer();
 });

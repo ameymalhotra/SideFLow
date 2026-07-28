@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { OverlayShell, type ExpansionOrigin } from './components/overlay/OverlayShell';
+import { type ExpansionOrigin, OverlayShell } from './components/overlay/OverlayShell';
 import { useAssistantStream } from './hooks/useAssistantStream';
 import { useOverlayDrag } from './hooks/useOverlayDrag';
 
@@ -14,18 +14,29 @@ function nextTwoFrames() {
 
 export default function OverlayApp() {
   const [overlayMode, setOverlayMode] = useState<'collapsed' | 'expanded'>('collapsed');
-  const [expandOrigin, setExpandOrigin] = useState<ExpansionOrigin>({ originX: 50, originY: 50 });
+  const [expandOrigin, setExpandOrigin] = useState<ExpansionOrigin>({
+    originX: 50,
+    originY: 50,
+  });
   const [context, setContext] = useState('Waiting for extension context');
   const [chatContextAvailable, setChatContextAvailable] = useState(false);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [conversations, setConversations] = useState<CapturedConversation[]>([]);
   const [sideflowChats, setSideflowChats] = useState<SideflowChat[]>([]);
-  const [activeSideflowChatByConversation, setActiveSideflowChatByConversation] = useState<Record<string, string>>({});
+  const [activeSideflowChatByConversation, setActiveSideflowChatByConversation] = useState<
+    Record<string, string>
+  >({});
   const [extensionConnected, setExtensionConnected] = useState(false);
-  const [modelsState, setModelsState] = useState<ModelsState>({ models: [], selectedId: null });
+  const [modelsState, setModelsState] = useState<ModelsState>({
+    models: [],
+    selectedId: null,
+  });
   const [showFloatingOrb, setShowFloatingOrb] = useState(true);
   const [collapsing, setCollapsing] = useState(false);
-  const [pinnedOrb, setPinnedOrb] = useState<{ left: number; top: number } | null>(null);
+  const [pinnedOrb, setPinnedOrb] = useState<{
+    left: number;
+    top: number;
+  } | null>(null);
 
   const drag = useOverlayDrag(overlayMode);
 
@@ -48,7 +59,9 @@ export default function OverlayApp() {
   );
   const activeThreadId = useMemo(() => {
     if (!activeConversationId) return null;
-    return activeSideflowChatByConversation[activeConversationId] ?? threadsForActive[0]?.id ?? null;
+    return (
+      activeSideflowChatByConversation[activeConversationId] ?? threadsForActive[0]?.id ?? null
+    );
   }, [activeConversationId, activeSideflowChatByConversation, threadsForActive]);
 
   const assistant = useAssistantStream({
@@ -139,7 +152,8 @@ export default function OverlayApp() {
   );
 
   const sourceGenerating = useMemo(() => {
-    const active = conversations.find((c) => c.id === activeConversationId) ?? conversations[0] ?? null;
+    const active =
+      conversations.find((c) => c.id === activeConversationId) ?? conversations[0] ?? null;
     const last = active?.messages?.[active.messages.length - 1];
     return Boolean(last?.isStreaming);
   }, [conversations, activeConversationId]);

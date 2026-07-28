@@ -21,7 +21,8 @@ chrome.runtime.sendMessage({ type: 'get_status' }, (response) => {
     console.warn('SideFlow popup: get_status failed:', err.message);
   }
   const connected = response?.connected === true;
-  const nativeMessaging = (response as { nativeMessaging?: boolean } | undefined)?.nativeMessaging === true;
+  const nativeMessaging =
+    (response as { nativeMessaging?: boolean } | undefined)?.nativeMessaging === true;
 
   if (card) {
     card.classList.remove('loading');

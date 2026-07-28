@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import { type PointerEvent as ReactPointerEvent, useLayoutEffect, useRef } from 'react';
 import { PanelContent, type PanelContentProps } from './PanelContent';
 
 export type ExpansionOrigin = { originX: number; originY: number };
@@ -37,20 +37,47 @@ function OrbGlyph() {
       aria-hidden
     >
       <defs>
-        <linearGradient id="collapsed-orb-glow" x1="12" y1="8" x2="36" y2="42" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id="collapsed-orb-glow"
+          x1="12"
+          y1="8"
+          x2="36"
+          y2="42"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop stopColor="hsl(211, 92%, 64%)" stopOpacity="0.95" />
           <stop offset="0.5" stopColor="hsl(211, 92%, 60%)" stopOpacity="0.8" />
           <stop offset="1" stopColor="hsl(211, 92%, 66%)" stopOpacity="0.55" />
         </linearGradient>
-        <linearGradient id="collapsed-orb-ring" x1="24" y1="4" x2="24" y2="44" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id="collapsed-orb-ring"
+          x1="24"
+          y1="4"
+          x2="24"
+          y2="44"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop stopColor="hsl(211, 92%, 64%)" stopOpacity="0.32" />
           <stop offset="1" stopColor="hsl(211, 92%, 60%)" stopOpacity="0.08" />
         </linearGradient>
-        <radialGradient id="collapsed-orb-core" cx="24" cy="22" r="14" gradientUnits="userSpaceOnUse">
+        <radialGradient
+          id="collapsed-orb-core"
+          cx="24"
+          cy="22"
+          r="14"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop stopColor="hsl(211, 92%, 60%)" stopOpacity="0.1" />
           <stop offset="1" stopColor="transparent" />
         </radialGradient>
-        <linearGradient id="collapsed-orb-reflect" x1="14" y1="10" x2="32" y2="30" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id="collapsed-orb-reflect"
+          x1="14"
+          y1="10"
+          x2="32"
+          y2="30"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop stopColor="rgba(255,255,255,0.16)" />
           <stop offset="0.5" stopColor="rgba(255,255,255,0.03)" />
           <stop offset="1" stopColor="transparent" />
@@ -58,7 +85,14 @@ function OrbGlyph() {
       </defs>
       <circle cx="24" cy="22" r="14" fill="url(#collapsed-orb-core)" />
       <ellipse cx="22" cy="18" rx="10" ry="7" fill="url(#collapsed-orb-reflect)" />
-      <circle cx="24" cy="24" r="20" stroke="url(#collapsed-orb-ring)" strokeWidth="0.75" opacity="0.9" />
+      <circle
+        cx="24"
+        cy="24"
+        r="20"
+        stroke="url(#collapsed-orb-ring)"
+        strokeWidth="0.75"
+        opacity="0.9"
+      />
       <path
         d="M14 28c4-8 10-12 16-12 4 0 7 2 9 5"
         stroke="url(#collapsed-orb-glow)"

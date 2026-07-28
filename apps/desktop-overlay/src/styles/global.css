@@ -12,7 +12,7 @@ body {
   height: 100%;
   overflow: hidden;
   background: transparent !important;
-  font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -23,7 +23,7 @@ body {
 }
 
 /* Collapsed: clip to a circle; keep root fully transparent so no square is painted outside the clip. */
-html[data-sideflow-ui='collapsed'] #root {
+html[data-sideflow-ui="collapsed"] #root {
   background: transparent !important;
   overflow: hidden;
   clip-path: circle(50% at 50% 50%);
@@ -71,10 +71,8 @@ html[data-sideflow-ui='collapsed'] #root {
 
   /* Depth — softer, flatter, single ambient shadow */
   --sf-shadow-panel:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 16px 40px rgba(0, 0, 0, 0.34),
-    0 2px 8px rgba(0, 0, 0, 0.22);
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 16px 40px rgba(0, 0, 0, 0.34), 0 2px 8px rgba(0, 0, 0, 0.22);
   --sf-shadow-soft: 0 4px 14px rgba(0, 0, 0, 0.2);
 
   --sf-blur-panel: 30px;
@@ -129,9 +127,13 @@ html[data-sideflow-ui='collapsed'] #root {
     inset 0 1px 0 rgba(255, 255, 255, 0.12),
     0 0 18px hsl(var(--sf-accent-h) var(--sf-accent-s) var(--sf-accent-l) / 0.1),
     0 0 36px hsl(var(--sf-accent-h) var(--sf-accent-s) var(--sf-accent-l) / 0.05);
-  transition: transform 0.28s var(--sf-ease-out), box-shadow 0.28s ease;
+  transition:
+    transform 0.28s var(--sf-ease-out),
+    box-shadow 0.28s ease;
   /* Fade in on mount so the collapse hand-off cross-fades into the orb. */
-  animation: collapsed-orb-in var(--sf-dur-base) var(--sf-ease-out), collapsed-orb-idle 6s ease-in-out infinite;
+  animation:
+    collapsed-orb-in var(--sf-dur-base) var(--sf-ease-out),
+    collapsed-orb-idle 6s ease-in-out infinite;
 }
 
 @keyframes collapsed-orb-in {

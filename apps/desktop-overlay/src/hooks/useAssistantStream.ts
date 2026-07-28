@@ -19,7 +19,10 @@ let nextId = 1;
 const uid = () => nextId++;
 
 function formatTime() {
-  return new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return new Date().toLocaleTimeString([], {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
 }
 
 const INTRO_CONTENT =
@@ -88,7 +91,9 @@ export function useAssistantStream({
         window.electronAPI.onAssistantChunk((data) => {
           const aiId = streamingAiIdRef.current;
           if (aiId == null || !data.text) return;
-          setMessages((prev) => prev.map((m) => (m.id === aiId ? { ...m, content: m.content + data.text } : m)));
+          setMessages((prev) =>
+            prev.map((m) => (m.id === aiId ? { ...m, content: m.content + data.text } : m)),
+          );
         }),
       );
     }
@@ -98,7 +103,9 @@ export function useAssistantStream({
         window.electronAPI.onAssistantDone(() => {
           const aiId = streamingAiIdRef.current;
           if (aiId != null) {
-            setMessages((prev) => prev.map((m) => (m.id === aiId ? { ...m, streaming: false } : m)));
+            setMessages((prev) =>
+              prev.map((m) => (m.id === aiId ? { ...m, streaming: false } : m)),
+            );
           }
           streamingAiIdRef.current = null;
           setIsStreaming(false);
@@ -114,7 +121,12 @@ export function useAssistantStream({
             setMessages((prev) =>
               prev.map((m) =>
                 m.id === aiId
-                  ? { ...m, content: m.content || `Error: ${data.error}`, streaming: false, error: true }
+                  ? {
+                      ...m,
+                      content: m.content || `Error: ${data.error}`,
+                      streaming: false,
+                      error: true,
+                    }
                   : m,
               ),
             );
@@ -141,7 +153,12 @@ export function useAssistantStream({
       setMessages((prev) =>
         prev.map((m) =>
           m.id === idAtStart
-            ? { ...m, content: m.content || TIMEOUT_CONTENT, streaming: false, error: !m.content }
+            ? {
+                ...m,
+                content: m.content || TIMEOUT_CONTENT,
+                streaming: false,
+                error: !m.content,
+              }
             : m,
         ),
       );
@@ -159,17 +176,29 @@ export function useAssistantStream({
     lastQuestionRef.current = null;
     setIsStreaming(false);
     const active = activeThreadId
-      ? threadsRef.current.find((t) => t.id === activeThreadId) ?? null
+      ? (threadsRef.current.find((t) => t.id === activeThreadId) ?? null)
       : null;
     setMessages(hydrateMessages(active));
   }, [activeConversationId, activeThreadId]);
 
   const doAsk = useCallback(async (aiId: number, question: string, mode?: 'regenerate') => {
     try {
-      const result = await window.electronAPI?.askAssistant?.({ question, mode });
+      const result = await window.electronAPI?.askAssistant?.({
+        question,
+        mode,
+      });
       if (result && !result.ok) {
         setMessages((prev) =>
-          prev.map((m) => (m.id === aiId ? { ...m, content: result.content, streaming: false, error: true } : m)),
+          prev.map((m) =>
+            m.id === aiId
+              ? {
+                  ...m,
+                  content: result.content,
+                  streaming: false,
+                  error: true,
+                }
+              : m,
+          ),
         );
         if (streamingAiIdRef.current === aiId) streamingAiIdRef.current = null;
         setIsStreaming(false);
@@ -177,7 +206,14 @@ export function useAssistantStream({
     } catch {
       setMessages((prev) =>
         prev.map((m) =>
-          m.id === aiId ? { ...m, content: 'Failed to contact desktop assistant.', streaming: false, error: true } : m,
+          m.id === aiId
+            ? {
+                ...m,
+                content: 'Failed to contact desktop assistant.',
+                streaming: false,
+                error: true,
+              }
+            : m,
         ),
       );
       if (streamingAiIdRef.current === aiId) streamingAiIdRef.current = null;
@@ -192,9 +228,26 @@ export function useAssistantStream({
       streamingAiIdRef.current = aiId;
       setMessages((prev) => {
         const withUser: ChatMessage[] = opts.addUserBubble
-          ? [...prev, { id: uid(), role: 'user', content: question, time: formatTime() }]
+          ? [
+              ...prev,
+              {
+                id: uid(),
+                role: 'user',
+                content: question,
+                time: formatTime(),
+              },
+            ]
           : prev;
-        return [...withUser, { id: aiId, role: 'ai', content: '', time: formatTime(), streaming: true }];
+        return [
+          ...withUser,
+          {
+            id: aiId,
+            role: 'ai',
+            content: '',
+            time: formatTime(),
+            streaming: true,
+          },
+        ];
       });
       setIsStreaming(true);
       void doAsk(aiId, question, opts.mode);
@@ -255,7 +308,16 @@ export function useAssistantStream({
     [activeConversationId, activeThreadId],
   );
 
-  return { messages, isStreaming, send, stop, regenerate, retry, startNewChat, switchThread };
+  return {
+    messages,
+    isStreaming,
+    send,
+    stop,
+    regenerate,
+    retry,
+    startNewChat,
+    switchThread,
+  };
 }
 
 export type AssistantStream = ReturnType<typeof useAssistantStream>;

@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
+import { useEffect, useId, useRef } from 'react';
 import { easeOut } from '../../lib/motion';
 
 interface ContextPickerProps {
@@ -43,7 +43,9 @@ export function ContextPicker({
   if (conversations.length <= 1) {
     return (
       <div data-no-window-drag className={pillClass} title={label}>
-        <span className="shrink-0 uppercase tracking-[0.12em] text-[color:var(--sf-muted)]">Context</span>
+        <span className="shrink-0 uppercase tracking-[0.12em] text-[color:var(--sf-muted)]">
+          Context
+        </span>
         <span className="truncate text-[color:var(--sf-text-2)]">{label}</span>
       </div>
     );
@@ -60,7 +62,9 @@ export function ContextPicker({
         onClick={onToggle}
         title={label}
       >
-        <span className="shrink-0 uppercase tracking-[0.12em] text-[color:var(--sf-muted)]">Context</span>
+        <span className="shrink-0 uppercase tracking-[0.12em] text-[color:var(--sf-muted)]">
+          Context
+        </span>
         <span className="min-w-0 truncate text-[color:var(--sf-text-2)]">{label}</span>
         <ChevronDown
           size={11}
@@ -71,49 +75,49 @@ export function ContextPicker({
 
       <AnimatePresence>
         {open ? (
-        <motion.div
-          id={listId}
-          role="listbox"
-          tabIndex={-1}
-          initial={{ opacity: 0, y: -4, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -4, scale: 0.98 }}
-          transition={easeOut}
-          className="absolute left-0 top-full z-40 mt-1 max-h-[min(220px,42vh)] w-max min-w-[12rem] max-w-[min(300px,calc(100vw-2.5rem))] origin-top overflow-y-auto rounded-xl border border-[color:var(--sf-border-soft)] bg-[color:var(--sf-surface-pop)] p-1 shadow-[var(--sf-shadow-soft)] backdrop-blur-md scrollbar-hide"
-        >
-          {conversations.map((conversation) => {
-            const active = conversation.id === activeConversationId;
-            return (
-              <button
-                key={conversation.id}
-                type="button"
-                role="option"
-                aria-selected={active}
-                className={
-                  active
-                    ? 'block w-full rounded-lg bg-white/[0.07] px-2.5 py-1.5 text-left'
-                    : 'block w-full rounded-lg px-2.5 py-1.5 text-left hover:bg-white/[0.05]'
-                }
-                onClick={() => {
-                  if (!active) void window.electronAPI?.setActiveConversation?.(conversation.id);
-                  onClose();
-                }}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="truncate text-micro font-semibold uppercase tracking-[0.12em] text-[color:var(--sf-muted)]">
-                    {conversation.site}
-                  </span>
-                  <span className="shrink-0 text-nano text-[color:var(--sf-muted)]">
-                    {conversation.messageCount} msg
-                  </span>
-                </div>
-                <div className="mt-0.5 truncate text-meta leading-snug text-[color:var(--sf-text-2)]">
-                  {conversation.lastMessagePreview || 'No messages yet'}
-                </div>
-              </button>
-            );
-          })}
-        </motion.div>
+          <motion.div
+            id={listId}
+            role="listbox"
+            tabIndex={-1}
+            initial={{ opacity: 0, y: -4, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -4, scale: 0.98 }}
+            transition={easeOut}
+            className="absolute left-0 top-full z-40 mt-1 max-h-[min(220px,42vh)] w-max min-w-[12rem] max-w-[min(300px,calc(100vw-2.5rem))] origin-top overflow-y-auto rounded-xl border border-[color:var(--sf-border-soft)] bg-[color:var(--sf-surface-pop)] p-1 shadow-[var(--sf-shadow-soft)] backdrop-blur-md scrollbar-hide"
+          >
+            {conversations.map((conversation) => {
+              const active = conversation.id === activeConversationId;
+              return (
+                <button
+                  key={conversation.id}
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  className={
+                    active
+                      ? 'block w-full rounded-lg bg-white/[0.07] px-2.5 py-1.5 text-left'
+                      : 'block w-full rounded-lg px-2.5 py-1.5 text-left hover:bg-white/[0.05]'
+                  }
+                  onClick={() => {
+                    if (!active) void window.electronAPI?.setActiveConversation?.(conversation.id);
+                    onClose();
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-micro font-semibold uppercase tracking-[0.12em] text-[color:var(--sf-muted)]">
+                      {conversation.site}
+                    </span>
+                    <span className="shrink-0 text-nano text-[color:var(--sf-muted)]">
+                      {conversation.messageCount} msg
+                    </span>
+                  </div>
+                  <div className="mt-0.5 truncate text-meta leading-snug text-[color:var(--sf-text-2)]">
+                    {conversation.lastMessagePreview || 'No messages yet'}
+                  </div>
+                </button>
+              );
+            })}
+          </motion.div>
         ) : null}
       </AnimatePresence>
     </div>

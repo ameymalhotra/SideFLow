@@ -1,21 +1,17 @@
 import type { ScrapedContext } from '../lib/scrapers';
 import {
   ChatGPTScraper,
-  GeminiScraper,
   ClaudeScraper,
-  deduplicateMessagesByContent
+  deduplicateMessagesByContent,
+  GeminiScraper,
 } from '../lib/scrapers';
 
-const scrapers = [
-  new ChatGPTScraper(),
-  new GeminiScraper(),
-  new ClaudeScraper()
-];
+const scrapers = [new ChatGPTScraper(), new GeminiScraper(), new ClaudeScraper()];
 
 function withDedupedMessages(context: ScrapedContext): ScrapedContext {
   return {
     ...context,
-    messages: deduplicateMessagesByContent(context.messages)
+    messages: deduplicateMessagesByContent(context.messages),
   };
 }
 
@@ -48,7 +44,7 @@ export default defineContentScript({
     '*://chat.openai.com/*',
     '*://chatgpt.com/*',
     '*://gemini.google.com/*',
-    '*://claude.ai/*'
+    '*://claude.ai/*',
   ],
   main() {
     let stopObserving: (() => void) | undefined;
@@ -62,7 +58,7 @@ export default defineContentScript({
         site: ctx.site,
         url: ctx.url,
         conversationId: ctx.conversationId ?? null,
-        messages: ctx.messages
+        messages: ctx.messages,
       });
 
     const maybeSendUpdate = (context: ScrapedContext) => {
@@ -72,7 +68,7 @@ export default defineContentScript({
       lastDedupeKey = key;
       sendRuntimeMessage({
         type: 'chat_update',
-        ...deduped
+        ...deduped,
       });
     };
 
@@ -91,7 +87,7 @@ export default defineContentScript({
       const initialContext = withDedupedMessages(initial);
       sendRuntimeMessage({
         type: 'site_detected',
-        ...initialContext
+        ...initialContext,
       });
 
       lastDedupeKey = dedupeKeyFor(initialContext);
@@ -138,37 +134,35 @@ export default defineContentScript({
         const context = withDedupedMessages(scraped);
         sendRuntimeMessage({
           type: 'site_detected',
-          ...context
+          ...context,
         });
         lastDedupeKey = dedupeKeyFor(context);
       }, 150);
     });
 
-    chrome.runtime.onMessage.addListener(
-      (msg: { type: string }, _sender, sendResponse) => {
-        if (msg.type !== 'get_context') {
-          sendResponse(null);
-          return false;
-        }
-        if (!currentScraper) {
-          sendResponse(null);
-          return false;
-        }
-        try {
-          const scraped = safeScrape(currentScraper);
-          if (!scraped) {
-            sendResponse(null);
-            return false;
-          }
-          const context = withDedupedMessages(scraped);
-          sendResponse({ type: 'chat_update', ...context });
-        } catch (e) {
-          console.warn('[SideFlow] get_context failed:', e);
-          sendResponse(null);
-        }
+    chrome.runtime.onMessage.addListener((msg: { type: string }, _sender, sendResponse) => {
+      if (msg.type !== 'get_context') {
+        sendResponse(null);
         return false;
       }
-    );
+      if (!currentScraper) {
+        sendResponse(null);
+        return false;
+      }
+      try {
+        const scraped = safeScrape(currentScraper);
+        if (!scraped) {
+          sendResponse(null);
+          return false;
+        }
+        const context = withDedupedMessages(scraped);
+        sendResponse({ type: 'chat_update', ...context });
+      } catch (e) {
+        console.warn('[SideFlow] get_context failed:', e);
+        sendResponse(null);
+      }
+      return false;
+    });
 
     window.addEventListener('beforeunload', () => {
       if (visibilityDebounce) clearTimeout(visibilityDebounce);
@@ -177,10 +171,10 @@ export default defineContentScript({
         sendRuntimeMessage({
           type: 'site_left',
           site: currentScraper.site,
-          url: typeof window !== 'undefined' ? window.location.href : undefined
+          url: typeof window !== 'undefined' ? window.location.href : undefined,
         });
       }
       if (typeof stopObserving === 'function') stopObserving();
     });
-  }
+  },
 });

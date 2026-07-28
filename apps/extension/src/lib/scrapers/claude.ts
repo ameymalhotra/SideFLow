@@ -1,22 +1,22 @@
-import type { ChatScraper, ChatMessage, ScrapedContext } from './types';
+import { urlMatchesSite } from '../sites';
 import {
   createDOMObserver,
+  createScrapedContext,
   getTextContent,
   messageId,
   sortByDocumentPosition,
-  createScrapedContext
 } from './base';
-import { urlMatchesSite } from '../sites';
 import { extractClaudeConversationId } from './conversation-id';
+import type { ChatMessage, ChatScraper, ScrapedContext } from './types';
 
 /** querySelectorAll that pierces shadow DOM */
 function queryAllDeep(root: Document | Element | ShadowRoot, selector: string): Element[] {
   const results: Element[] = [];
   try {
-    root.querySelectorAll(selector).forEach((el) => results.push(el));
+    results.push(...root.querySelectorAll(selector));
     root.querySelectorAll('*').forEach((el) => {
       if (el.shadowRoot) {
-        queryAllDeep(el.shadowRoot, selector).forEach((e) => results.push(e));
+        results.push(...queryAllDeep(el.shadowRoot, selector));
       }
     });
   } catch {
@@ -29,15 +29,18 @@ function queryAllDeep(root: Document | Element | ShadowRoot, selector: string): 
 const MESSAGE_SELECTORS = [
   '[data-is-human-message]',
   '[class*="font-claude-message"] [class*="message"]',
-  '[class*="message"]'
+  '[class*="message"]',
 ];
 
 function getRole(el: Element): 'user' | 'assistant' {
   const attr = el.getAttribute('data-is-human-message');
   if (attr === 'true') return 'user';
   if (attr === 'false') return 'assistant';
-  if (el.classList?.toString().includes('font-claude-response-body') ||
-      el.classList?.toString().includes('standard-markdown')) return 'assistant';
+  if (
+    el.classList?.toString().includes('font-claude-response-body') ||
+    el.classList?.toString().includes('standard-markdown')
+  )
+    return 'assistant';
   const isUser =
     el.closest('[data-is-human-message="true"]') ??
     el.querySelector('[data-is-human-message="true"]') ??
@@ -115,7 +118,7 @@ function scrape(): ScrapedContext {
       id: messageId(content, i),
       role,
       content,
-      isStreaming: role === 'assistant' ? isStreaming(el) : false
+      isStreaming: role === 'assistant' ? isStreaming(el) : false,
     });
   });
 
@@ -123,7 +126,7 @@ function scrape(): ScrapedContext {
     'claude',
     window.location.href,
     messages,
-    extractClaudeConversationId()
+    extractClaudeConversationId(),
   );
 }
 

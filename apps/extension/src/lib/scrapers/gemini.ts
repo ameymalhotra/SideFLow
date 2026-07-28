@@ -1,13 +1,13 @@
-import type { ChatScraper, ChatMessage, ScrapedContext } from './types';
+import { urlMatchesSite } from '../sites';
 import {
   createDOMObserver,
+  createScrapedContext,
   getTextContent,
   messageId,
   sortByDocumentPosition,
-  createScrapedContext
 } from './base';
-import { urlMatchesSite } from '../sites';
 import { extractGeminiConversationId } from './conversation-id';
+import type { ChatMessage, ChatScraper, ScrapedContext } from './types';
 
 const USER_SELECTORS = [
   '[data-user-query]',
@@ -19,7 +19,7 @@ const USER_SELECTORS = [
   '[class*="query"]',
   '[class*="user-message"]',
   '[class*="human"]',
-  '[aria-label*="Your message"]'
+  '[aria-label*="Your message"]',
 ];
 
 const ASSISTANT_SELECTORS = [
@@ -36,7 +36,7 @@ const ASSISTANT_SELECTORS = [
   '[class*="assistant"]',
   '[class*="model-output"]',
   '[aria-label*="Gemini"]',
-  '[aria-label*="Model response"]'
+  '[aria-label*="Model response"]',
 ];
 
 function findMessages(container: Element): ChatMessage[] {
@@ -47,8 +47,8 @@ function findMessages(container: Element): ChatMessage[] {
   const assistantEls = container.querySelectorAll(ASSISTANT_SELECTORS.join(', '));
 
   const rawBlocks: { el: Element; role: 'user' | 'assistant' }[] = [];
-  userEls.forEach((el) => rawBlocks.push({ el, role: 'user' }));
-  assistantEls.forEach((el) => rawBlocks.push({ el, role: 'assistant' }));
+  for (const el of userEls) rawBlocks.push({ el, role: 'user' });
+  for (const el of assistantEls) rawBlocks.push({ el, role: 'assistant' });
 
   const allBlocks = sortByDocumentPosition(rawBlocks, (b) => b.el);
 
@@ -69,14 +69,14 @@ function findMessages(container: Element): ChatMessage[] {
         id: messageId(content, index++),
         role,
         content,
-        isStreaming
+        isStreaming,
       });
     }
   }
 
   if (messages.length === 0) {
     const fallback = container.querySelectorAll(
-      '[role="article"], [class*="message"], [class*="turn"], [class*="bubble"], [data-turn], [class*="chat-message"]'
+      '[role="article"], [class*="message"], [class*="turn"], [class*="bubble"], [data-turn], [class*="chat-message"]',
     );
     fallback.forEach((el, i) => {
       const content = getTextContent(el);
@@ -89,7 +89,7 @@ function findMessages(container: Element): ChatMessage[] {
           id: messageId(content, i),
           role: isUser ? 'user' : 'assistant',
           content,
-          isStreaming: false
+          isStreaming: false,
         });
       }
     });
@@ -118,7 +118,7 @@ export class GeminiScraper implements ChatScraper {
       this.site,
       window.location.href,
       messages,
-      extractGeminiConversationId()
+      extractGeminiConversationId(),
     );
   }
 

@@ -1,5 +1,5 @@
-import { memo, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Check, Copy } from 'lucide-react';
+import { memo, type ReactNode, useCallback, useMemo, useState } from 'react';
 
 /** Fenced code block with a hover copy button. */
 function CodeBlock({ code }: { code: string }) {
@@ -30,17 +30,25 @@ function CodeBlock({ code }: { code: string }) {
   );
 }
 
-/** Renders assistant/user text with preserved newlines and light markdown (fenced + inline code). */
+/**
+ * Renders assistant/user text with preserved newlines and light markdown (fenced + inline code).
+ *
+ * Index keys are correct here: `parts` is a pure positional split of `content`,
+ * so a segment has no identity beyond its offset, and any change to `content`
+ * re-derives the whole list rather than reordering it.
+ */
 export function renderRichText(content: string): ReactNode {
   const parts = content.split(/(```[\s\S]*?```|`[^`]+`)/g);
   return parts.map((part, i) => {
     if (part.startsWith('```') && part.endsWith('```')) {
       const code = part.slice(3, -3).replace(/^[a-z]+\n/i, '');
+      // biome-ignore lint/suspicious/noArrayIndexKey: positional split, see above
       return <CodeBlock key={i} code={code} />;
     }
     if (part.startsWith('`') && part.endsWith('`')) {
       return (
         <code
+          // biome-ignore lint/suspicious/noArrayIndexKey: positional split, see above
           key={i}
           className="rounded-md border border-[color:var(--sf-border-soft)] bg-white/10 px-1.5 py-0.5 font-mono text-body text-[color:var(--sf-text-2)]"
         >
@@ -49,6 +57,7 @@ export function renderRichText(content: string): ReactNode {
       );
     }
     return (
+      // biome-ignore lint/suspicious/noArrayIndexKey: positional split, see above
       <span key={i} className="whitespace-pre-wrap">
         {part}
       </span>

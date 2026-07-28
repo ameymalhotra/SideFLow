@@ -33,7 +33,12 @@ const SIZES: Record<StatusSize, string> = {
  * the audit found across ManagerApp / ChatPanel / Onboarding / OllamaModelPicker
  * / MainAppSidebar into one tone+size primitive.
  */
-export function StatusDot({ tone = 'muted', size = 'md', pulse = false, className }: StatusDotProps) {
+export function StatusDot({
+  tone = 'muted',
+  size = 'md',
+  pulse = false,
+  className,
+}: StatusDotProps) {
   return (
     <span
       className={cn(

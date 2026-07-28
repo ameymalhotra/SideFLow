@@ -2,7 +2,6 @@ const { app, BrowserWindow, globalShortcut, ipcMain, screen } = require('electro
 const fs = require('fs');
 const path = require('path');
 const {
-  WS_PORT,
   OVERLAY_PANEL_SIZE,
   ORB_SIZE,
   MANAGER_SIZE,
@@ -71,7 +70,7 @@ async function setOllamaKeepAlive(modelId, keepAlive) {
 function syncOllamaRuntime() {
   const state = desktopStore.getState();
   const selected = state.connectedModels.find((m) => m.id === state.selectedModelId) ?? null;
-  const nextModelId = selected?.providerId === 'ollama' ? selected.modelId ?? selected.id : null;
+  const nextModelId = selected?.providerId === 'ollama' ? (selected.modelId ?? selected.id) : null;
   if (warmedOllamaModelId && warmedOllamaModelId !== nextModelId) {
     void setOllamaKeepAlive(warmedOllamaModelId, 0);
     warmedOllamaModelId = null;
@@ -83,6 +82,18 @@ function syncOllamaRuntime() {
 }
 
 /**
+ * One entry from Ollama's `/api/tags`. Every field is optional because this is
+ * untrusted JSON off the wire — the mapping below re-validates each one.
+ *
+ * @typedef {{
+ *   model?: unknown,
+ *   name?: unknown,
+ *   size?: unknown,
+ *   details?: { parameter_size?: unknown, family?: unknown },
+ * }} OllamaTag
+ */
+
+/**
  * Discover models installed in a locally running Ollama instance via its native
  * `/api/tags` endpoint. Honors a per-provider base-URL override (so a custom
  * host/port works) by stripping the OpenAI-compat `/v1` suffix to reach the root.
@@ -92,20 +103,33 @@ function syncOllamaRuntime() {
 async function listOllamaModels() {
   const root = getOllamaRoot();
   try {
-    const res = await fetch(`${root}/api/tags`, { signal: AbortSignal.timeout(4000) });
+    const res = await fetch(`${root}/api/tags`, {
+      signal: AbortSignal.timeout(4000),
+    });
     if (!res.ok) {
-      return { ok: false, models: [], error: `Ollama responded with ${res.status}` };
+      return {
+        ok: false,
+        models: [],
+        error: `Ollama responded with ${res.status}`,
+      };
     }
-    const data = await res.json();
+    const data = /** @type {{ models?: OllamaTag[] }} */ (await res.json());
     const models = (Array.isArray(data?.models) ? data.models : [])
-      .map((m) => ({
-        modelId: typeof m?.model === 'string' ? m.model : m?.name,
-        label: typeof m?.name === 'string' ? m.name : m?.model,
-        paramSize: typeof m?.details?.parameter_size === 'string' ? m.details.parameter_size : '',
-        family: typeof m?.details?.family === 'string' ? m.details.family : '',
-        size: Number.isFinite(m?.size) ? m.size : 0,
-      }))
-      .filter((m) => typeof m.modelId === 'string' && m.modelId)
+      .map((m) => {
+        // Ollama has used both `model` and `name` as the identifier across
+        // versions. Resolve each to a string up front rather than leaving a
+        // non-string to fall through to the sort, which would throw.
+        const id = typeof m?.model === 'string' ? m.model : '';
+        const name = typeof m?.name === 'string' ? m.name : '';
+        return {
+          modelId: id || name,
+          label: name || id,
+          paramSize: typeof m?.details?.parameter_size === 'string' ? m.details.parameter_size : '',
+          family: typeof m?.details?.family === 'string' ? m.details.family : '',
+          size: typeof m?.size === 'number' && Number.isFinite(m.size) ? m.size : 0,
+        };
+      })
+      .filter((m) => m.modelId !== '')
       .sort((a, b) => a.label.localeCompare(b.label));
     return { ok: true, models, error: null };
   } catch (err) {
@@ -232,7 +256,10 @@ function getCurrentOrbPosition() {
 function setCollapsedBounds() {
   if (!overlayWindow) return;
   const next = getCurrentOrbPosition();
-  overlayWindow.setBounds({ x: next.x, y: next.y, width: ORB_SIZE.width, height: ORB_SIZE.height }, false);
+  overlayWindow.setBounds(
+    { x: next.x, y: next.y, width: ORB_SIZE.width, height: ORB_SIZE.height },
+    false,
+  );
 }
 
 function setExpandedBounds() {
@@ -247,7 +274,12 @@ function setExpandedBounds() {
     OVERLAY_PANEL_SIZE.height,
   );
   overlayWindow.setBounds(
-    { x: target.x, y: target.y, width: OVERLAY_PANEL_SIZE.width, height: OVERLAY_PANEL_SIZE.height },
+    {
+      x: target.x,
+      y: target.y,
+      width: OVERLAY_PANEL_SIZE.width,
+      height: OVERLAY_PANEL_SIZE.height,
+    },
     false,
   );
 }
@@ -277,7 +309,9 @@ function loadRenderer(windowRef, view) {
   if (isDev) {
     windowRef.loadURL(`http://localhost:5173/?view=${view}`);
   } else {
-    windowRef.loadFile(path.join(__dirname, '..', 'dist', 'index.html'), { query: { view } });
+    windowRef.loadFile(path.join(__dirname, '..', 'dist', 'index.html'), {
+      query: { view },
+    });
   }
 }
 
@@ -289,14 +323,20 @@ function sendToWindow(windowRef, channel, payload) {
 function getActiveContextLabel() {
   const state = desktopStore.getState();
   const activeConversation =
-    state.conversations.find((item) => item.id === state.activeConversationId) ?? state.conversations[0] ?? null;
+    state.conversations.find((item) => item.id === state.activeConversationId) ??
+    state.conversations[0] ??
+    null;
   if (!activeConversation) return 'Waiting for extension context';
   return `${activeConversation.site.toUpperCase()} • ${activeConversation.lastMessagePreview}`;
 }
 
 function getActiveConversation() {
   const state = desktopStore.getState();
-  return state.conversations.find((item) => item.id === state.activeConversationId) ?? state.conversations[0] ?? null;
+  return (
+    state.conversations.find((item) => item.id === state.activeConversationId) ??
+    state.conversations[0] ??
+    null
+  );
 }
 
 /** True when a synced browser chat exists with at least one captured message (same bar as LLM context). */
@@ -319,7 +359,10 @@ function broadcastDesktopState() {
   sendToWindow(managerWindow, 'desktop-state', state);
   sendToWindow(overlayWindow, 'desktop-state', state);
   const modelsState = {
-    models: state.connectedModels.map((model) => ({ id: model.id, label: model.label })),
+    models: state.connectedModels.map((model) => ({
+      id: model.id,
+      label: model.label,
+    })),
     selectedId: state.selectedModelId,
   };
   sendToWindow(overlayWindow, 'models-state', modelsState);
@@ -427,7 +470,9 @@ function createOverlayWindow() {
 
   if (process.platform === 'darwin') {
     overlayWindow.setAlwaysOnTop(true, 'floating');
-    overlayWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+    overlayWindow.setVisibleOnAllWorkspaces(true, {
+      visibleOnFullScreen: true,
+    });
   } else if (process.platform === 'linux') {
     overlayWindow.setVisibleOnAllWorkspaces(true);
   }
@@ -479,7 +524,9 @@ if (!singleInstanceLock) {
   app.quit();
 } else {
   app.on('second-instance', (_event, commandLine) => {
-    const protocolArg = commandLine.find((arg) => typeof arg === 'string' && arg.startsWith(`${APP_PROTOCOL}://`));
+    const protocolArg = commandLine.find(
+      (arg) => typeof arg === 'string' && arg.startsWith(`${APP_PROTOCOL}://`),
+    );
     if (protocolArg && handleProtocolUrl(protocolArg)) return;
     showManagerWindow();
     focusOrb();
@@ -490,297 +537,307 @@ if (!singleInstanceLock) {
     handleProtocolUrl(url);
   });
 
-  app.whenReady().then(() => {
-    registerAppProtocol();
-    createOverlayWindow();
-    createManagerWindow();
-    wsServer = startExtensionBridge({
-      desktopStore,
-      scheduleBroadcast: scheduleBroadcastDesktopState,
-      getBridgeToken: getOrCreateBridgeToken,
-      electronApp: app,
-    });
+  app
+    .whenReady()
+    .then(() => {
+      registerAppProtocol();
+      createOverlayWindow();
+      createManagerWindow();
+      wsServer = startExtensionBridge({
+        desktopStore,
+        scheduleBroadcast: scheduleBroadcastDesktopState,
+        getBridgeToken: getOrCreateBridgeToken,
+        electronApp: app,
+      });
 
-    let nmElectronDir = __dirname;
-    if (app.isPackaged) {
-      const unpackedElectron = path.join(process.resourcesPath, 'app.asar.unpacked', 'electron');
-      const hostJs = path.join(unpackedElectron, 'native-host', 'sideflow-native-host.js');
-      if (fs.existsSync(hostJs)) {
-        nmElectronDir = unpackedElectron;
+      let nmElectronDir = __dirname;
+      if (app.isPackaged) {
+        const unpackedElectron = path.join(process.resourcesPath, 'app.asar.unpacked', 'electron');
+        const hostJs = path.join(unpackedElectron, 'native-host', 'sideflow-native-host.js');
+        if (fs.existsSync(hostJs)) {
+          nmElectronDir = unpackedElectron;
+        }
       }
-    }
-    registerNativeMessagingHosts({
-      electronDir: nmElectronDir,
-      userDataDir: app.getPath('userData'),
-      execPath: process.execPath,
-    });
+      registerNativeMessagingHosts({
+        electronDir: nmElectronDir,
+        userDataDir: app.getPath('userData'),
+        execPath: process.execPath,
+      });
 
-    const initialProtocolArg = process.argv.find((arg) => typeof arg === 'string' && arg.startsWith(`${APP_PROTOCOL}://`));
-    if (pendingProtocolUrl) {
-      const queuedUrl = pendingProtocolUrl;
-      pendingProtocolUrl = null;
-      handleProtocolUrl(queuedUrl);
-    } else if (initialProtocolArg) {
-      handleProtocolUrl(initialProtocolArg);
-    }
-
-  function isTrustedSender(event) {
-    const senderId = event?.sender?.id;
-    const overlayId = overlayWindow && !overlayWindow.isDestroyed() ? overlayWindow.webContents.id : null;
-    const managerId = managerWindow && !managerWindow.isDestroyed() ? managerWindow.webContents.id : null;
-    return senderId != null && (senderId === overlayId || senderId === managerId);
-  }
-
-  const registeredShortcut = globalShortcut.register('Control+Q', () => {
-    if (!overlayWindow) return;
-    const nextMode = overlayMode === 'collapsed' ? 'expanded' : 'collapsed';
-    overlayMode = nextMode;
-    notifyMode();
-  });
-  if (!registeredShortcut) {
-    console.warn('[SideFlow] Global shortcut Control+Q could not be registered.');
-  }
-
-  ipcMain.handle('desktop-launch-orb', (event) => {
-    if (!isTrustedSender(event)) return;
-    focusOrb();
-  });
-
-  ipcMain.handle('models-get-state', (event) => {
-    if (!isTrustedSender(event)) return null;
-    const state = desktopStore.getPublicState();
-    return {
-      models: state.connectedModels.map((model) => ({ id: model.id, label: model.label })),
-      selectedId: state.selectedModelId,
-    };
-  });
-
-  ipcMain.on('models-set-selected', (event, payload) => {
-    if (!isTrustedSender(event)) return;
-    desktopStore.setSelectedModel(payload ?? {});
-    syncOllamaRuntime();
-    scheduleBroadcastDesktopState();
-  });
-
-  ipcMain.handle('overlay-get-expansion-info', (event) => {
-    if (!isTrustedSender(event)) return null;
-    return getExpansionInfo();
-  });
-  ipcMain.handle('overlay-prepare-expand', (event) => {
-    if (!isTrustedSender(event)) return;
-    if (!overlayWindow) return;
-    setExpandedBounds();
-    notifyBoundsChanged();
-  });
-  ipcMain.on('overlay-expand', (event) => {
-    if (!isTrustedSender(event)) return;
-    resizeOverlayToMode('expanded');
-  });
-  ipcMain.on('overlay-collapse', (event) => {
-    if (!isTrustedSender(event)) return;
-    resizeOverlayToMode('collapsed');
-  });
-
-  ipcMain.handle('overlay-get-state', (event) => {
-    if (!isTrustedSender(event)) return null;
-    const bounds = overlayWindow?.getBounds() ?? { x: 0, y: 0 };
-    return { mode: overlayMode, x: bounds.x, y: bounds.y };
-  });
-
-  ipcMain.handle('overlay-move', (event, coords) => {
-    if (!isTrustedSender(event)) return { x: 0, y: 0 };
-    if (!overlayWindow) return { x: 0, y: 0 };
-    const x = Number(coords?.x);
-    const y = Number(coords?.y);
-    if (!Number.isFinite(x) || !Number.isFinite(y)) {
-      const b = overlayWindow.getBounds();
-      return { x: b.x, y: b.y };
-    }
-    const w = overlayMode === 'expanded' ? OVERLAY_PANEL_SIZE.width : ORB_SIZE.width;
-    const h = overlayMode === 'expanded' ? OVERLAY_PANEL_SIZE.height : ORB_SIZE.height;
-    const clamped = clampToAllDisplays(x, y, w, h);
-    overlayWindow.setPosition(clamped.x, clamped.y, false);
-    if (overlayMode === 'expanded') {
-      const ox = Math.round(clamped.x + OVERLAY_PANEL_SIZE.width / 2 - ORB_SIZE.width / 2);
-      const oy = Math.round(clamped.y + OVERLAY_PANEL_SIZE.height / 2 - ORB_SIZE.height / 2);
-      orbPosition = clampToAllDisplays(ox, oy, ORB_SIZE.width, ORB_SIZE.height);
-    } else {
-      orbPosition = clamped;
-    }
-    notifyBoundsChanged();
-    return clamped;
-  });
-
-  ipcMain.on('overlay-save-position', (event) => {
-    if (!isTrustedSender(event)) return;
-    saveState();
-  });
-
-  ipcMain.handle('desktop-set-preferences', (event, payload) => {
-    if (!isTrustedSender(event)) return null;
-    const state = desktopStore.setPreferences(payload ?? {});
-    scheduleBroadcastDesktopState();
-    applyFloatingOrbVisibility();
-    notifyMode();
-    return state;
-  });
-
-  ipcMain.handle('desktop-get-state', (event) => {
-    if (!isTrustedSender(event)) return null;
-    return desktopStore.getPublicState();
-  });
-
-  ipcMain.handle('desktop-save-api-key', (event, payload) => {
-    if (!isTrustedSender(event)) return null;
-    const state = desktopStore.saveApiKey(payload ?? {});
-    scheduleBroadcastDesktopState();
-    return state;
-  });
-
-  ipcMain.handle('desktop-remove-api-key', (event, payload) => {
-    if (!isTrustedSender(event)) return null;
-    const state = desktopStore.removeApiKey(payload ?? {});
-    scheduleBroadcastDesktopState();
-    return state;
-  });
-
-  ipcMain.handle('desktop-save-model', (event, payload) => {
-    if (!isTrustedSender(event)) return null;
-    const state = desktopStore.upsertModel(payload ?? {});
-    scheduleBroadcastDesktopState();
-    return state;
-  });
-
-  ipcMain.handle('desktop-remove-model', (event, payload) => {
-    if (!isTrustedSender(event)) return null;
-    const state = desktopStore.removeModel(payload ?? {});
-    syncOllamaRuntime();
-    scheduleBroadcastDesktopState();
-    return state;
-  });
-
-  ipcMain.handle('desktop-list-ollama-models', async (event) => {
-    if (!isTrustedSender(event)) return { ok: false, models: [], error: 'untrusted' };
-    return listOllamaModels();
-  });
-
-  ipcMain.handle('desktop-set-active-conversation', (event, payload) => {
-    if (!isTrustedSender(event)) return null;
-    const state = desktopStore.setActiveConversation(payload ?? {});
-    scheduleBroadcastDesktopState();
-    return state;
-  });
-
-  ipcMain.handle('desktop-complete-onboarding', (event, payload) => {
-    if (!isTrustedSender(event)) return null;
-    const state = desktopStore.completeOnboarding(payload ?? {});
-    scheduleBroadcastDesktopState();
-    return state;
-  });
-
-  ipcMain.handle('desktop-delete-conversation', (event, payload) => {
-    if (!isTrustedSender(event)) return null;
-    const state = desktopStore.deleteConversation(payload ?? {});
-    scheduleBroadcastDesktopState();
-    return state;
-  });
-
-  ipcMain.handle('assistant-ask', async (event, payload) => {
-    if (!isTrustedSender(event)) return { ok: false, content: 'Untrusted sender.' };
-    activeAssistantAbort?.abort();
-    const controller = new AbortController();
-    activeAssistantAbort = controller;
-    try {
-      return await runAssistantTurn(
-        {
-          desktopStore,
-          onChunk: (text) => sendToWindow(overlayWindow, 'assistant-chunk', { text }),
-          onDone: (fullText) => sendToWindow(overlayWindow, 'assistant-done', { fullText }),
-          onError: (error) => sendToWindow(overlayWindow, 'assistant-error', { error }),
-          onSideflowChatPersisted: scheduleBroadcastDesktopState,
-          signal: controller.signal,
-        },
-        payload,
+      const initialProtocolArg = process.argv.find(
+        (arg) => typeof arg === 'string' && arg.startsWith(`${APP_PROTOCOL}://`),
       );
-    } finally {
-      if (activeAssistantAbort === controller) activeAssistantAbort = null;
-    }
-  });
+      if (pendingProtocolUrl) {
+        const queuedUrl = pendingProtocolUrl;
+        pendingProtocolUrl = null;
+        handleProtocolUrl(queuedUrl);
+      } else if (initialProtocolArg) {
+        handleProtocolUrl(initialProtocolArg);
+      }
 
-  ipcMain.on('assistant-cancel', (event) => {
-    if (!isTrustedSender(event)) return;
-    activeAssistantAbort?.abort();
-  });
+      function isTrustedSender(event) {
+        const senderId = event?.sender?.id;
+        const overlayId =
+          overlayWindow && !overlayWindow.isDestroyed() ? overlayWindow.webContents.id : null;
+        const managerId =
+          managerWindow && !managerWindow.isDestroyed() ? managerWindow.webContents.id : null;
+        return senderId != null && (senderId === overlayId || senderId === managerId);
+      }
 
-  ipcMain.handle('desktop-clear-sideflow-chat', (event, payload) => {
-    if (!isTrustedSender(event)) return null;
-    const state = desktopStore.clearSideflowChatForConversation(payload ?? {});
-    scheduleBroadcastDesktopState();
-    return state;
-  });
+      const registeredShortcut = globalShortcut.register('Control+Q', () => {
+        if (!overlayWindow) return;
+        const nextMode = overlayMode === 'collapsed' ? 'expanded' : 'collapsed';
+        overlayMode = nextMode;
+        notifyMode();
+      });
+      if (!registeredShortcut) {
+        console.warn('[SideFlow] Global shortcut Control+Q could not be registered.');
+      }
 
-  ipcMain.handle('desktop-start-sideflow-chat', (event, payload) => {
-    if (!isTrustedSender(event)) return null;
-    const state = desktopStore.startNewSideflowChat(payload ?? {});
-    scheduleBroadcastDesktopState();
-    return state;
-  });
+      ipcMain.handle('desktop-launch-orb', (event) => {
+        if (!isTrustedSender(event)) return;
+        focusOrb();
+      });
 
-  ipcMain.handle('desktop-set-active-sideflow-chat', (event, payload) => {
-    if (!isTrustedSender(event)) return null;
-    const state = desktopStore.setActiveSideflowChat(payload ?? {});
-    scheduleBroadcastDesktopState();
-    return state;
-  });
+      ipcMain.handle('models-get-state', (event) => {
+        if (!isTrustedSender(event)) return null;
+        const state = desktopStore.getPublicState();
+        return {
+          models: state.connectedModels.map((model) => ({
+            id: model.id,
+            label: model.label,
+          })),
+          selectedId: state.selectedModelId,
+        };
+      });
 
-  ipcMain.handle('desktop-delete-sideflow-chat', (event, payload) => {
-    if (!isTrustedSender(event)) return null;
-    const state = desktopStore.deleteSideflowChat(payload ?? {});
-    scheduleBroadcastDesktopState();
-    return state;
-  });
+      ipcMain.on('models-set-selected', (event, payload) => {
+        if (!isTrustedSender(event)) return;
+        desktopStore.setSelectedModel(payload ?? {});
+        syncOllamaRuntime();
+        scheduleBroadcastDesktopState();
+      });
 
-  const reclampToWorkArea = () => {
-    if (!overlayWindow || overlayMode !== 'collapsed') return;
-    const clamped = getCurrentOrbPosition();
-    orbPosition = clamped;
-    overlayWindow.setPosition(clamped.x, clamped.y, false);
-    notifyBoundsChanged();
-    saveState();
-  };
+      ipcMain.handle('overlay-get-expansion-info', (event) => {
+        if (!isTrustedSender(event)) return null;
+        return getExpansionInfo();
+      });
+      ipcMain.handle('overlay-prepare-expand', (event) => {
+        if (!isTrustedSender(event)) return;
+        if (!overlayWindow) return;
+        setExpandedBounds();
+        notifyBoundsChanged();
+      });
+      ipcMain.on('overlay-expand', (event) => {
+        if (!isTrustedSender(event)) return;
+        resizeOverlayToMode('expanded');
+      });
+      ipcMain.on('overlay-collapse', (event) => {
+        if (!isTrustedSender(event)) return;
+        resizeOverlayToMode('collapsed');
+      });
 
-  screen.on('display-removed', reclampToWorkArea);
-  screen.on('display-metrics-changed', reclampToWorkArea);
-  screen.on('display-added', reclampToWorkArea);
+      ipcMain.handle('overlay-get-state', (event) => {
+        if (!isTrustedSender(event)) return null;
+        const bounds = overlayWindow?.getBounds() ?? { x: 0, y: 0 };
+        return { mode: overlayMode, x: bounds.x, y: bounds.y };
+      });
 
-  app.on('activate', () => {
-    if (!managerWindow) createManagerWindow();
-    showManagerWindow();
-    focusOrb();
-  });
+      ipcMain.handle('overlay-move', (event, coords) => {
+        if (!isTrustedSender(event)) return { x: 0, y: 0 };
+        if (!overlayWindow) return { x: 0, y: 0 };
+        const x = Number(coords?.x);
+        const y = Number(coords?.y);
+        if (!Number.isFinite(x) || !Number.isFinite(y)) {
+          const b = overlayWindow.getBounds();
+          return { x: b.x, y: b.y };
+        }
+        const w = overlayMode === 'expanded' ? OVERLAY_PANEL_SIZE.width : ORB_SIZE.width;
+        const h = overlayMode === 'expanded' ? OVERLAY_PANEL_SIZE.height : ORB_SIZE.height;
+        const clamped = clampToAllDisplays(x, y, w, h);
+        overlayWindow.setPosition(clamped.x, clamped.y, false);
+        if (overlayMode === 'expanded') {
+          const ox = Math.round(clamped.x + OVERLAY_PANEL_SIZE.width / 2 - ORB_SIZE.width / 2);
+          const oy = Math.round(clamped.y + OVERLAY_PANEL_SIZE.height / 2 - ORB_SIZE.height / 2);
+          orbPosition = clampToAllDisplays(ox, oy, ORB_SIZE.width, ORB_SIZE.height);
+        } else {
+          orbPosition = clamped;
+        }
+        notifyBoundsChanged();
+        return clamped;
+      });
 
-  app.on('before-quit', (event) => {
-    saveState();
-    if (wsServer) {
-      wsServer.close();
-      wsServer = null;
-    }
-    screen.removeListener('display-removed', reclampToWorkArea);
-    screen.removeListener('display-metrics-changed', reclampToWorkArea);
-    screen.removeListener('display-added', reclampToWorkArea);
-    // Release any pinned Ollama model before exiting so it doesn't linger in
-    // memory (keep_alive: -1) after SideFlow is gone. Defer the quit until the
-    // unload request is sent; nulling the id makes the re-entrant quit a no-op.
-    if (warmedOllamaModelId) {
-      event.preventDefault();
-      const modelId = warmedOllamaModelId;
-      warmedOllamaModelId = null;
-      setOllamaKeepAlive(modelId, 0).finally(() => app.quit());
-    }
-  });
-  }).catch((err) => {
-    console.error('[SideFlow] App startup failed:', err);
-  });
+      ipcMain.on('overlay-save-position', (event) => {
+        if (!isTrustedSender(event)) return;
+        saveState();
+      });
+
+      ipcMain.handle('desktop-set-preferences', (event, payload) => {
+        if (!isTrustedSender(event)) return null;
+        const state = desktopStore.setPreferences(payload ?? {});
+        scheduleBroadcastDesktopState();
+        applyFloatingOrbVisibility();
+        notifyMode();
+        return state;
+      });
+
+      ipcMain.handle('desktop-get-state', (event) => {
+        if (!isTrustedSender(event)) return null;
+        return desktopStore.getPublicState();
+      });
+
+      ipcMain.handle('desktop-save-api-key', (event, payload) => {
+        if (!isTrustedSender(event)) return null;
+        const state = desktopStore.saveApiKey(payload ?? {});
+        scheduleBroadcastDesktopState();
+        return state;
+      });
+
+      ipcMain.handle('desktop-remove-api-key', (event, payload) => {
+        if (!isTrustedSender(event)) return null;
+        const state = desktopStore.removeApiKey(payload ?? {});
+        scheduleBroadcastDesktopState();
+        return state;
+      });
+
+      ipcMain.handle('desktop-save-model', (event, payload) => {
+        if (!isTrustedSender(event)) return null;
+        const state = desktopStore.upsertModel(payload ?? {});
+        scheduleBroadcastDesktopState();
+        return state;
+      });
+
+      ipcMain.handle('desktop-remove-model', (event, payload) => {
+        if (!isTrustedSender(event)) return null;
+        const state = desktopStore.removeModel(payload ?? {});
+        syncOllamaRuntime();
+        scheduleBroadcastDesktopState();
+        return state;
+      });
+
+      ipcMain.handle('desktop-list-ollama-models', async (event) => {
+        if (!isTrustedSender(event)) return { ok: false, models: [], error: 'untrusted' };
+        return listOllamaModels();
+      });
+
+      ipcMain.handle('desktop-set-active-conversation', (event, payload) => {
+        if (!isTrustedSender(event)) return null;
+        const state = desktopStore.setActiveConversation(payload ?? {});
+        scheduleBroadcastDesktopState();
+        return state;
+      });
+
+      ipcMain.handle('desktop-complete-onboarding', (event, payload) => {
+        if (!isTrustedSender(event)) return null;
+        const state = desktopStore.completeOnboarding(payload ?? {});
+        scheduleBroadcastDesktopState();
+        return state;
+      });
+
+      ipcMain.handle('desktop-delete-conversation', (event, payload) => {
+        if (!isTrustedSender(event)) return null;
+        const state = desktopStore.deleteConversation(payload ?? {});
+        scheduleBroadcastDesktopState();
+        return state;
+      });
+
+      ipcMain.handle('assistant-ask', async (event, payload) => {
+        if (!isTrustedSender(event)) return { ok: false, content: 'Untrusted sender.' };
+        activeAssistantAbort?.abort();
+        const controller = new AbortController();
+        activeAssistantAbort = controller;
+        try {
+          return await runAssistantTurn(
+            {
+              desktopStore,
+              onChunk: (text) => sendToWindow(overlayWindow, 'assistant-chunk', { text }),
+              onDone: (fullText) => sendToWindow(overlayWindow, 'assistant-done', { fullText }),
+              onError: (error) => sendToWindow(overlayWindow, 'assistant-error', { error }),
+              onSideflowChatPersisted: scheduleBroadcastDesktopState,
+              signal: controller.signal,
+            },
+            payload,
+          );
+        } finally {
+          if (activeAssistantAbort === controller) activeAssistantAbort = null;
+        }
+      });
+
+      ipcMain.on('assistant-cancel', (event) => {
+        if (!isTrustedSender(event)) return;
+        activeAssistantAbort?.abort();
+      });
+
+      ipcMain.handle('desktop-clear-sideflow-chat', (event, payload) => {
+        if (!isTrustedSender(event)) return null;
+        const state = desktopStore.clearSideflowChatForConversation(payload ?? {});
+        scheduleBroadcastDesktopState();
+        return state;
+      });
+
+      ipcMain.handle('desktop-start-sideflow-chat', (event, payload) => {
+        if (!isTrustedSender(event)) return null;
+        const state = desktopStore.startNewSideflowChat(payload ?? {});
+        scheduleBroadcastDesktopState();
+        return state;
+      });
+
+      ipcMain.handle('desktop-set-active-sideflow-chat', (event, payload) => {
+        if (!isTrustedSender(event)) return null;
+        const state = desktopStore.setActiveSideflowChat(payload ?? {});
+        scheduleBroadcastDesktopState();
+        return state;
+      });
+
+      ipcMain.handle('desktop-delete-sideflow-chat', (event, payload) => {
+        if (!isTrustedSender(event)) return null;
+        const state = desktopStore.deleteSideflowChat(payload ?? {});
+        scheduleBroadcastDesktopState();
+        return state;
+      });
+
+      const reclampToWorkArea = () => {
+        if (!overlayWindow || overlayMode !== 'collapsed') return;
+        const clamped = getCurrentOrbPosition();
+        orbPosition = clamped;
+        overlayWindow.setPosition(clamped.x, clamped.y, false);
+        notifyBoundsChanged();
+        saveState();
+      };
+
+      screen.on('display-removed', reclampToWorkArea);
+      screen.on('display-metrics-changed', reclampToWorkArea);
+      screen.on('display-added', reclampToWorkArea);
+
+      app.on('activate', () => {
+        if (!managerWindow) createManagerWindow();
+        showManagerWindow();
+        focusOrb();
+      });
+
+      app.on('before-quit', (event) => {
+        saveState();
+        if (wsServer) {
+          wsServer.close();
+          wsServer = null;
+        }
+        screen.removeListener('display-removed', reclampToWorkArea);
+        screen.removeListener('display-metrics-changed', reclampToWorkArea);
+        screen.removeListener('display-added', reclampToWorkArea);
+        // Release any pinned Ollama model before exiting so it doesn't linger in
+        // memory (keep_alive: -1) after SideFlow is gone. Defer the quit until the
+        // unload request is sent; nulling the id makes the re-entrant quit a no-op.
+        if (warmedOllamaModelId) {
+          event.preventDefault();
+          const modelId = warmedOllamaModelId;
+          warmedOllamaModelId = null;
+          setOllamaKeepAlive(modelId, 0).finally(() => app.quit());
+        }
+      });
+    })
+    .catch((err) => {
+      console.error('[SideFlow] App startup failed:', err);
+    });
 
   app.on('will-quit', () => {
     globalShortcut.unregisterAll();

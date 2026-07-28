@@ -1,4 +1,4 @@
-@import './global.css';
+@import "./global.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -67,4 +67,3 @@ body,
     scroll-behavior: auto !important;
   }
 }
-

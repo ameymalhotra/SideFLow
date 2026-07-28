@@ -8,10 +8,28 @@ const {
   AUTH_TIMEOUT_MS,
 } = require('./constants');
 
+/**
+ * Byte length of an incoming ws frame.
+ *
+ * `ws` hands the message handler a `RawData`, which is a Buffer, an ArrayBuffer,
+ * or an array of Buffers when the frame arrived fragmented. Reading `.length`
+ * directly is wrong for the latter two: on an ArrayBuffer it is `undefined`, so
+ * any size comparison silently passes, and on a Buffer[] it is the number of
+ * fragments rather than a byte count.
+ *
+ * @param {import('ws').RawData} raw
+ * @returns {number}
+ */
+function rawDataByteLength(raw) {
+  if (Array.isArray(raw)) return raw.reduce((total, part) => total + part.byteLength, 0);
+  return /** @type {Buffer | ArrayBuffer} */ (raw).byteLength;
+}
+
 /** Allow browser extensions, or no origin / localhost (Node ws client used by the native host). */
 function isAllowedWsOrigin(origin) {
   if (!origin) return true;
-  if (origin.startsWith('chrome-extension://') || origin.startsWith('moz-extension://')) return true;
+  if (origin.startsWith('chrome-extension://') || origin.startsWith('moz-extension://'))
+    return true;
   if (origin.startsWith(`http://${WS_HOST}`) || origin.startsWith('http://localhost')) return true;
   return false;
 }
@@ -47,7 +65,7 @@ function startExtensionBridge({ desktopStore, scheduleBroadcast, getBridgeToken,
     }, AUTH_TIMEOUT_MS);
 
     ws.on('message', (raw) => {
-      if (raw.length > MAX_WS_MESSAGE_BYTES) {
+      if (rawDataByteLength(raw) > MAX_WS_MESSAGE_BYTES) {
         ws.close(4002, 'Payload too large');
         return;
       }
@@ -56,7 +74,11 @@ function startExtensionBridge({ desktopStore, scheduleBroadcast, getBridgeToken,
         const message = JSON.parse(raw.toString());
 
         if (!authenticated) {
-          if (message.type === 'auth' && typeof message.token === 'string' && message.token === bridgeToken) {
+          if (
+            message.type === 'auth' &&
+            typeof message.token === 'string' &&
+            message.token === bridgeToken
+          ) {
             authenticated = true;
             clearTimeout(authTimer);
             ws.send(JSON.stringify({ type: 'auth_ok' }));
@@ -165,7 +187,11 @@ function startExtensionBridge({ desktopStore, scheduleBroadcast, getBridgeToken,
   });
 
   wsServer.on('listening', () => {
-    desktopStore.setExtensionStatus({ connected: false, clients: 0, lastError: null });
+    desktopStore.setExtensionStatus({
+      connected: false,
+      clients: 0,
+      lastError: null,
+    });
     scheduleBroadcast();
   });
 

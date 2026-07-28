@@ -17,7 +17,7 @@ export class NativeMessagingBridge {
   }
 
   private emit(event: string, ...args: unknown[]): void {
-    (this.listeners.get(event) ?? []).forEach((fn) => fn(...args));
+    for (const fn of this.listeners.get(event) ?? []) fn(...args);
   }
 
   connect(): void {
@@ -80,10 +80,7 @@ export class NativeMessagingBridge {
 
   private scheduleReconnect(): void {
     if (this.reconnectTimer) return;
-    const delay =
-      RECONNECT_DELAYS[
-        Math.min(this.reconnectAttempt, RECONNECT_DELAYS.length - 1)
-      ];
+    const delay = RECONNECT_DELAYS[Math.min(this.reconnectAttempt, RECONNECT_DELAYS.length - 1)];
     this.reconnectAttempt++;
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;

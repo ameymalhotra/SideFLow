@@ -43,5 +43,7 @@
     "test:watch": "vitest",
     "version": "node scripts/sync-version.mjs && git add apps/*/package.json"
   },
-  "devDependencies": {}
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.6"
+  }
 }

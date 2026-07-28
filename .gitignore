@@ -5,6 +5,7 @@ node_modules/
 dist/
 .output/
 *.tsbuildinfo
+node_modules/.tmp/
 
 # Environment
 .env

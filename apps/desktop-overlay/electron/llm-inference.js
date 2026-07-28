@@ -59,7 +59,15 @@ function validateBaseUrl(url) {
  * abort the partial text so far is returned with `aborted: true` instead of
  * throwing, so callers can finalize the UI without persisting a truncated answer.
  */
-async function streamInference({ messages, apiKey, providerId, modelId, apiBaseUrl, onChunk, signal }) {
+async function streamInference({
+  messages,
+  apiKey,
+  providerId,
+  modelId,
+  apiBaseUrl,
+  onChunk,
+  signal,
+}) {
   if (!apiKey && NEEDS_API_KEY.has(providerId)) {
     throw new Error(`API key is required for provider "${providerId}".`);
   }
@@ -104,7 +112,10 @@ async function streamInference({ messages, apiKey, providerId, modelId, apiBaseU
   } catch (err) {
     // A user-initiated cancel surfaces as an abort error — keep the partial
     // text but flag it so the caller doesn't persist it as a finished answer.
-    if (signal?.aborted || (err && (err.name === 'AbortError' || err.name === 'APIUserAbortError'))) {
+    if (
+      signal?.aborted ||
+      (err && (err.name === 'AbortError' || err.name === 'APIUserAbortError'))
+    ) {
       return { text: fullResponse, aborted: true };
     }
     throw err;
