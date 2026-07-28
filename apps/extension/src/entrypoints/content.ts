@@ -1,3 +1,4 @@
+import { log } from '../lib/log';
 import type { ScrapedContext } from '../lib/scrapers';
 import {
   ChatGPTScraper,
@@ -20,11 +21,11 @@ function sendRuntimeMessage(message: object, logLabel = 'content'): void {
     chrome.runtime.sendMessage(message, () => {
       const err = chrome.runtime.lastError;
       if (err?.message) {
-        console.warn(`[SideFlow] ${logLabel} sendMessage:`, err.message);
+        log.warn(`${logLabel} sendMessage:`, err.message);
       }
     });
   } catch (e) {
-    console.warn(`[SideFlow] ${logLabel} sendMessage failed:`, e);
+    log.warn(`${logLabel} sendMessage failed:`, e);
   }
 }
 
@@ -32,7 +33,7 @@ function safeScrape(scraper: (typeof scrapers)[number]): ScrapedContext | null {
   try {
     return scraper.scrape();
   } catch (e) {
-    console.warn('[SideFlow] scrape failed:', e);
+    log.warn('scrape failed:', e);
     return null;
   }
 }
@@ -95,7 +96,7 @@ export default defineContentScript({
         try {
           maybeSendUpdate(ctx);
         } catch (e) {
-          console.warn('[SideFlow] update handler failed:', e);
+          log.warn('update handler failed:', e);
         }
       });
     };
@@ -158,7 +159,7 @@ export default defineContentScript({
         const context = withDedupedMessages(scraped);
         sendResponse({ type: 'chat_update', ...context });
       } catch (e) {
-        console.warn('[SideFlow] get_context failed:', e);
+        log.warn('get_context failed:', e);
         sendResponse(null);
       }
       return false;

@@ -15,6 +15,12 @@
 
 export type Site = 'chatgpt' | 'gemini' | 'claude';
 
+/**
+ * Every scraper site id. The desktop bridge enforces the same set as
+ * ALLOWED_WS_SITES in electron/constants.js, and a test asserts they match.
+ */
+export const SITES = ['chatgpt', 'gemini', 'claude'] as const satisfies readonly Site[];
+
 /** Hostnames covered by SideFlow scrapers. */
 export const CHAT_HOSTS = [
   'chat.openai.com',

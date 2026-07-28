@@ -1,5 +1,7 @@
+import type { BridgeStatus } from '../lib/bridge-status';
+import { log } from '../lib/log';
 import { NativeMessagingBridge } from '../lib/native-messaging-bridge';
-import { CHAT_URL_PATTERNS, isSupportedChatUrl } from '../lib/sites';
+import { CHAT_URL_PATTERNS, isSupportedChatUrl, SITES } from '../lib/sites';
 
 export default defineBackground(() => {
   const bridge = new NativeMessagingBridge();
@@ -9,6 +11,10 @@ export default defineBackground(() => {
   const RECONNECT_PERIOD_MINUTES = 1;
   /** True only after the desktop WebSocket has authenticated (not merely the native-messaging port). */
   let desktopBridgeReady = false;
+  /** Unix ms of the last payload actually handed to the bridge. */
+  let lastRelayAt: number | null = null;
+  /** Long-lived ports from open popups, so status can be pushed rather than polled. */
+  const statusSubscribers = new Set<chrome.runtime.Port>();
 
   const iconSizes = [16, 32, 48, 128];
   const connectedPaths = Object.fromEntries(
@@ -19,14 +25,14 @@ export default defineBackground(() => {
   const setIconConnected = () => {
     chrome.action
       .setIcon({ path: connectedPaths })
-      .catch((err) => console.error('SideFlow: setIcon failed (connected)', err));
+      .catch((err) => log.error('setIcon failed (connected)', err));
     chrome.action.setTitle({ title: 'SideFlow - Connected' });
   };
 
   const setIconDisconnected = () => {
     chrome.action
       .setIcon({ path: disconnectedPaths })
-      .catch((err) => console.error('SideFlow: setIcon failed (disconnected)', err));
+      .catch((err) => log.error('setIcon failed (disconnected)', err));
     chrome.action.setTitle({ title: 'SideFlow - Disconnected' });
   };
 
@@ -46,18 +52,53 @@ export default defineBackground(() => {
     bridge.connect();
   };
 
+  const currentStatus = (): BridgeStatus => {
+    const { code, detail } = bridge.status;
+    return {
+      code: desktopBridgeReady ? 'desktop_connected' : code,
+      connected: desktopBridgeReady,
+      nativeMessaging: bridge.connected,
+      lastRelayAt,
+      detail,
+    };
+  };
+
+  const broadcastStatus = () => {
+    const status = currentStatus();
+    for (const port of statusSubscribers) {
+      try {
+        port.postMessage({ type: 'status', status });
+      } catch {
+        statusSubscribers.delete(port);
+      }
+    }
+  };
+
+  /**
+   * Flush anything queued while the desktop app was unreachable.
+   *
+   * Deliberately driven by bridge_ready, not by the port opening. The queue used
+   * to be spliced out on the transport 'connected' event, which fires before
+   * anything is verified — so whenever the desktop app was absent, every queued
+   * chat update was written into a doomed port and lost for good.
+   */
+  const flushPendingMessages = () => {
+    if (pendingMessages.length === 0) return;
+    const queued = pendingMessages.splice(0, pendingMessages.length);
+    for (const payload of queued) bridge.send(payload);
+    lastRelayAt = Date.now();
+  };
+
   bridge.on('disconnected', () => {
     desktopBridgeReady = false;
     setIconDisconnected();
     ensureReconnectAlarm();
+    broadcastStatus();
   });
-  bridge.on('connected', () => {
-    clearReconnectAlarm();
-    if (pendingMessages.length === 0) return;
-    const queued = pendingMessages.splice(0, pendingMessages.length);
-    queued.forEach((payload) => {
-      bridge.send(payload);
-    });
+  bridge.on('port_open', () => {
+    // Transport only. The alarm stays armed until the desktop app actually
+    // authenticates, so a port that opens and dies still gets retried.
+    broadcastStatus();
   });
 
   // Disconnected until the native host reports bridge_ready (desktop WS authenticated).
@@ -65,13 +106,12 @@ export default defineBackground(() => {
   ensureReconnectAlarm();
 
   const MAX_RELAY_BODY_BYTES = 2 * 1024 * 1024;
-  const ALLOWED_SITES = new Set(['chatgpt', 'gemini', 'claude']);
+  const ALLOWED_SITES: ReadonlySet<string> = new Set(SITES);
   const MAX_MESSAGES_PER_UPDATE = 400;
 
   function isRelayablePayload(data: object): boolean {
     const msg = data as Record<string, unknown>;
     const t = msg.type;
-    if (t === 'ping') return true;
     if (t === 'site_left') {
       return (
         typeof msg.site === 'string' &&
@@ -97,21 +137,23 @@ export default defineBackground(() => {
 
   const sendToServer = (data: object) => {
     if (!isRelayablePayload(data)) {
-      console.warn('SideFlow: dropped invalid relay payload');
+      log.warn('dropped invalid relay payload');
       return;
     }
     let serializedSize = 0;
     try {
       serializedSize = JSON.stringify(data).length;
     } catch {
-      console.warn('SideFlow: relay payload is not serializable');
+      log.warn('relay payload is not serializable');
       return;
     }
     if (serializedSize > MAX_RELAY_BODY_BYTES) {
-      console.warn('SideFlow: relay payload exceeds max size');
+      log.warn('relay payload exceeds max size');
       return;
     }
-    if (!bridge.connected) {
+    // Gate on `ready`, not `connected`: an open port whose desktop app has not
+    // authenticated will silently swallow anything sent to it.
+    if (!bridge.ready) {
       pendingMessages.push(data);
       if (pendingMessages.length > MAX_PENDING_MESSAGES) {
         pendingMessages.splice(0, pendingMessages.length - MAX_PENDING_MESSAGES);
@@ -120,6 +162,7 @@ export default defineBackground(() => {
       return;
     }
     bridge.send(data);
+    lastRelayAt = Date.now();
   };
 
   const queryPatterns = [...CHAT_URL_PATTERNS];
@@ -172,14 +215,32 @@ export default defineBackground(() => {
     const msg = data as { type?: string };
     if (msg.type === 'bridge_ready') {
       desktopBridgeReady = true;
+      bridge.markReady();
       clearReconnectAlarm();
       setIconConnected();
+      flushPendingMessages();
       requestSupportedTabsContext();
+      broadcastStatus();
       return;
     }
     if (msg.type === 'bridge_lost') {
       desktopBridgeReady = false;
+      bridge.markNotReady('ws_unreachable');
       setIconDisconnected();
+      ensureReconnectAlarm();
+      broadcastStatus();
+      return;
+    }
+    // The host distinguishes "no token yet" from "token rejected" from "the
+    // desktop app isn't listening". Each needs a different fix, so keep the code
+    // rather than collapsing them into a grey icon.
+    if (msg.type === 'bridge_error') {
+      const code = (data as { code?: BridgeStatus['code'] }).code;
+      desktopBridgeReady = false;
+      bridge.markNotReady(code ?? 'ws_unreachable');
+      setIconDisconnected();
+      ensureReconnectAlarm();
+      broadcastStatus();
       return;
     }
     if (msg.type === 'request_context') {
@@ -187,9 +248,26 @@ export default defineBackground(() => {
     }
   });
 
+  // A long-lived port from the popup. Besides letting status be pushed instead
+  // of polled, it keeps the MV3 service worker alive for as long as the popup is
+  // open — exactly the window in which the user cares about the answer.
+  chrome.runtime.onConnect.addListener((port) => {
+    if (port.name !== 'sideflow-popup') return;
+    statusSubscribers.add(port);
+    port.postMessage({ type: 'status', status: currentStatus() });
+    port.onMessage.addListener((msg: { type?: string }) => {
+      if (msg?.type === 'reconnect_now') {
+        // Without this the only recovery is waiting up to a minute for the alarm.
+        ensureBridgeConnected();
+        broadcastStatus();
+      }
+    });
+    port.onDisconnect.addListener(() => statusSubscribers.delete(port));
+  });
+
   chrome.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name !== RECONNECT_ALARM) return;
-    if (bridge.connected) {
+    if (bridge.ready) {
       clearReconnectAlarm();
       return;
     }
@@ -236,18 +314,18 @@ export default defineBackground(() => {
       sendResponse,
     ) => {
       if (message.type === 'get_status') {
+        // Kept as a cold-start fallback for a popup that opens before its
+        // long-lived port is established.
         ensureBridgeConnected();
-        sendResponse?.({
-          connected: desktopBridgeReady,
-          nativeMessaging: bridge.connected,
-        });
+        sendResponse?.(currentStatus());
         return true;
       }
       const isAllowedSiteMessage =
         (message.type === 'site_detected' ||
           message.type === 'chat_update' ||
           message.type === 'site_left') &&
-        (message.site === 'chatgpt' || message.site === 'gemini' || message.site === 'claude');
+        typeof message.site === 'string' &&
+        ALLOWED_SITES.has(message.site);
       if (isAllowedSiteMessage) {
         sendToServer(message);
       }

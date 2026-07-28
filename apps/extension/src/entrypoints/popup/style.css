@@ -166,6 +166,67 @@ body {
   outline-offset: 2px;
 }
 
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.actions .launch-button {
+  flex: 1;
+  justify-content: center;
+}
+
+/* Shown only for states where retrying can actually help. Without it, the only
+   recovery after starting the desktop app was waiting up to a minute for the
+   reconnect alarm to fire. */
+.secondary-button {
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(121, 182, 255, 0.14);
+  color: var(--sf-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 0 12px;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.secondary-button:hover {
+  background: rgba(121, 182, 255, 0.22);
+}
+
+.secondary-button[hidden] {
+  display: none;
+}
+
+.link-button {
+  margin-top: 10px;
+  width: 100%;
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  color: var(--sf-muted, rgba(255, 255, 255, 0.55));
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  text-align: center;
+}
+
+.link-button:hover {
+  color: var(--sf-text);
+  text-decoration: underline;
+}
+
+.secondary-button:focus-visible,
+.link-button:focus-visible {
+  outline: 2px solid rgba(121, 182, 255, 0.28);
+  outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .connected .status-dot {
     animation: none;

@@ -6,6 +6,7 @@ const {
   MAX_CONVERSATION_MESSAGES,
   ALLOWED_WS_SITES,
   AUTH_TIMEOUT_MS,
+  AUTH_REJECTED_CLOSE_CODE,
 } = require('./constants');
 
 /**
@@ -77,7 +78,7 @@ function startExtensionBridge({ desktopStore, scheduleBroadcast, getBridgeToken,
   wsServer.on('connection', (ws, req) => {
     const origin = req.headers['origin'] ?? '';
     if (!isAllowedWsOrigin(origin)) {
-      ws.close(4003, 'Forbidden origin');
+      ws.close(AUTH_REJECTED_CLOSE_CODE, 'Forbidden origin');
       return;
     }
 
@@ -117,7 +118,16 @@ function startExtensionBridge({ desktopStore, scheduleBroadcast, getBridgeToken,
             });
             scheduleBroadcast();
           } else {
-            ws.close(4003, 'Invalid token');
+            // Record it. This used to close the socket and say nothing, so a
+            // stale token looked identical to "the extension was never
+            // installed" from the desktop side.
+            desktopStore.setExtensionStatus({
+              lastError:
+                'An extension tried to connect with an invalid pairing token. ' +
+                'Reload the extension, or quit and relaunch SideFlow Desktop.',
+            });
+            scheduleBroadcast();
+            ws.close(AUTH_REJECTED_CLOSE_CODE, 'Invalid token');
           }
           return;
         }
@@ -185,7 +195,7 @@ function startExtensionBridge({ desktopStore, scheduleBroadcast, getBridgeToken,
         }
       } catch (error) {
         if (!authenticated) {
-          ws.close(4003, 'Bad auth payload');
+          ws.close(AUTH_REJECTED_CLOSE_CODE, 'Bad auth payload');
           return;
         }
         desktopStore.setExtensionStatus({
