@@ -80,6 +80,8 @@ interface DesktopState {
   preferences: {
     /** When false, the floating orb is hidden while collapsed; open the chat with Ctrl+Q. */
     showFloatingOrb: boolean;
+    /** Set once the user finishes first-time setup so the checklist stops showing on the dashboard. */
+    setupChecklistDismissed: boolean;
   };
   onboarding: {
     completed: boolean;
@@ -120,13 +122,13 @@ interface ElectronAPI {
   removeModel?: (id: string) => Promise<DesktopState>;
   listOllamaModels?: () => Promise<{
     ok: boolean;
-    models: Array<{ modelId: string; label: string; paramSize: string }>;
+    models: Array<{ modelId: string; label: string; paramSize: string; family: string; size: number }>;
     error: string | null;
   }>;
   setActiveConversation?: (id: string) => Promise<DesktopState>;
   deleteConversation?: (id: string) => Promise<DesktopState>;
   completeOnboarding?: (payload?: { skipped?: boolean }) => Promise<DesktopState>;
-  setPreferences?: (payload: { showFloatingOrb?: boolean }) => Promise<DesktopState>;
+  setPreferences?: (payload: { showFloatingOrb?: boolean; setupChecklistDismissed?: boolean }) => Promise<DesktopState>;
   askAssistant?: (payload: {
     question: string;
     conversationId?: string | null;

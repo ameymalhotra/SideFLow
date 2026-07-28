@@ -5,6 +5,7 @@ import { DEFAULT_DESKTOP_STATE } from './lib/desktop-defaults';
 import { formatTimestamp } from './lib/format';
 import { MainAppSidebar } from './components/manager/MainAppSidebar';
 import { Onboarding } from './components/manager/Onboarding';
+import { OllamaModelPicker } from './components/manager/OllamaModelPicker';
 import type { TabId } from './components/manager/types';
 
 type SelectedDetail = { kind: 'synced' | 'sideflow'; id: string | null };
@@ -24,33 +25,6 @@ export default function ManagerApp() {
   const [modelId, setModelId] = useState('');
   const [modelLabel, setModelLabel] = useState('');
   const [userError, setUserError] = useState<string | null>(null);
-  const [ollamaModels, setOllamaModels] = useState<
-    Array<{ modelId: string; label: string; paramSize: string }>
-  >([]);
-  const [ollamaLoading, setOllamaLoading] = useState(false);
-  const [ollamaError, setOllamaError] = useState<string | null>(null);
-
-  const detectOllamaModels = useCallback(async () => {
-    setOllamaLoading(true);
-    setOllamaError(null);
-    try {
-      const result = await window.electronAPI?.listOllamaModels?.();
-      if (!result || !result.ok) {
-        setOllamaModels([]);
-        setOllamaError(result?.error ?? 'Could not reach Ollama.');
-        return;
-      }
-      setOllamaModels(result.models);
-      if (result.models.length === 0) {
-        setOllamaError('Ollama is running but has no models. Try `ollama pull llama3.2`.');
-      }
-    } catch (e) {
-      setOllamaModels([]);
-      setOllamaError(e instanceof Error ? e.message : 'Could not reach Ollama.');
-    } finally {
-      setOllamaLoading(false);
-    }
-  }, []);
 
   const reportError = useCallback((label: string, err: unknown) => {
     console.error(label, err);
@@ -130,6 +104,27 @@ export default function ManagerApp() {
     hasProviderKey: desktopState.providers.some((provider) => provider.keyConfigured),
     hasModel: desktopState.connectedModels.length > 0,
   };
+  const setupComplete = setupChecks.hasProviderKey && setupChecks.hasModel && setupChecks.extensionConnected;
+  const setupChecklistDismissed = desktopState.preferences?.setupChecklistDismissed === true;
+
+  // Show the checklist only during first-time setup. Once every step has been
+  // satisfied at least once, dismiss it permanently so it doesn't reappear on
+  // later launches (e.g. when the extension temporarily disconnects).
+  useEffect(() => {
+    if (setupComplete && !setupChecklistDismissed) {
+      window.electronAPI
+        ?.setPreferences?.({ setupChecklistDismissed: true })
+        .then(setDesktopState)
+        .catch((err) => reportError('Failed to update setup checklist', err));
+    }
+  }, [setupComplete, setupChecklistDismissed, setDesktopState, reportError]);
+
+  const dismissSetupChecklist = useCallback(() => {
+    window.electronAPI
+      ?.setPreferences?.({ setupChecklistDismissed: true })
+      .then(setDesktopState)
+      .catch((err) => reportError('Failed to update setup checklist', err));
+  }, [setDesktopState, reportError]);
 
   /* ------------------------------------------------------------------ */
   /*  Onboarding wizard                                                 */
@@ -294,10 +289,20 @@ export default function ManagerApp() {
                   </button>
                 </div>
 
-                {/* Setup checklist (only if something is missing) */}
-                {(!setupChecks.hasProviderKey || !setupChecks.hasModel || !setupChecks.extensionConnected) ? (
+                {/* Setup checklist (first-time setup only; dismissed once complete) */}
+                {!setupChecklistDismissed ? (
                   <div className="rounded-[24px] border border-white/10 bg-white/[0.04] p-5">
-                    <div className="text-[13px] font-medium text-white">Setup checklist</div>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="text-[13px] font-medium text-white">Setup checklist</div>
+                      <button
+                        type="button"
+                        onClick={dismissSetupChecklist}
+                        aria-label="Dismiss setup checklist"
+                        className="grid h-6 w-6 place-items-center rounded-full text-[13px] text-[color:var(--sf-text-2)] hover:bg-white/[0.06] hover:text-white"
+                      >
+                        {'×'}
+                      </button>
+                    </div>
                     <div className="mt-4 space-y-3">
                       <div className="flex items-center gap-3">
                         <div className={`grid h-6 w-6 place-items-center rounded-full text-[10px] ${setupChecks.hasProviderKey ? 'border border-emerald-300/30 bg-emerald-400/20 text-emerald-200' : 'border border-white/12 bg-white/[0.06] text-[color:var(--sf-text-2)]'}`}>
@@ -761,92 +766,46 @@ export default function ManagerApp() {
                             ))}
                           </select>
                         </label>
-                        <label className="block">
-                          <span className="mb-2 block text-[12px] text-[color:var(--sf-text-2)]">Model ID</span>
-                          <input value={modelId} className="w-full rounded-2xl border border-white/12 bg-white/[0.06] px-3 py-2.5 text-[13px] text-white outline-none placeholder:text-[color:var(--sf-muted)]" placeholder="gpt-4.1-mini or llama3.2" onChange={(e) => setModelId(e.target.value)} />
-                        </label>
-                        <label className="block">
-                          <span className="mb-2 block text-[12px] text-[color:var(--sf-text-2)]">Label</span>
-                          <input value={modelLabel} className="w-full rounded-2xl border border-white/12 bg-white/[0.06] px-3 py-2.5 text-[13px] text-white outline-none placeholder:text-[color:var(--sf-muted)]" placeholder="OpenAI reasoning" onChange={(e) => setModelLabel(e.target.value)} />
-                        </label>
-                        <button
-                          type="button"
-                          className="w-full rounded-2xl border border-blue-100/20 bg-[linear-gradient(145deg,rgba(121,182,255,0.86),rgba(127,147,255,0.82))] px-4 py-3 text-[13px] text-white transition-all duration-200 hover:brightness-110"
-                          onClick={async () => {
-                            if (!modelProviderId || !modelId.trim()) return;
-                            try {
-                              const nextState = await window.electronAPI?.saveModel?.({
-                                providerId: modelProviderId,
-                                modelId: modelId.trim(),
-                                label: modelLabel.trim() || modelId.trim(),
-                              });
-                              if (nextState) setDesktopState(nextState);
-                              setModelId('');
-                              setModelLabel('');
-                            } catch (e) {
-                              reportError('Save model failed', e);
-                            }
-                          }}
-                        >
-                          Save model
-                        </button>
-
                         {modelProviderId === 'ollama' ? (
-                          <div className="mt-1 border-t border-white/10 pt-3">
+                          <OllamaModelPicker
+                            connectedModels={desktopState.connectedModels}
+                            selectedModelId={desktopState.selectedModelId}
+                            onStateChange={setDesktopState}
+                            reportError={reportError}
+                          />
+                        ) : (
+                          <>
+                            <label className="block">
+                              <span className="mb-2 block text-[12px] text-[color:var(--sf-text-2)]">Model ID</span>
+                              <input value={modelId} className="w-full rounded-2xl border border-white/12 bg-white/[0.06] px-3 py-2.5 text-[13px] text-white outline-none placeholder:text-[color:var(--sf-muted)]" placeholder="gpt-4.1-mini" onChange={(e) => setModelId(e.target.value)} />
+                            </label>
+                            <label className="block">
+                              <span className="mb-2 block text-[12px] text-[color:var(--sf-text-2)]">Label</span>
+                              <input value={modelLabel} className="w-full rounded-2xl border border-white/12 bg-white/[0.06] px-3 py-2.5 text-[13px] text-white outline-none placeholder:text-[color:var(--sf-muted)]" placeholder="OpenAI reasoning" onChange={(e) => setModelLabel(e.target.value)} />
+                            </label>
                             <button
                               type="button"
-                              className="w-full rounded-2xl border border-white/12 bg-white/[0.06] px-4 py-2.5 text-[13px] text-white transition-colors hover:bg-white/10 disabled:opacity-50"
-                              disabled={ollamaLoading}
-                              onClick={detectOllamaModels}
+                              className="w-full rounded-2xl border border-blue-100/20 bg-[linear-gradient(145deg,rgba(121,182,255,0.86),rgba(127,147,255,0.82))] px-4 py-3 text-[13px] text-white transition-all duration-200 hover:brightness-110"
+                              onClick={async () => {
+                                if (!modelProviderId || !modelId.trim()) return;
+                                try {
+                                  const nextState = await window.electronAPI?.saveModel?.({
+                                    providerId: modelProviderId,
+                                    modelId: modelId.trim(),
+                                    label: modelLabel.trim() || modelId.trim(),
+                                  });
+                                  if (nextState) setDesktopState(nextState);
+                                  setModelId('');
+                                  setModelLabel('');
+                                } catch (e) {
+                                  reportError('Save model failed', e);
+                                }
+                              }}
                             >
-                              {ollamaLoading ? 'Detecting…' : 'Detect installed models'}
+                              Save model
                             </button>
-                            {ollamaError ? (
-                              <div className="mt-2 rounded-xl border border-rose-200/18 bg-rose-300/10 px-3 py-2 text-[12px] text-[color:var(--sf-text)]">
-                                {ollamaError}
-                              </div>
-                            ) : null}
-                            {ollamaModels.length > 0 ? (
-                              <div className="mt-2 space-y-1.5">
-                                {ollamaModels.map((m) => {
-                                  const added = desktopState.connectedModels.some(
-                                    (cm) => cm.id === `ollama:${m.modelId}`,
-                                  );
-                                  return (
-                                    <button
-                                      key={m.modelId}
-                                      type="button"
-                                      disabled={added}
-                                      className="flex w-full items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-left transition-colors hover:bg-white/[0.07] disabled:opacity-50 disabled:hover:bg-white/[0.04]"
-                                      onClick={async () => {
-                                        try {
-                                          const nextState = await window.electronAPI?.saveModel?.({
-                                            providerId: 'ollama',
-                                            modelId: m.modelId,
-                                            label: m.label,
-                                          });
-                                          if (nextState) setDesktopState(nextState);
-                                        } catch (e) {
-                                          reportError('Add Ollama model failed', e);
-                                        }
-                                      }}
-                                    >
-                                      <span className="min-w-0">
-                                        <span className="block truncate text-[13px] text-white">{m.label}</span>
-                                        {m.paramSize ? (
-                                          <span className="block text-[11px] text-[color:var(--sf-muted)]">{m.paramSize}</span>
-                                        ) : null}
-                                      </span>
-                                      <span className="shrink-0 text-[11px] text-[color:var(--sf-text-2)]">
-                                        {added ? 'Added' : 'Add'}
-                                      </span>
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            ) : null}
-                          </div>
-                        ) : null}
+                          </>
+                        )}
                       </div>
                     </div>
                   </div>

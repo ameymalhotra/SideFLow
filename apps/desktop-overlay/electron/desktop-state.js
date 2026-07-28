@@ -24,6 +24,8 @@ const DEFAULT_STATE = {
   preferences: {
     /** When false, the floating orb is hidden while collapsed; use Ctrl+Q to open the chat panel. */
     showFloatingOrb: true,
+    /** Set once the user finishes first-time setup so the checklist stops showing on the dashboard. */
+    setupChecklistDismissed: false,
   },
   onboarding: {
     completed: false,
@@ -225,6 +227,7 @@ function normalizeState(raw) {
   state.preferences = {
     showFloatingOrb:
       typeof raw?.preferences?.showFloatingOrb === 'boolean' ? raw.preferences.showFloatingOrb : true,
+    setupChecklistDismissed: Boolean(raw?.preferences?.setupChecklistDismissed),
   };
   return state;
 }
@@ -462,17 +465,16 @@ function createDesktopStateStore() {
     if (nextActive && removedIds.has(nextActive)) {
       nextActive = remaining[0]?.id ?? null;
     }
-    const remainingSideflow = state.sideflowChats.filter(
-      (chat) => !removedIds.has(chat.sourceConversationId ?? ''),
-    );
-    const remainingPointers = Object.fromEntries(
-      Object.entries(state.activeSideflowChatByConversation).filter(([conversationId]) => !removedIds.has(conversationId)),
-    );
+    // Do NOT cascade-delete sideflowChats or their pointers here. `site_left`
+    // fires on every tab reload, and the conversation id is deterministic
+    // (`conversationId || site:url`), so re-detection recreates the same id and
+    // the preserved follow-up threads re-link automatically. Explicit deletion
+    // still cascades via deleteConversation / deleteSideflowChat.
     state = normalizeState({
       ...state,
       conversations: remaining,
-      sideflowChats: remainingSideflow,
-      activeSideflowChatByConversation: remainingPointers,
+      sideflowChats: state.sideflowChats,
+      activeSideflowChatByConversation: state.activeSideflowChatByConversation,
       activeConversationId: nextActive,
     });
     persist();
@@ -612,6 +614,9 @@ function createDesktopStateStore() {
     const next = { ...state.preferences };
     if (typeof patch.showFloatingOrb === 'boolean') {
       next.showFloatingOrb = patch.showFloatingOrb;
+    }
+    if (typeof patch.setupChecklistDismissed === 'boolean') {
+      next.setupChecklistDismissed = patch.setupChecklistDismissed;
     }
     state = normalizeState({ ...state, preferences: next });
     persist();

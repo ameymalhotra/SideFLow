@@ -9,6 +9,7 @@ export const DEFAULT_DESKTOP_STATE: DesktopState = {
   activeConversationId: null,
   preferences: {
     showFloatingOrb: true,
+    setupChecklistDismissed: false,
   },
   onboarding: {
     completed: false,

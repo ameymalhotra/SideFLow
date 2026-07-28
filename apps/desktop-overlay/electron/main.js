@@ -101,9 +101,12 @@ async function listOllamaModels() {
       .map((m) => ({
         modelId: typeof m?.model === 'string' ? m.model : m?.name,
         label: typeof m?.name === 'string' ? m.name : m?.model,
-        paramSize: m?.details?.parameter_size ?? '',
+        paramSize: typeof m?.details?.parameter_size === 'string' ? m.details.parameter_size : '',
+        family: typeof m?.details?.family === 'string' ? m.details.family : '',
+        size: Number.isFinite(m?.size) ? m.size : 0,
       }))
-      .filter((m) => typeof m.modelId === 'string' && m.modelId);
+      .filter((m) => typeof m.modelId === 'string' && m.modelId)
+      .sort((a, b) => a.label.localeCompare(b.label));
     return { ok: true, models, error: null };
   } catch (err) {
     const message =
@@ -374,9 +377,15 @@ function focusOrb() {
     overlayWindow.focus();
     return;
   }
-  resizeOverlayToMode('expanded');
+  // Orb is hidden while collapsed: open the chat panel directly. Drive the
+  // renderer into expanded mode (same path as Ctrl+Q) via notifyMode() —
+  // resizing the window alone leaves the renderer in 'collapsed', so it would
+  // paint a stray orb in a panel-sized window instead of the chat.
+  overlayMode = 'expanded';
+  setExpandedBounds();
+  overlayWindow.show();
   overlayWindow.focus();
-  sendToWindow(overlayWindow, 'focus-input');
+  notifyMode();
 }
 
 function showManagerWindow() {
