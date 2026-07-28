@@ -107,6 +107,7 @@ interface DesktopState {
     lastConversationId: string | null;
     lastError: string | null;
   };
+  settings: AssistantSettings;
   providerCatalog: ProviderCatalogEntry[];
   /**
    * How the app is actually running right now. Not persisted, re-derived on
@@ -114,6 +115,25 @@ interface DesktopState {
    * "the shortcut actually registered", which used to be invisible.
    */
   runtime?: RuntimeStatus;
+}
+
+type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K] };
+
+/** How the assistant thinks, as opposed to preferences, which is how the app behaves. */
+interface AssistantSettings {
+  systemPrompt: {
+    mode: 'default' | 'custom';
+    /** May contain {{conversation}} to position the transcript. */
+    custom: string;
+  };
+  /** Clamped to [0, 2]; omitted entirely for reasoning models that reject it. */
+  temperature: number;
+  context: {
+    /** Clamped to [5, 200]. */
+    maxScrapedMessages: number;
+    /** Clamped to [1, 50]. */
+    maxSideflowTurns: number;
+  };
 }
 
 interface RuntimeStatus {
@@ -177,6 +197,16 @@ interface ElectronAPI {
     apiBaseUrl: string;
   }) => Promise<DesktopState>;
   setShortcut?: (accelerator: string) => Promise<DesktopState>;
+  setSettings?: (payload: DeepPartial<AssistantSettings>) => Promise<DesktopState>;
+  /** One cheap non-streaming call, to prove the key and base URL actually work. */
+  testProvider?: (
+    providerId: string,
+  ) => Promise<{ ok: boolean; latencyMs?: number; error: string | null }>;
+  exportData?: (
+    includeConversations: boolean,
+  ) => Promise<{ ok: boolean; path?: string; canceled?: boolean; error?: string }>;
+  clearAllData?: () => Promise<{ ok: boolean; canceled?: boolean }>;
+  resetOnboarding?: () => Promise<DesktopState>;
   openUserDataFolder?: () => Promise<void>;
   /** Overlay -> main: bring up the manager window on the settings tab. */
   openSettings?: () => void;

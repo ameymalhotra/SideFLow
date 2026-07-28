@@ -3,6 +3,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MainAppSidebar } from './components/manager/MainAppSidebar';
 import { OllamaModelPicker } from './components/manager/OllamaModelPicker';
 import { Onboarding } from './components/manager/Onboarding';
+import { AssistantSettingsSection } from './components/manager/settings/AssistantSettingsSection';
+import { DataSection } from './components/manager/settings/DataSection';
+import { ShortcutSection } from './components/manager/settings/ShortcutSection';
 import type { TabId } from './components/manager/types';
 import { DEFAULT_DESKTOP_STATE } from './lib/desktop-defaults';
 import { formatAccelerator, formatTimestamp } from './lib/format';
@@ -724,6 +727,30 @@ export default function ManagerApp() {
                   <h2 className="mt-2 text-[22px] font-semibold text-white">Settings</h2>
                 </div>
 
+                <AssistantSettingsSection
+                  settings={desktopState.settings}
+                  onChange={(patch) => {
+                    window.electronAPI
+                      ?.setSettings?.(patch)
+                      .then(setDesktopState)
+                      .catch((e) => reportError('Update settings failed', e));
+                  }}
+                />
+
+                <ShortcutSection
+                  accelerator={
+                    desktopState.runtime?.shortcut.accelerator ??
+                    desktopState.preferences.toggleShortcut
+                  }
+                  runtime={desktopState.runtime}
+                  onChange={(next) => {
+                    window.electronAPI
+                      ?.setShortcut?.(next)
+                      .then(setDesktopState)
+                      .catch((e) => reportError('Update shortcut failed', e));
+                  }}
+                />
+
                 {/* --- SideFlow chat access (orb vs shortcut) --- */}
                 <div className="rounded-[24px] border border-white/10 bg-white/[0.04] p-5">
                   <div className="text-[13px] font-medium text-white">SideFlow chat access</div>
@@ -1146,6 +1173,11 @@ export default function ManagerApp() {
                       ) : null}
                     </div>
 
+                    <DataSection
+                      onNotice={(message) => setUserError(message)}
+                      onError={reportError}
+                    />
+
                     <div className="rounded-[20px] border border-white/10 bg-white/[0.04] p-5">
                       <div className="text-[11px] uppercase tracking-[0.18em] text-[color:var(--sf-muted)]">
                         Setup instructions
@@ -1155,10 +1187,14 @@ export default function ManagerApp() {
                           1. Keep this desktop app running so it can register the extension bridge
                           and accept the local connection.
                         </li>
-                        <li>2. Load the browser extension and keep it enabled.</li>
                         <li>
-                          3. Open ChatGPT, Claude, Gemini, or a normal browser page to let the
-                          extension sync context.
+                          2. Build the extension (npm run build:extension) and load
+                          apps/extension/dist/chrome-mv3 via chrome://extensions with Developer mode
+                          enabled.
+                        </li>
+                        <li>
+                          3. Open a conversation on ChatGPT, Claude or Gemini. Those three sites are
+                          the only ones SideFlow reads.
                         </li>
                         <li>
                           4. Open SideFlow chat from the orb or with {shortcutLabel} (see SideFlow

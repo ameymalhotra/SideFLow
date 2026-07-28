@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SideFlow Extension Options</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="page">
+      <h1>SideFlow extension</h1>
+      <p class="lede">
+        Almost everything is configured in the desktop app — providers, models, the system prompt,
+        the keyboard shortcut, and your data. Only the settings that are genuinely
+        browser-side live here.
+      </p>
+      <button id="open-desktop" class="primary" type="button">Open SideFlow Desktop settings</button>
+
+      <section>
+        <h2>Sites</h2>
+        <p class="hint">Turn off a site to stop reading conversations on it entirely.</p>
+        <label class="row"><input type="checkbox" data-site="chatgpt" /> <span>ChatGPT</span></label>
+        <label class="row"><input type="checkbox" data-site="claude" /> <span>Claude</span></label>
+        <label class="row"><input type="checkbox" data-site="gemini" /> <span>Gemini</span></label>
+      </section>
+
+      <section>
+        <h2>Debugging</h2>
+        <label class="row">
+          <input type="checkbox" id="debug-logging" />
+          <span>Verbose logging in the page console</span>
+        </label>
+        <p class="hint">
+          Off by default: this output appears in your ChatGPT/Claude/Gemini devtools, not ours.
+        </p>
+      </section>
+
+      <section>
+        <h2>Diagnostics</h2>
+        <dl id="diagnostics" class="diagnostics"></dl>
+        <button id="copy-diagnostics" class="secondary" type="button">Copy diagnostics</button>
+        <p class="hint">Contains no conversation content.</p>
+      </section>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

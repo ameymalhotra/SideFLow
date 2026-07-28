@@ -3,6 +3,7 @@ const {
   app,
   BrowserWindow,
   globalShortcut,
+  dialog,
   ipcMain,
   safeStorage,
   screen,
@@ -21,6 +22,8 @@ const { createDesktopStateStore, getOrCreateBridgeToken } = require('./desktop-s
 const { registerNativeMessagingHosts } = require('./register-native-messaging');
 const { startExtensionBridge } = require('./extension-bridge');
 const { runAssistantTurn } = require('./assistant');
+const { streamInference } = require('./llm-inference');
+const { HumanMessage } = require('@langchain/core/messages');
 const { installAppMenu } = require('./app-menu');
 const { createTray, rebuildTrayMenu, destroyTray } = require('./tray');
 
@@ -939,6 +942,107 @@ if (!singleInstanceLock) {
         });
         scheduleBroadcastDesktopState();
         return { ...state, runtime: runtimeStatus };
+      });
+
+      ipcMain.handle('desktop-set-settings', (event, payload) => {
+        if (!isTrustedSender(event)) return null;
+        const state = desktopStore.setSettings(payload ?? {});
+        scheduleBroadcastDesktopState();
+        return { ...state, runtime: runtimeStatus };
+      });
+
+      ipcMain.handle('desktop-reset-onboarding', (event) => {
+        if (!isTrustedSender(event)) return null;
+        const state = desktopStore.resetOnboarding();
+        scheduleBroadcastDesktopState();
+        return { ...state, runtime: runtimeStatus };
+      });
+
+      /**
+       * One cheap, non-streaming call to prove the key and base URL actually
+       * work. Without it a typo'd key reads "Configured" until the first real
+       * question fails with something unhelpful.
+       */
+      ipcMain.handle('desktop-test-provider', async (event, payload) => {
+        if (!isTrustedSender(event)) return { ok: false, error: 'untrusted' };
+        const providerId = typeof payload?.providerId === 'string' ? payload.providerId : '';
+        const state = desktopStore.getState();
+        const provider = state.providers.find((p) => p.id === providerId);
+        if (!provider) return { ok: false, error: 'Provider is not configured yet.' };
+
+        const model =
+          state.connectedModels.find((m) => m.providerId === providerId) ??
+          state.connectedModels[0];
+        if (!model) {
+          return { ok: false, error: 'Add a model for this provider first.' };
+        }
+
+        const startedAt = Date.now();
+        try {
+          await streamInference({
+            messages: [new HumanMessage('Reply with the single word: ok')],
+            apiKey: desktopStore.getApiKeyForProvider(providerId),
+            providerId,
+            modelId: model.modelId ?? model.id,
+            apiBaseUrl: provider.apiBaseUrl,
+            onChunk: () => {},
+            maxTokens: 5,
+            signal: AbortSignal.timeout(20000),
+          });
+          return { ok: true, latencyMs: Date.now() - startedAt, error: null };
+        } catch (err) {
+          return {
+            ok: false,
+            latencyMs: Date.now() - startedAt,
+            error: err instanceof Error ? err.message : 'Request failed',
+          };
+        }
+      });
+
+      ipcMain.handle('desktop-export-data', async (event, payload) => {
+        if (!isTrustedSender(event)) return { ok: false };
+        const includeConversations = payload?.includeConversations !== false;
+        const suggested = includeConversations ? 'sideflow-export.json' : 'sideflow-settings.json';
+        const { canceled, filePath } = await dialog.showSaveDialog({
+          title: 'Export SideFlow data',
+          defaultPath: suggested,
+          filters: [{ name: 'JSON', extensions: ['json'] }],
+        });
+        if (canceled || !filePath) return { ok: false, canceled: true };
+        try {
+          fs.writeFileSync(
+            filePath,
+            JSON.stringify(desktopStore.exportData({ includeConversations }), null, 2),
+            'utf8',
+          );
+          return { ok: true, path: filePath };
+        } catch (err) {
+          return { ok: false, error: err instanceof Error ? err.message : 'Write failed' };
+        }
+      });
+
+      ipcMain.handle('desktop-clear-all-data', async (event) => {
+        if (!isTrustedSender(event)) return { ok: false };
+        // Destructive and irreversible, so the confirmation lives in the main
+        // process where it cannot be bypassed, and Cancel is the default.
+        const { response } = await dialog.showMessageBox({
+          type: 'warning',
+          buttons: ['Cancel', 'Delete everything'],
+          defaultId: 0,
+          cancelId: 0,
+          title: 'Clear all SideFlow data?',
+          message: 'Delete all conversations, settings and stored API keys?',
+          detail:
+            'This cannot be undone. SideFlow will restart into first-run setup.\n\n' +
+            'Consider exporting first.',
+        });
+        if (response !== 1) return { ok: false, canceled: true };
+
+        desktopStore.clearAllData();
+        app.relaunch();
+        isQuitting = true;
+        app.exit(0);
+        return { ok: true };
       });
 
       ipcMain.handle('desktop-open-user-data', (event) => {

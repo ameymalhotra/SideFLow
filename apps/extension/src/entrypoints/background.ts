@@ -1,6 +1,7 @@
 import type { BridgeStatus } from '../lib/bridge-status';
 import { log } from '../lib/log';
 import { NativeMessagingBridge } from '../lib/native-messaging-bridge';
+import { initOptions, loadOptions } from '../lib/options';
 import { CHAT_URL_PATTERNS, isSupportedChatUrl, SITES } from '../lib/sites';
 
 export default defineBackground(() => {
@@ -106,7 +107,19 @@ export default defineBackground(() => {
   ensureReconnectAlarm();
 
   const MAX_RELAY_BODY_BYTES = 2 * 1024 * 1024;
+  // Sites the user has not disabled in options. Starts as everything so a
+  // payload arriving before options load is not dropped.
+  let enabledSites: ReadonlySet<string> = new Set(SITES);
   const ALLOWED_SITES: ReadonlySet<string> = new Set(SITES);
+
+  void initOptions().then((options) => {
+    enabledSites = new Set(options.enabledSites);
+  });
+  chrome.storage.onChanged.addListener(() => {
+    void loadOptions().then((options) => {
+      enabledSites = new Set(options.enabledSites);
+    });
+  });
   const MAX_MESSAGES_PER_UPDATE = 400;
 
   function isRelayablePayload(data: object): boolean {
@@ -333,7 +346,8 @@ export default defineBackground(() => {
           message.type === 'chat_update' ||
           message.type === 'site_left') &&
         typeof message.site === 'string' &&
-        ALLOWED_SITES.has(message.site);
+        ALLOWED_SITES.has(message.site) &&
+        enabledSites.has(message.site);
       if (isAllowedSiteMessage) {
         sendToServer(message);
       }

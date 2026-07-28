@@ -22,6 +22,19 @@ const DEFAULT_STATE = {
   /** Per-conversation pointer to the active follow-up thread: { [conversationId]: sideflowChatId }. */
   activeSideflowChatByConversation: {},
   activeConversationId: null,
+  /**
+   * How the assistant thinks, as opposed to `preferences`, which is how the app
+   * behaves. Kept separate so "export settings without my conversations" has a
+   * clean boundary.
+   */
+  settings: {
+    systemPrompt: { mode: 'default', custom: '' },
+    temperature: 0.4,
+    context: {
+      maxScrapedMessages: 30,
+      maxSideflowTurns: 20,
+    },
+  },
   preferences: {
     /** When false, the floating orb is hidden while collapsed; the shortcut still opens the panel. */
     showFloatingOrb: true,
@@ -101,6 +114,25 @@ const SENSITIVE_SUFFIXES = ['secrets.bin', 'bridge-token.json'];
 
 /** Trailing debounce for state writes. See `persist`. */
 const PERSIST_DEBOUNCE_MS = 500;
+
+/** Long enough for a detailed persona, short enough not to blow the context. */
+const MAX_SYSTEM_PROMPT_CHARS = 8000;
+
+/**
+ * Coerce to a finite number inside [min, max], falling back when it is not one.
+ *
+ * null, undefined, booleans and '' are rejected rather than coerced: Number(null)
+ * and Number('') are both 0, which is finite, so a missing value would otherwise
+ * silently become a legitimate-looking zero.
+ */
+function clamp(value, min, max, fallback) {
+  if (value === null || value === undefined || value === '' || typeof value === 'boolean') {
+    return fallback;
+  }
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
 
 /**
  * Write JSON atomically: serialize to a temp file in the same directory, then
@@ -327,6 +359,27 @@ function normalizeState(raw) {
         : null,
     lastError: typeof raw?.extension?.lastError === 'string' ? raw.extension.lastError : null,
   };
+  // Clamped here rather than in the setter: desktop-state.json is a plain file
+  // the user can edit, and these values feed a paid API. A hand-written
+  // temperature of 50 or a context window of 100000 messages should be corrected
+  // on load, not just on the path that happens to go through the UI.
+  const rawSettings = raw?.settings ?? {};
+  const rawContext = rawSettings.context ?? {};
+  state.settings = {
+    systemPrompt: {
+      mode: rawSettings.systemPrompt?.mode === 'custom' ? 'custom' : 'default',
+      custom:
+        typeof rawSettings.systemPrompt?.custom === 'string'
+          ? rawSettings.systemPrompt.custom.slice(0, MAX_SYSTEM_PROMPT_CHARS)
+          : '',
+    },
+    temperature: clamp(rawSettings.temperature, 0, 2, 0.4),
+    context: {
+      maxScrapedMessages: Math.round(clamp(rawContext.maxScrapedMessages, 5, 200, 30)),
+      maxSideflowTurns: Math.round(clamp(rawContext.maxSideflowTurns, 1, 50, 20)),
+    },
+  };
+
   // Whitelist. Anything not listed here is dropped, which is what keeps a
   // hand-edited or downgraded state file from injecting unknown keys.
   // Adding a preference means editing this AND `setPreferences`.
@@ -904,6 +957,91 @@ function createDesktopStateStore(environment) {
     return getPublicState();
   };
 
+  /**
+   * Patch the assistant settings. Values are re-clamped by `normalizeState`, so
+   * this only has to decide which keys are settable.
+   */
+  const setSettings = (patch) => {
+    if (!patch || typeof patch !== 'object') return getPublicState();
+    const next = {
+      ...state.settings,
+      context: { ...state.settings.context },
+      systemPrompt: { ...state.settings.systemPrompt },
+    };
+
+    if (patch.systemPrompt && typeof patch.systemPrompt === 'object') {
+      if (patch.systemPrompt.mode === 'default' || patch.systemPrompt.mode === 'custom') {
+        next.systemPrompt.mode = patch.systemPrompt.mode;
+      }
+      if (typeof patch.systemPrompt.custom === 'string') {
+        next.systemPrompt.custom = patch.systemPrompt.custom;
+      }
+    }
+    if (patch.temperature !== undefined) next.temperature = patch.temperature;
+    if (patch.context && typeof patch.context === 'object') {
+      if (patch.context.maxScrapedMessages !== undefined) {
+        next.context.maxScrapedMessages = patch.context.maxScrapedMessages;
+      }
+      if (patch.context.maxSideflowTurns !== undefined) {
+        next.context.maxSideflowTurns = patch.context.maxSideflowTurns;
+      }
+    }
+
+    state = normalizeState({ ...state, settings: next });
+    persist();
+    return getPublicState();
+  };
+
+  /**
+   * A portable copy of everything except secrets.
+   *
+   * API keys are deliberately excluded and the exclusion is stated in the file,
+   * so nobody attaches an export to a bug report assuming otherwise.
+   *
+   * @param {{ includeConversations?: boolean }} [options]
+   */
+  const exportData = ({ includeConversations = true } = {}) => ({
+    sideflowExport: 1,
+    exportedAt: Date.now(),
+    note: 'API keys are intentionally not exported.',
+    settings: state.settings,
+    preferences: state.preferences,
+    providers: state.providers.map((p) => ({
+      id: p.id,
+      label: p.label,
+      apiBaseUrl: p.apiBaseUrl,
+      needsKey: p.needsKey,
+      keyConfigured: p.keyConfigured,
+    })),
+    connectedModels: state.connectedModels,
+    selectedModelId: state.selectedModelId,
+    conversations: includeConversations ? state.conversations : [],
+    sideflowChats: includeConversations ? state.sideflowChats : [],
+  });
+
+  /** Wipe state and secrets. The caller is responsible for confirming first. */
+  const clearAllData = () => {
+    state = normalizeState(null);
+    writeStateNow();
+    try {
+      fs.rmSync(secretsPath, { force: true });
+    } catch (err) {
+      console.error('[SideFlow] Could not remove stored secrets:', err);
+    }
+    return getPublicState();
+  };
+
+  /** Undo the one-way onboarding latch, so setup can be replayed. */
+  const resetOnboarding = () => {
+    state = normalizeState({
+      ...state,
+      onboarding: { completed: false, completedAt: null, skipped: false },
+      preferences: { ...state.preferences, setupChecklistDismissed: false },
+    });
+    persist();
+    return getPublicState();
+  };
+
   return {
     getState,
     getPublicState,
@@ -928,6 +1066,10 @@ function createDesktopStateStore(environment) {
     deleteSideflowChat,
     setPreferences,
     setProviderConfig,
+    setSettings,
+    exportData,
+    clearAllData,
+    resetOnboarding,
     flushPersist,
   };
 }

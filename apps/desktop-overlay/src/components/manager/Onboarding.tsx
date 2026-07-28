@@ -378,8 +378,9 @@ export function Onboarding({ desktopState, setDesktopState, reportError }: Onboa
                     Connect the extension
                   </h2>
                   <p className="mt-4 max-w-[58ch] text-[14px] leading-relaxed text-[color:var(--sf-text-2)]">
-                    Keep this app open. Load the browser extension, then browse to ChatGPT, Claude,
-                    Gemini, or a regular page. SideFlow will show live connection status here.
+                    Keep this app open, then load the browser extension and open a conversation on
+                    ChatGPT, Claude or Gemini. Those three sites are the only ones SideFlow reads.
+                    Live connection status appears below.
                   </p>
                   <div className="mt-8 rounded-[28px] border border-white/10 bg-white/[0.04] p-6">
                     <div className="flex items-center gap-3">
@@ -393,8 +394,16 @@ export function Onboarding({ desktopState, setDesktopState, reportError }: Onboa
                       </div>
                     </div>
                     <div className="mt-4 text-[12px] leading-relaxed text-[color:var(--sf-text-2)]">
-                      Browser extension connects via Chrome Native Messaging (no extra setup). The
-                      app also listens on{' '}
+                      Build the extension with{' '}
+                      <code className="rounded border border-white/10 bg-white/[0.06] px-1.5 py-0.5 text-[11px]">
+                        npm run build:extension
+                      </code>
+                      , then load{' '}
+                      <code className="rounded border border-white/10 bg-white/[0.06] px-1.5 py-0.5 text-[11px]">
+                        apps/extension/dist/chrome-mv3
+                      </code>{' '}
+                      via chrome://extensions with Developer mode on. It connects over Chrome Native
+                      Messaging; this app also listens on{' '}
                       <code className="rounded border border-white/10 bg-white/[0.06] px-1.5 py-0.5 text-[11px]">
                         ws://127.0.0.1:9847
                       </code>{' '}

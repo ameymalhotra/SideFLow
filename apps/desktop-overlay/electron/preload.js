@@ -36,6 +36,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getDesktopState: () => ipcRenderer.invoke('desktop-get-state'),
   setProviderConfig: (payload) => ipcRenderer.invoke('desktop-set-provider-config', payload),
   setShortcut: (accelerator) => ipcRenderer.invoke('desktop-set-shortcut', { accelerator }),
+  setSettings: (payload) => ipcRenderer.invoke('desktop-set-settings', payload),
+  testProvider: (providerId) => ipcRenderer.invoke('desktop-test-provider', { providerId }),
+  exportData: (includeConversations) =>
+    ipcRenderer.invoke('desktop-export-data', { includeConversations }),
+  clearAllData: () => ipcRenderer.invoke('desktop-clear-all-data'),
+  resetOnboarding: () => ipcRenderer.invoke('desktop-reset-onboarding'),
   openUserDataFolder: () => ipcRenderer.invoke('desktop-open-user-data'),
   openSettings: () => ipcRenderer.send('overlay-open-settings'),
   onManagerNavigate: (cb) => {

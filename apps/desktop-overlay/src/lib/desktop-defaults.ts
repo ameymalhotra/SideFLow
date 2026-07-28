@@ -7,6 +7,11 @@ export const DEFAULT_DESKTOP_STATE: DesktopState = {
   sideflowChats: [],
   activeSideflowChatByConversation: {},
   activeConversationId: null,
+  settings: {
+    systemPrompt: { mode: 'default', custom: '' },
+    temperature: 0.4,
+    context: { maxScrapedMessages: 30, maxSideflowTurns: 20 },
+  },
   preferences: {
     showFloatingOrb: true,
     setupChecklistDismissed: false,

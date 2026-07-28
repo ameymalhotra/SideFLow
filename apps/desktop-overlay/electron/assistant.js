@@ -143,7 +143,7 @@ async function runAssistantTurn(
       ? { ...storedChat, messages: storedChat.messages.slice(0, -2) }
       : storedChat;
 
-  const messages = assembleMessages(conversation, existingChat, question);
+  const messages = assembleMessages(conversation, existingChat, question, state.settings);
 
   onChunk('');
 
@@ -154,6 +154,7 @@ async function runAssistantTurn(
       providerId: model.providerId,
       modelId: model.modelId ?? model.id,
       apiBaseUrl: provider?.apiBaseUrl,
+      temperature: state.settings?.temperature,
       onChunk,
       signal,
     });

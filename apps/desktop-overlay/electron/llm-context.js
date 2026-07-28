@@ -1,19 +1,42 @@
 const { SystemMessage, HumanMessage, AIMessage } = require('@langchain/core/messages');
 
-const MAX_SCRAPED_MESSAGES = 30;
-const MAX_SIDEFLOW_TURNS = 20;
+const DEFAULT_MAX_SCRAPED_MESSAGES = 30;
+const DEFAULT_MAX_SIDEFLOW_TURNS = 20;
 
-function formatScrapedConversation(messages) {
+/** Placeholder a custom system prompt can use to position the transcript. */
+const CONVERSATION_PLACEHOLDER = '{{conversation}}';
+
+function formatScrapedConversation(messages, limit) {
   return messages
-    .slice(-MAX_SCRAPED_MESSAGES)
+    .slice(-limit)
     .filter((m) => m && typeof m.content === 'string' && m.content.trim())
     .map((m) => `${m.role === 'assistant' ? 'Assistant' : 'User'}: ${m.content}`)
     .join('\n\n');
 }
 
-function buildSystemPrompt(conversation) {
+function buildSystemPrompt(conversation, settings = {}) {
   const site = conversation.site ?? 'a chat site';
-  const formatted = formatScrapedConversation(conversation.messages ?? []);
+  const limit = settings.context?.maxScrapedMessages ?? DEFAULT_MAX_SCRAPED_MESSAGES;
+  const formatted = formatScrapedConversation(conversation.messages ?? [], limit);
+
+  const custom =
+    settings.systemPrompt?.mode === 'custom' ? (settings.systemPrompt.custom ?? '').trim() : '';
+
+  if (custom) {
+    const transcript = formatted
+      ? `THE CONVERSATION:\n---\n${formatted}\n---`
+      : 'No conversation context has been synced yet.';
+
+    // A custom prompt must not be able to remove the context, which is the
+    // entire product. If it names a placeholder we substitute there; otherwise
+    // the transcript is appended. Silently dropping it would leave the user with
+    // an assistant that has no idea what they are looking at and no clue why.
+    return new SystemMessage(
+      custom.includes(CONVERSATION_PLACEHOLDER)
+        ? custom.split(CONVERSATION_PLACEHOLDER).join(transcript)
+        : `${custom}\n\n${transcript}`,
+    );
+  }
 
   if (!formatted) {
     return new SystemMessage(
@@ -47,9 +70,10 @@ function buildSystemPrompt(conversation) {
   );
 }
 
-function buildSideflowHistory(sideflowChat) {
+function buildSideflowHistory(sideflowChat, settings = {}) {
   if (!sideflowChat || !Array.isArray(sideflowChat.messages)) return [];
-  return sideflowChat.messages.slice(-MAX_SIDEFLOW_TURNS * 2).map((m) => {
+  const turns = settings.context?.maxSideflowTurns ?? DEFAULT_MAX_SIDEFLOW_TURNS;
+  return sideflowChat.messages.slice(-turns * 2).map((m) => {
     if (m.role === 'user') return new HumanMessage(m.content);
     return new AIMessage(m.content);
   });
@@ -61,10 +85,16 @@ function buildSideflowHistory(sideflowChat) {
  * 2. Previous SideFlow follow-up turns
  * 3. New user question
  */
-function assembleMessages(conversation, sideflowChat, newQuestion) {
-  const systemMsg = buildSystemPrompt(conversation);
-  const history = buildSideflowHistory(sideflowChat);
+function assembleMessages(conversation, sideflowChat, newQuestion, settings = {}) {
+  const systemMsg = buildSystemPrompt(conversation, settings);
+  const history = buildSideflowHistory(sideflowChat, settings);
   return [systemMsg, ...history, new HumanMessage(newQuestion)];
 }
 
-module.exports = { assembleMessages };
+module.exports = {
+  assembleMessages,
+  buildSystemPrompt,
+  CONVERSATION_PLACEHOLDER,
+  DEFAULT_MAX_SCRAPED_MESSAGES,
+  DEFAULT_MAX_SIDEFLOW_TURNS,
+};

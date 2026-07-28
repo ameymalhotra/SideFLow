@@ -23,6 +23,19 @@ const PRIVATE_IP_PATTERNS = [
   /^\[?fd/i,
 ];
 
+const DEFAULT_TEMPERATURE = 0.4;
+
+/**
+ * Reasoning models (o-series, gpt-5, and the various `-thinking` variants)
+ * return an error when `temperature` is supplied at all, so it has to be
+ * omitted rather than set to a default.
+ */
+const NO_TEMPERATURE_PATTERN = /^(o[1-9]|gpt-5|.*thinking)/i;
+
+function supportsTemperature(modelId) {
+  return typeof modelId === 'string' ? !NO_TEMPERATURE_PATTERN.test(modelId) : true;
+}
+
 function validateBaseUrl(url) {
   if (typeof url !== 'string' || !url.trim()) return null;
   const trimmed = url.trim();
@@ -58,6 +71,19 @@ function validateBaseUrl(url) {
  * was cancelled mid-flight. Pass an `AbortSignal` as `signal` to cancel; on
  * abort the partial text so far is returned with `aborted: true` instead of
  * throwing, so callers can finalize the UI without persisting a truncated answer.
+ *
+ * @param {{
+ *   messages: import('@langchain/core/messages').BaseMessage[],
+ *   apiKey?: string,
+ *   providerId: string,
+ *   modelId: string,
+ *   apiBaseUrl?: string,
+ *   onChunk?: (text: string) => void,
+ *   signal?: AbortSignal,
+ *   temperature?: number,
+ *   maxTokens?: number,
+ * }} options
+ * @returns {Promise<{ text: string, aborted: boolean }>}
  */
 async function streamInference({
   messages,
@@ -67,10 +93,17 @@ async function streamInference({
   apiBaseUrl,
   onChunk,
   signal,
+  temperature = DEFAULT_TEMPERATURE,
+  maxTokens,
 }) {
   if (!apiKey && NEEDS_API_KEY.has(providerId)) {
     throw new Error(`API key is required for provider "${providerId}".`);
   }
+
+  // Several reasoning models reject `temperature` outright rather than ignoring
+  // it, so the field is omitted for them instead of being clamped.
+  const temperatureOption = supportsTemperature(modelId) ? { temperature } : {};
+  const tokenOption = Number.isFinite(maxTokens) ? { maxTokens } : {};
 
   let model;
 
@@ -79,7 +112,8 @@ async function streamInference({
       apiKey,
       model: modelId,
       streaming: true,
-      temperature: 0.4,
+      ...temperatureOption,
+      ...tokenOption,
     });
   } else {
     const validatedCustomUrl = validateBaseUrl(apiBaseUrl);
@@ -93,7 +127,8 @@ async function streamInference({
       apiKey: apiKey || 'no-key',
       model: modelId,
       streaming: true,
-      temperature: 0.4,
+      ...temperatureOption,
+      ...tokenOption,
       configuration: { baseURL },
     });
   }
@@ -124,4 +159,4 @@ async function streamInference({
   return { text: fullResponse, aborted: false };
 }
 
-module.exports = { streamInference, validateBaseUrl };
+module.exports = { streamInference, validateBaseUrl, supportsTemperature };
