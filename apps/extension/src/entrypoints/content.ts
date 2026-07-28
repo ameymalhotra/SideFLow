@@ -59,6 +59,9 @@ export default defineContentScript({
         site: ctx.site,
         url: ctx.url,
         conversationId: ctx.conversationId ?? null,
+        // Included so a scrape that degrades to fallback still gets relayed,
+        // even if the extracted text happens to be identical.
+        scrapeQuality: ctx.scrapeQuality,
         messages: ctx.messages,
       });
 

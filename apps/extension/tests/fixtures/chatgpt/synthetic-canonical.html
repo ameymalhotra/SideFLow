@@ -1,0 +1,98 @@
+<!--
+  SYNTHETIC fixture — hand-authored, not captured from a live page.
+
+  It reproduces the markers the ChatGPT scraper matches on
+  (data-message-author-role, .whitespace-pre-wrap, .markdown) around the scripted
+  conversation in CAPTURE.md, so the harness has something to run against before
+  anyone contributes a real capture.
+
+  A real capture is strictly better: it carries the surrounding markup that
+  actually changes when the site is redesigned. Please replace this with one
+  (see CAPTURE.md) rather than adding to it.
+-->
+<div id="fixture-root">
+  <main>
+    <div class="flex flex-col text-sm">
+      <article data-testid="conversation-turn-1">
+        <div data-message-author-role="user" data-message-id="aaa-1">
+          <div class="whitespace-pre-wrap">Fixture message one. Reply with the word Yes.</div>
+        </div>
+      </article>
+
+      <article data-testid="conversation-turn-2">
+        <div data-message-author-role="assistant" data-message-id="aaa-2">
+          <div class="markdown prose">Yes.</div>
+          <div class="flex gap-1">
+            <button data-testid="copy-button" aria-label="Copy">Copy</button>
+          </div>
+        </div>
+      </article>
+
+      <article data-testid="conversation-turn-3">
+        <div data-message-author-role="user" data-message-id="aaa-3">
+          <div class="whitespace-pre-wrap">
+            Fixture message two. Reply with a short code block in Python.
+          </div>
+        </div>
+      </article>
+
+      <article data-testid="conversation-turn-4">
+        <div data-message-author-role="assistant" data-message-id="aaa-4">
+          <div class="markdown prose">
+            <p>Here you go:</p>
+            <pre><code class="language-python">print("fixture")</code></pre>
+          </div>
+          <div class="flex gap-1">
+            <button data-testid="copy-button" aria-label="Copy">Copy</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- A very short message, repeated later on purpose: global text
+           deduplication used to delete the second one silently. -->
+      <article data-testid="conversation-turn-5">
+        <div data-message-author-role="user" data-message-id="aaa-5">
+          <div class="whitespace-pre-wrap">Yes.</div>
+        </div>
+      </article>
+
+      <article data-testid="conversation-turn-6">
+        <div data-message-author-role="assistant" data-message-id="aaa-6">
+          <div class="markdown prose">Understood.</div>
+          <div class="flex gap-1">
+            <button data-testid="copy-button" aria-label="Copy">Copy</button>
+          </div>
+        </div>
+      </article>
+
+      <article data-testid="conversation-turn-7">
+        <div data-message-author-role="user" data-message-id="aaa-7">
+          <div class="whitespace-pre-wrap">Yes.</div>
+        </div>
+      </article>
+
+      <article data-testid="conversation-turn-8">
+        <div data-message-author-role="assistant" data-message-id="aaa-8">
+          <div class="markdown prose">Understood.</div>
+          <div class="flex gap-1">
+            <button data-testid="copy-button" aria-label="Copy">Copy</button>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- Composer chrome. A scraper must not pick any of this up as a message;
+         this is exactly what an over-broad [class*="message"] selector caught. -->
+    <form class="group/message-form flex">
+      <div class="message-input-wrapper">
+        <textarea placeholder="Message ChatGPT" aria-label="Message"></textarea>
+      </div>
+      <button data-testid="send-button" aria-label="Send prompt">Send</button>
+    </form>
+  </main>
+
+  <nav aria-label="Chat history">
+    <div class="group message-item">Yesterday</div>
+    <a href="">Some other conversation title</a>
+  </nav>
+</div>

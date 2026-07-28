@@ -1,3 +1,4 @@
+import { log } from '../log';
 import { urlMatchesSite } from '../sites';
 import {
   createDOMObserver,
@@ -7,30 +8,55 @@ import {
   sortByDocumentPosition,
 } from './base';
 import { extractClaudeConversationId } from './conversation-id';
-import type { ChatMessage, ChatScraper, ScrapedContext } from './types';
+import type { ChatMessage, ChatScraper, ScrapedContext, ScrapeQuality } from './types';
 
-/** querySelectorAll that pierces shadow DOM */
-function queryAllDeep(root: Document | Element | ShadowRoot, selector: string): Element[] {
+/**
+ * Shadow roots present in the document, collected once per scrape.
+ *
+ * Finding them requires walking every element, which is expensive on a long
+ * conversation. This used to happen inside the deep-query helper, which was
+ * called three times per scrape, at a 300ms observer debounce — three full
+ * document walks several times a second inside the user's Claude tab.
+ *
+ * Almost all of Claude's message markup is in the light DOM; this exists so a
+ * future change to that does not silently blind the scraper.
+ */
+function collectShadowRoots(): ShadowRoot[] {
+  const roots: ShadowRoot[] = [];
+  try {
+    for (const el of document.querySelectorAll('*')) {
+      if (el.shadowRoot) roots.push(el.shadowRoot);
+    }
+  } catch {
+    // A hostile or exotic document; light DOM only.
+  }
+  return roots;
+}
+
+/** querySelectorAll across the light DOM plus any already-collected shadow roots. */
+function queryAll(selector: string, shadowRoots: ShadowRoot[]): Element[] {
   const results: Element[] = [];
   try {
-    results.push(...root.querySelectorAll(selector));
-    root.querySelectorAll('*').forEach((el) => {
-      if (el.shadowRoot) {
-        results.push(...queryAllDeep(el.shadowRoot, selector));
-      }
-    });
+    results.push(...document.querySelectorAll(selector));
+    for (const root of shadowRoots) {
+      results.push(...root.querySelectorAll(selector));
+    }
   } catch {
-    // ignore
+    // Invalid selector; treat as no match.
   }
   return results;
 }
 
-/** Primary: [data-is-human-message] for both user and assistant with correct roles */
-const MESSAGE_SELECTORS = [
-  '[data-is-human-message]',
-  '[class*="font-claude-message"] [class*="message"]',
-  '[class*="message"]',
-];
+/**
+ * `data-is-human-message` is a real data attribute carrying the role, so a match
+ * is trustworthy. The second is a plausible secondary.
+ *
+ * A bare `[class*="message"]` tier was removed: it matches any element whose
+ * class list happens to contain the substring, including navigation and
+ * composer chrome, and whatever it caught became the model's context.
+ */
+const PRIMARY_SELECTOR = '[data-is-human-message]';
+const FALLBACK_SELECTOR = '[class*="font-claude-message"] [class*="message"]';
 
 function getRole(el: Element): 'user' | 'assistant' {
   const attr = el.getAttribute('data-is-human-message');
@@ -68,51 +94,54 @@ function isStreaming(el: Element): boolean {
 }
 
 function scrape(): ScrapedContext {
+  // One walk per scrape, shared by every query below.
+  const shadowRoots = collectShadowRoots();
+
   const allBlocks: { el: Element; role: 'user' | 'assistant' }[] = [];
   const seenEls = new Set<Element>();
+  let quality: ScrapeQuality = 'primary';
 
-  for (const sel of MESSAGE_SELECTORS) {
-    const els = queryAllDeep(document, sel);
+  for (const sel of [PRIMARY_SELECTOR, FALLBACK_SELECTOR]) {
+    const els = queryAll(sel, shadowRoots);
     if (els.length === 0) continue;
 
-    els.forEach((el) => {
-      const ancestor = el.closest(sel);
-      if (ancestor !== el) return; // skip nested
-      if (seenEls.has(el)) return;
+    for (const el of els) {
+      if (el.closest(sel) !== el) continue; // skip nested
+      if (seenEls.has(el)) continue;
       seenEls.add(el);
-      const role = getRole(el);
-      allBlocks.push({ el, role });
-    });
+      allBlocks.push({ el, role: getRole(el) });
+    }
 
-    if (allBlocks.length > 0) break;
+    if (allBlocks.length > 0) {
+      if (sel === FALLBACK_SELECTOR) {
+        quality = 'fallback';
+        log.warn('Claude: primary selector matched nothing; used fallback markup');
+      }
+      break;
+    }
   }
 
-  // Ensure we get user blocks: [data-is-human-message="true"] may exist when generic selector misses them
-  queryAllDeep(document, '[data-is-human-message="true"]').forEach((el) => {
-    const ancestor = el.closest('[data-is-human-message="true"]');
-    if (ancestor !== el || seenEls.has(el)) return;
-    seenEls.add(el);
-    allBlocks.push({ el, role: 'user' as const });
-  });
-
-  // Always add assistant blocks from standard-markdown (full response container)
-  // data-is-human-message="false" may have empty direct text; content lives in this child
-  queryAllDeep(document, '[class*="standard-markdown"]').forEach((el) => {
-    const ancestor = el.closest('[class*="standard-markdown"]');
-    if (ancestor !== el || seenEls.has(el)) return;
+  // Assistant content often lives in a standard-markdown child rather than on
+  // the [data-is-human-message="false"] element itself, which may have no direct
+  // text of its own.
+  for (const el of queryAll('[class*="standard-markdown"]', shadowRoots)) {
+    if (el.closest('[class*="standard-markdown"]') !== el || seenEls.has(el)) continue;
     seenEls.add(el);
     allBlocks.push({ el, role: 'assistant' as const });
-  });
+  }
 
   const orderedBlocks = sortByDocumentPosition(allBlocks, (b) => b.el);
 
   const messages: ChatMessage[] = [];
-  const seenText = new Set<string>();
 
   orderedBlocks.forEach(({ el, role }, i) => {
     const content = getMessageContent(el, role);
-    if (!content || content.length < 2 || seenText.has(content)) return;
-    seenText.add(content);
+    if (!content) return;
+    // Collapse only *consecutive* duplicates, which is what a re-rendering DOM
+    // produces. Deduplicating globally silently deleted every later repeat of a
+    // short reply like "Yes." — real messages, gone from the model's context.
+    const previous = messages[messages.length - 1];
+    if (previous && previous.role === role && previous.content === content) return;
 
     messages.push({
       id: messageId(content, i),
@@ -127,6 +156,7 @@ function scrape(): ScrapedContext {
     window.location.href,
     messages,
     extractClaudeConversationId(),
+    quality,
   );
 }
 
@@ -143,7 +173,8 @@ export class ClaudeScraper implements ChatScraper {
 
   observe(callback: (context: ScrapedContext) => void): () => void {
     const allSelectors = [
-      ...MESSAGE_SELECTORS,
+      PRIMARY_SELECTOR,
+      FALLBACK_SELECTOR,
       '[class*="standard-markdown"]',
       '[class*="font-claude-response-body"]',
       '[data-is-human-message="true"]',

@@ -29,6 +29,9 @@ interface ProviderState {
   updatedAt: number;
 }
 
+/** See ScrapeQuality in the extension's scrapers/types.ts. */
+type ScrapeQuality = 'primary' | 'fallback' | 'none';
+
 interface CapturedConversation {
   id: string;
   site: string;
@@ -36,6 +39,8 @@ interface CapturedConversation {
   conversationId: string | null;
   scrapedAt: number;
   updatedAt: number;
+  /** How much to trust this capture; 'fallback'/'none' means the site changed. */
+  scrapeQuality: ScrapeQuality;
   messageCount: number;
   lastMessagePreview: string;
   messages: Array<{
@@ -63,6 +68,8 @@ interface SideflowChat {
 }
 
 interface OverlayContextPayload {
+  /** Quality of the active conversation's capture. */
+  scrapeQuality?: ScrapeQuality;
   label: string;
   chatAvailable: boolean;
   activeConversationId?: string | null;

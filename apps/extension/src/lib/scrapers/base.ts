@@ -1,4 +1,4 @@
-import type { ChatMessage, ScrapedContext } from './types';
+import type { ChatMessage, ScrapedContext, ScrapeQuality } from './types';
 
 export const DEBOUNCE_MS = 300;
 
@@ -83,6 +83,7 @@ export function createScrapedContext(
   url: string,
   messages: ChatMessage[],
   conversationId?: string,
+  quality: ScrapeQuality = 'primary',
 ): ScrapedContext {
   return {
     site,
@@ -90,6 +91,8 @@ export function createScrapedContext(
     conversationId,
     messages,
     scrapedAt: Date.now(),
+    // No messages means nothing matched, whatever the caller believed.
+    scrapeQuality: messages.length === 0 ? 'none' : quality,
   };
 }
 

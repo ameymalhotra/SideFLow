@@ -216,6 +216,10 @@ function normalizeConversation(raw) {
     conversationId: typeof raw.conversationId === 'string' ? raw.conversationId : null,
     scrapedAt: Number.isFinite(raw.scrapedAt) ? raw.scrapedAt : Date.now(),
     updatedAt: Number.isFinite(raw.updatedAt) ? raw.updatedAt : Date.now(),
+    scrapeQuality:
+      raw.scrapeQuality === 'fallback' || raw.scrapeQuality === 'none'
+        ? raw.scrapeQuality
+        : 'primary',
     messageCount: Number.isFinite(raw.messageCount) ? raw.messageCount : messages.length,
     lastMessagePreview:
       typeof raw.lastMessagePreview === 'string'
@@ -739,6 +743,13 @@ function createDesktopStateStore(environment) {
       conversationId,
       scrapedAt: Number.isFinite(context.scrapedAt) ? context.scrapedAt : Date.now(),
       updatedAt: Date.now(),
+      // How much to trust this capture. 'fallback' means the site's markup moved
+      // and we matched a secondary selector; the overlay tells the user so they
+      // do not blame the model for an incomplete answer.
+      scrapeQuality:
+        context.scrapeQuality === 'fallback' || context.scrapeQuality === 'none'
+          ? context.scrapeQuality
+          : 'primary',
       messageCount: messages.length,
       lastMessagePreview: messages[messages.length - 1]?.content.slice(0, 180) ?? 'No messages yet',
       messages,

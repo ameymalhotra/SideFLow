@@ -1,0 +1,39 @@
+{
+  "site": "chatgpt",
+  "conversationId": "f",
+  "scrapeQuality": "primary",
+  "messages": [
+    {
+      "role": "user",
+      "content": "Fixture message one. Reply with the word Yes."
+    },
+    {
+      "role": "assistant",
+      "content": "Yes."
+    },
+    {
+      "role": "user",
+      "content": "Fixture message two. Reply with a short code block in Python."
+    },
+    {
+      "role": "assistant",
+      "content": "Here you go:\n            print(\"fixture\")"
+    },
+    {
+      "role": "user",
+      "content": "Yes."
+    },
+    {
+      "role": "assistant",
+      "content": "Understood."
+    },
+    {
+      "role": "user",
+      "content": "Yes."
+    },
+    {
+      "role": "assistant",
+      "content": "Understood."
+    }
+  ]
+}

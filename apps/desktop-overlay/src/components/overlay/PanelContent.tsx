@@ -22,6 +22,8 @@ export interface PanelContentProps {
   showFloatingOrb: boolean;
   /** Electron accelerator currently registered for show/hide. */
   toggleShortcut: string;
+  /** Quality of the captured conversation; anything but 'primary' warns. */
+  scrapeQuality: ScrapeQuality;
   onCollapse: () => void;
   assistant: AssistantStream;
 }
@@ -44,6 +46,7 @@ export function PanelContent({
   modelsState,
   showFloatingOrb,
   toggleShortcut,
+  scrapeQuality,
   onCollapse,
   assistant,
 }: PanelContentProps) {
@@ -209,6 +212,28 @@ export function PanelContent({
         {sourceGenerating ? (
           <div className="mt-1.5 pl-1 text-micro text-[color:var(--sf-muted)]">
             Source chat is still generating…
+          </div>
+        ) : null}
+        {/* The whole point of tracking scrape quality. Without this the user
+            gets a confidently wrong answer built from partial context and has
+            no way to know the capture, rather than the model, was at fault. */}
+        {scrapeQuality !== 'primary' && chatContextAvailable ? (
+          <div className="mt-1.5 rounded-lg border border-amber-300/25 bg-amber-400/10 px-2.5 py-1.5 text-micro leading-snug text-amber-100">
+            Context may be incomplete — SideFlow's reader for this site needs an update.{' '}
+            <button
+              type="button"
+              className="underline underline-offset-2 hover:text-white"
+              onClick={(e) => {
+                e.stopPropagation();
+                window.open(
+                  'https://github.com/ameymalhotra/SideFlow/issues/new?template=scraper-broken.yml',
+                  '_blank',
+                  'noopener',
+                );
+              }}
+            >
+              Report it
+            </button>
           </div>
         ) : null}
       </div>

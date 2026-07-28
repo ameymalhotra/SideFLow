@@ -1,0 +1,51 @@
+<!--
+  SYNTHETIC fixture — hand-authored, not captured from a live page.
+  Reproduces the markers the Claude scraper matches (data-is-human-message,
+  standard-markdown, font-claude-*) around the CAPTURE.md scripted conversation.
+  Please replace with a real capture; see CAPTURE.md.
+-->
+<div id="fixture-root">
+  <main>
+    <div class="flex flex-col gap-3">
+      <div data-is-human-message="true" class="font-user-message">
+        Fixture message one. Reply with the word Yes.
+      </div>
+
+      <div data-is-human-message="false" class="font-claude-message">
+        <div class="standard-markdown font-claude-response-body">Yes.</div>
+      </div>
+
+      <div data-is-human-message="true" class="font-user-message">
+        Fixture message two. Reply with a short code block in Python.
+      </div>
+
+      <div data-is-human-message="false" class="font-claude-message">
+        <div class="standard-markdown font-claude-response-body">
+          <p>Here you go:</p>
+          <pre><code>print("fixture")</code></pre>
+        </div>
+      </div>
+
+      <!-- Repeated short reply, on purpose. A global dedupe dropped the later one. -->
+      <div data-is-human-message="true" class="font-user-message">Yes.</div>
+      <div data-is-human-message="false" class="font-claude-message">
+        <div class="standard-markdown font-claude-response-body">Understood.</div>
+      </div>
+
+      <div data-is-human-message="true" class="font-user-message">Yes.</div>
+      <div data-is-human-message="false" class="font-claude-message">
+        <div class="standard-markdown font-claude-response-body">Understood.</div>
+      </div>
+    </div>
+
+    <!-- Composer chrome; must never be scraped as a message. -->
+    <fieldset class="message-composer">
+      <div contenteditable="true" aria-label="Write your prompt to Claude"></div>
+      <button aria-label="Send message">Send</button>
+    </fieldset>
+  </main>
+
+  <nav aria-label="Sidebar">
+    <div class="message-preview">Recents</div>
+  </nav>
+</div>

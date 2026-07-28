@@ -383,10 +383,14 @@ function isChatContextAvailable() {
 
 function getOverlayContextPayload() {
   const state = desktopStore.getState();
+  const conversation = getActiveConversation();
   return {
     label: getActiveContextLabel(),
     chatAvailable: isChatContextAvailable(),
     activeConversationId: state.activeConversationId,
+    // Surfaced so the overlay can warn when the capture is suspect, instead of
+    // letting a partial transcript quietly produce a wrong-looking answer.
+    scrapeQuality: conversation?.scrapeQuality ?? 'primary',
   };
 }
 

@@ -122,6 +122,14 @@ export default defineBackground(() => {
     if (t === 'site_detected' || t === 'chat_update') {
       if (typeof msg.site !== 'string' || !ALLOWED_SITES.has(msg.site)) return false;
       if (typeof msg.url !== 'string') return false;
+      if (
+        msg.scrapeQuality !== undefined &&
+        msg.scrapeQuality !== 'primary' &&
+        msg.scrapeQuality !== 'fallback' &&
+        msg.scrapeQuality !== 'none'
+      ) {
+        return false;
+      }
       const messages = msg.messages;
       if (!Array.isArray(messages) || messages.length > MAX_MESSAGES_PER_UPDATE) return false;
       for (const m of messages) {

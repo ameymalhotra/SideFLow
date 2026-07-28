@@ -1,0 +1,27 @@
+<!--
+  SYNTHETIC negative fixture: a logged-out / brand-new empty chat.
+
+  The scraper must return ZERO messages here. This is what catches an over-broad
+  selector: page chrome, navigation and composer markup are all present, and a
+  selector like [class*="message"] or [class*="query"] happily matches them and
+  feeds the result to the model as the user's conversation.
+-->
+<div id="fixture-root">
+  <main>
+    <div class="empty-state">
+      <h1>How can I help you today?</h1>
+      <p class="message">Start a new conversation below.</p>
+    </div>
+    <form class="group/message-form">
+      <div class="message-input-wrapper query-input-wrapper">
+        <textarea aria-label="Message" placeholder="Send a message"></textarea>
+      </div>
+      <button aria-label="Send message">Send</button>
+    </form>
+  </main>
+  <nav aria-label="Chat history">
+    <div class="group message-item human-readable">Today</div>
+    <div class="query-content-preview">A previous conversation title</div>
+    <a href="">Another conversation</a>
+  </nav>
+</div>

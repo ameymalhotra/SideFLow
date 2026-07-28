@@ -32,6 +32,7 @@ export default function OverlayApp() {
     selectedId: null,
   });
   const [showFloatingOrb, setShowFloatingOrb] = useState(true);
+  const [scrapeQuality, setScrapeQuality] = useState<ScrapeQuality>('primary');
   const [toggleShortcut, setToggleShortcut] = useState('CommandOrControl+Shift+Space');
   const [collapsing, setCollapsing] = useState(false);
   const [pinnedOrb, setPinnedOrb] = useState<{
@@ -174,6 +175,7 @@ export default function OverlayApp() {
         window.electronAPI.onContextUpdate((data) => {
           setContext(data.label);
           setChatContextAvailable(data.chatAvailable);
+          setScrapeQuality(data.scrapeQuality ?? 'primary');
           if (data.activeConversationId !== undefined) {
             setActiveConversationId(data.activeConversationId ?? null);
           }
@@ -289,6 +291,7 @@ export default function OverlayApp() {
       modelsState={modelsState}
       showFloatingOrb={showFloatingOrb}
       toggleShortcut={toggleShortcut}
+      scrapeQuality={scrapeQuality}
       onCollapse={collapse}
       assistant={assistant}
     />

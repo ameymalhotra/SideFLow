@@ -1,0 +1,60 @@
+<!--
+  SYNTHETIC fixture — hand-authored, not captured from a live page.
+  Reproduces the markers the Gemini scraper matches (.query-content,
+  #model-response-message-content*, .markdown-main-panel) around the CAPTURE.md
+  scripted conversation. Please replace with a real capture; see CAPTURE.md.
+
+  The `.sr-only` "You said" spans are deliberate: Gemini prefixes the user's turn
+  with a visually-hidden label, and the scraper used to strip it by matching the
+  English string, which broke in every other language.
+-->
+<div id="fixture-root">
+  <div class="conversation-container">
+    <div class="conversation-turn">
+      <div class="query-content">
+        <span class="sr-only">You said</span>
+        Fixture message one. Reply with the word Yes.
+      </div>
+      <div id="model-response-message-contentr_1">
+        <div class="markdown-main-panel">Yes.</div>
+      </div>
+    </div>
+
+    <div class="conversation-turn">
+      <div class="query-content">
+        <span class="sr-only">You said</span>
+        Fixture message two. Reply with a short code block in Python.
+      </div>
+      <div id="model-response-message-contentr_2">
+        <div class="markdown-main-panel">
+          <p>Here you go:</p>
+          <pre><code>print("fixture")</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- Repeated short reply, on purpose. -->
+    <div class="conversation-turn">
+      <div class="query-content"><span class="sr-only">You said</span>Yes.</div>
+      <div id="model-response-message-contentr_3">
+        <div class="markdown-main-panel">Understood.</div>
+      </div>
+    </div>
+
+    <div class="conversation-turn">
+      <div class="query-content"><span class="sr-only">You said</span>Yes.</div>
+      <div id="model-response-message-contentr_4">
+        <div class="markdown-main-panel">Understood.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chrome. `[class*="query"]` used to match the input wrapper here and feed
+       it to the model as part of the conversation. -->
+  <div class="input-area-container">
+    <div class="query-input-wrapper">
+      <div class="text-input-field_textarea" contenteditable="true"></div>
+    </div>
+    <button aria-label="Send message">Send</button>
+  </div>
+</div>
