@@ -58,6 +58,13 @@ html[data-sideflow-ui="collapsed"] #root {
   --sf-accent-l: 60%;
   --sf-accent: hsl(var(--sf-accent-h) var(--sf-accent-s) var(--sf-accent-l));
   --sf-accent-soft: hsl(var(--sf-accent-h) var(--sf-accent-s) var(--sf-accent-l) / 0.16);
+
+  /* Semantic status hues. Separate from the accent, which carries brand rather
+     than meaning — a connected indicator and a primary button should not be
+     forced to the same colour. */
+  --sf-positive: hsl(152 60% 55%);
+  --sf-warning: hsl(38 92% 62%);
+  --sf-danger: hsl(352 78% 65%);
   --sf-accent-ring: hsl(var(--sf-accent-h) var(--sf-accent-s) var(--sf-accent-l) / 0.4);
   /* Legacy a/b/c collapse to the one accent; gradient flattens to a single-hue two-stop. */
   --sf-accent-a: var(--sf-accent);

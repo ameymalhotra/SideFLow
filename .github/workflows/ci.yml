@@ -29,6 +29,13 @@ jobs:
       - run: npm ci
       - run: npx biome ci .
 
+      # Report-only for now. Neither Biome nor tsc catches an entire un-imported
+      # *file*, which is how a whole design-system directory sat unused. Surfacing
+      # it on every PR is most of the value; enforcing it would currently fail on
+      # exports that exist only for tests.
+      - name: Dead-code report
+        run: npm run check:deadcode
+
   typecheck:
     name: Typecheck
     runs-on: ubuntu-latest

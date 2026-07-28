@@ -26,6 +26,9 @@ module.exports = {
           2: 'var(--sf-text-2)',
         },
         'sf-muted': 'var(--sf-muted)',
+        'sf-positive': 'var(--sf-positive)',
+        'sf-warning': 'var(--sf-warning)',
+        'sf-danger': 'var(--sf-danger)',
         'sf-line': 'var(--sf-line)',
         'sf-surface': {
           1: 'var(--sf-surface-1)',

@@ -3,6 +3,12 @@ import { MessageSquarePlus, Send, Settings, Square, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AssistantStream } from '../../hooks/useAssistantStream';
 import { formatAccelerator } from '../../lib/format';
+import { Button, StatusDot } from '../ui';
+
+/** Square icon-button geometry shared by the header actions. */
+const ICON_BUTTON =
+  'h-8 w-8 !px-0 border border-[color:var(--sf-border-soft)] bg-[color:var(--sf-surface-soft)]';
+
 import { DUR, EASE_OUT } from '../../lib/motion';
 import { ContextPicker } from './ContextPicker';
 import { MessageBubble } from './MessageBubble';
@@ -134,11 +140,10 @@ export function PanelContent({
       <header className="relative flex select-none items-center gap-3 px-5 pb-3 pt-4">
         <div className="relative z-0 flex min-h-[40px] min-w-0 flex-1 items-center gap-3">
           <div className="text-title font-semibold text-[color:var(--sf-text-2)]">SIDEFLOW</div>
-          <div
-            className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-              extensionConnected ? 'bg-[color:var(--sf-accent)] animate-pulse' : 'bg-amber-400/80'
-            }`}
-            title={extensionConnected ? 'Extension connected' : 'Waiting for extension'}
+          <StatusDot
+            tone={extensionConnected ? 'accent' : 'warning'}
+            size="sm"
+            pulse={extensionConnected}
           />
         </div>
 
@@ -152,10 +157,11 @@ export function PanelContent({
             onSwitch={switchThread}
             onDelete={(chatId) => void window.electronAPI?.deleteSideflowChat?.(chatId)}
           />
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             data-no-window-drag
-            className="ring-focus-soft grid h-8 w-8 place-items-center rounded-full border border-[color:var(--sf-border-soft)] bg-[color:var(--sf-surface-soft)] text-[color:var(--sf-text-2)] transition-all duration-200 ease-out hover:border-white/25 hover:bg-white/15 hover:text-[color:var(--sf-text)]"
+            className={ICON_BUTTON}
             aria-label="New chat"
             title="New chat"
             onClick={(e) => {
@@ -164,13 +170,14 @@ export function PanelContent({
             }}
           >
             <MessageSquarePlus size={14} />
-          </button>
+          </Button>
           {/* The overlay previously had no route to settings at all, while the
               missing-API-key error told the user to go there. */}
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             data-no-window-drag
-            className="ring-focus-soft grid h-8 w-8 place-items-center rounded-full border border-[color:var(--sf-border-soft)] bg-[color:var(--sf-surface-soft)] text-[color:var(--sf-text-2)] transition-all duration-200 ease-out hover:border-white/25 hover:bg-white/15 hover:text-[color:var(--sf-text)]"
+            className={ICON_BUTTON}
             aria-label="Open SideFlow settings"
             title="Settings"
             onClick={(e) => {
@@ -179,10 +186,11 @@ export function PanelContent({
             }}
           >
             <Settings size={14} />
-          </button>
-          <button
-            type="button"
-            className="ring-focus-soft grid h-8 w-8 place-items-center rounded-full border border-[color:var(--sf-border-soft)] bg-[color:var(--sf-surface-soft)] text-[color:var(--sf-text-2)] transition-all duration-200 ease-out hover:border-white/25 hover:bg-white/15 hover:text-[color:var(--sf-text)]"
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className={ICON_BUTTON}
             aria-label="Close SideFlow panel"
             title="Close"
             onPointerDown={(e) => {
@@ -196,7 +204,7 @@ export function PanelContent({
             }}
           >
             <X size={14} />
-          </button>
+          </Button>
         </div>
       </header>
 

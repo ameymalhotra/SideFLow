@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useId, useRef } from 'react';
-import { easeOut } from '../../lib/motion';
+import { dropdownVariants, easeOut } from '../../lib/motion';
 
 interface ContextPickerProps {
   conversations: CapturedConversation[];
@@ -79,9 +79,10 @@ export function ContextPicker({
             id={listId}
             role="listbox"
             tabIndex={-1}
-            initial={{ opacity: 0, y: -4, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -4, scale: 0.98 }}
+            variants={dropdownVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
             transition={easeOut}
             className="absolute left-0 top-full z-40 mt-1 max-h-[min(220px,42vh)] w-max min-w-[12rem] max-w-[min(300px,calc(100vw-2.5rem))] origin-top overflow-y-auto rounded-xl border border-[color:var(--sf-border-soft)] bg-[color:var(--sf-surface-pop)] p-1 shadow-[var(--sf-shadow-soft)] backdrop-blur-md scrollbar-hide"
           >

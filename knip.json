@@ -1,0 +1,39 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/*.mjs", "vitest.config.ts"],
+      "project": ["scripts/**/*.mjs"]
+    },
+    "apps/desktop-overlay": {
+      "entry": [
+        "electron/main.js",
+        "electron/preload.js",
+        "electron/native-host/sideflow-native-host.js",
+        "src/main.tsx",
+        "tests/**/*.test.{js,ts}",
+        "vite.config.ts"
+      ],
+      "project": ["electron/**/*.js", "src/**/*.{ts,tsx}"],
+      "ignore": ["src/global.d.ts", "src/vite-env.d.ts"]
+    },
+    "apps/extension": {
+      "entry": [
+        "src/entrypoints/**/*.{ts,html}",
+        "tests/**/*.test.ts",
+        "wxt.config.ts",
+        "scripts/*.js"
+      ],
+      "project": ["src/**/*.ts"],
+      "ignore": [".wxt/**"]
+    }
+  },
+  "ignoreDependencies": [
+    "@vitest/coverage-v8",
+    "autoprefixer",
+    "postcss",
+    "tailwindcss",
+    "electron-builder",
+    "@types/chrome"
+  ]
+}

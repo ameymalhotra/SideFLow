@@ -2,7 +2,7 @@
   "name": "sideflow-workspace",
   "private": true,
   "version": "0.2.0",
-  "description": "A local desktop companion for ChatGPT, Claude, and Gemini — captures the chat you already have open and lets you ask follow-ups in a floating overlay.",
+  "description": "A local desktop companion for ChatGPT, Claude, and Gemini \u2014 captures the chat you already have open and lets you ask follow-ups in a floating overlay.",
   "license": "MIT",
   "author": "Amey Malhotra",
   "repository": {
@@ -43,12 +43,14 @@
     "test:watch": "vitest",
     "check:manifest": "node scripts/assert-extension-manifest.mjs",
     "check:asar": "node scripts/check-asar-size.mjs",
+    "check:deadcode": "knip --no-exit-code",
     "version": "node scripts/sync-version.mjs && git add apps/*/package.json"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.6",
     "@vitest/coverage-v8": "^4.1.10",
     "jsdom": "^29.1.1",
+    "knip": "^6.29.0",
     "vitest": "^4.1.10"
   }
 }

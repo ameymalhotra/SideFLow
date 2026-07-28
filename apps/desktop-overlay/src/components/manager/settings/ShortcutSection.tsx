@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { formatAccelerator } from '../../../lib/format';
+import { Card } from '../../ui';
 
 interface Props {
   accelerator: string;
@@ -47,7 +48,7 @@ export function ShortcutSection({ accelerator, runtime, onChange }: Props) {
   const shown = pending ?? accelerator;
 
   return (
-    <div className="rounded-[24px] border border-white/10 bg-white/[0.04] p-5">
+    <Card className="p-5">
       <div className="text-[13px] font-medium text-white">Keyboard shortcut</div>
       <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--sf-text-2)]">
         Shows and hides the SideFlow chat from anywhere.
@@ -111,6 +112,6 @@ export function ShortcutSection({ accelerator, runtime, onChange }: Props) {
           application already owns it. Pick a different combination.
         </p>
       ) : null}
-    </div>
+    </Card>
   );
 }

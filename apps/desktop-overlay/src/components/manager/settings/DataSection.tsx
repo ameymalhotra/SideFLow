@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Card } from '../../ui';
 
 interface Props {
   onNotice: (message: string) => void;
@@ -30,7 +31,7 @@ export function DataSection({ onNotice, onError }: Props) {
   };
 
   return (
-    <div className="rounded-[24px] border border-white/10 bg-white/[0.04] p-5">
+    <Card className="p-5">
       <div className="text-[13px] font-medium text-white">Your data</div>
 
       <p className="mt-2 max-w-[80ch] text-[12px] leading-relaxed text-[color:var(--sf-text-2)]">
@@ -113,6 +114,6 @@ export function DataSection({ onNotice, onError }: Props) {
           into first-run setup. Export first if you want a copy.
         </p>
       </div>
-    </div>
+    </Card>
   );
 }

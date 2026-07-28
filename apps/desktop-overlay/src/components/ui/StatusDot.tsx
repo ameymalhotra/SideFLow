@@ -11,15 +11,12 @@ interface StatusDotProps {
   className?: string;
 }
 
-// accent + muted come from design tokens. positive/warning/danger have no
-// semantic token yet (global.css defines only the single accent), so they fall
-// back to the Tailwind palette here — see the follow-up note to add
-// --sf-positive / --sf-warning / --sf-danger tokens and repoint these.
+// Every tone is a registered design token.
 const TONES: Record<StatusTone, string> = {
   accent: 'bg-sf-accent',
-  positive: 'bg-emerald-400',
-  warning: 'bg-amber-400',
-  danger: 'bg-rose-400',
+  positive: 'bg-sf-positive',
+  warning: 'bg-sf-warning',
+  danger: 'bg-sf-danger',
   muted: 'bg-sf-muted',
 };
 
@@ -29,9 +26,8 @@ const SIZES: Record<StatusSize, string> = {
 };
 
 /**
- * Shared status indicator dot. Consolidates the five differently-sized raw dots
- * the audit found across ManagerApp / ChatPanel / Onboarding / OllamaModelPicker
- * / MainAppSidebar into one tone+size primitive.
+ * Shared status indicator dot, replacing the differently-sized raw dots that had
+ * accumulated across the overlay and manager screens.
  */
 export function StatusDot({
   tone = 'muted',

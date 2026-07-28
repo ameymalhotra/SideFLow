@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { History, Trash2 } from 'lucide-react';
 import { useEffect, useId, useRef } from 'react';
-import { easeOut } from '../../lib/motion';
+import { dropdownVariants, easeOut } from '../../lib/motion';
 
 interface ThreadSwitcherProps {
   threads: SideflowChat[];
@@ -103,9 +103,10 @@ export function ThreadSwitcher({
             id={listId}
             role="listbox"
             tabIndex={-1}
-            initial={{ opacity: 0, y: -4, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -4, scale: 0.98 }}
+            variants={dropdownVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
             transition={easeOut}
             className="absolute right-[-76px] top-full z-40 mt-1 max-h-[min(260px,46vh)] w-[calc(100vw-2.5rem)] max-w-[calc(100vw-2.5rem)] origin-top overflow-y-auto rounded-xl border border-[color:var(--sf-border-soft)] bg-[color:var(--sf-surface-pop)] p-1 shadow-[var(--sf-shadow-soft)] backdrop-blur-md scrollbar-hide"
           >

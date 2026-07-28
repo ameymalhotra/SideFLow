@@ -1,15 +1,13 @@
 import { useEffect, useState } from 'react';
+import { Card, Input } from '../../ui';
 
 interface Props {
   settings: AssistantSettings;
   onChange: (patch: DeepPartial<AssistantSettings>) => void;
 }
 
-const card = 'rounded-[24px] border border-white/10 bg-white/[0.04] p-5';
 const label = 'text-[13px] font-medium text-white';
 const hint = 'mt-1 text-[12px] leading-relaxed text-[color:var(--sf-text-2)]';
-const input =
-  'w-full rounded-xl border border-white/12 bg-black/25 px-3 py-2 text-[13px] text-white outline-none focus:border-white/25';
 
 /** Matches MAX_SYSTEM_PROMPT_CHARS in electron/desktop-state.js. */
 const MAX_PROMPT_CHARS = 8000;
@@ -32,7 +30,7 @@ export function AssistantSettingsSection({ settings, onChange }: Props) {
   const isCustom = settings.systemPrompt.mode === 'custom';
 
   return (
-    <div className={card}>
+    <Card className="p-5">
       <div className={label}>Assistant</div>
       <p className={hint}>
         How SideFlow answers. These apply to every follow-up, on every provider.
@@ -63,7 +61,7 @@ export function AssistantSettingsSection({ settings, onChange }: Props) {
         {isCustom ? (
           <>
             <textarea
-              className={`${input} mt-3 min-h-[160px] font-mono text-[12px] leading-relaxed`}
+              className="mt-3 min-h-[160px] w-full rounded-sf-input border border-sf-border-soft bg-sf-surface-soft px-3 py-2.5 font-mono text-[12px] leading-relaxed text-sf-text outline-none transition-colors focus:border-sf-border-medium focus:ring-2 focus:ring-sf-accent-ring"
               value={draftPrompt}
               maxLength={MAX_PROMPT_CHARS}
               spellCheck={false}
@@ -116,11 +114,11 @@ export function AssistantSettingsSection({ settings, onChange }: Props) {
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         <div>
           <div className={label}>Captured messages sent</div>
-          <input
+          <Input
             type="number"
             min={5}
             max={200}
-            className={`${input} mt-2`}
+            className="mt-2"
             value={settings.context.maxScrapedMessages}
             onChange={(e) => onChange({ context: { maxScrapedMessages: Number(e.target.value) } })}
           />
@@ -128,11 +126,11 @@ export function AssistantSettingsSection({ settings, onChange }: Props) {
         </div>
         <div>
           <div className={label}>Follow-up turns remembered</div>
-          <input
+          <Input
             type="number"
             min={1}
             max={50}
-            className={`${input} mt-2`}
+            className="mt-2"
             value={settings.context.maxSideflowTurns}
             onChange={(e) => onChange({ context: { maxSideflowTurns: Number(e.target.value) } })}
           />
@@ -142,6 +140,6 @@ export function AssistantSettingsSection({ settings, onChange }: Props) {
           </p>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useId, useRef } from 'react';
-import { easeOut } from '../../lib/motion';
+import { dropdownVariants, easeOut } from '../../lib/motion';
 
 interface ModelSelectorProps {
   models: ConnectedModel[];
@@ -60,9 +60,10 @@ export function ModelSelector({ models, selectedId, open, onToggle, onClose }: M
         {open && models.length > 0 ? (
           <motion.div
             id={listId}
-            initial={{ opacity: 0, y: 4, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 4, scale: 0.98 }}
+            variants={dropdownVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
             transition={easeOut}
             className="absolute bottom-full right-0 z-40 mb-0.5 max-h-[min(180px,38vh)] w-max min-w-[7.5rem] max-w-[min(240px,calc(100vw-3rem))] origin-bottom overflow-y-auto rounded-lg border border-[color:var(--sf-border-soft)] bg-[color:var(--sf-surface-pop)] py-0.5 shadow-[var(--sf-shadow-soft)] backdrop-blur-md scrollbar-hide"
             role="listbox"
