@@ -10,6 +10,10 @@ export const DEFAULT_DESKTOP_STATE: DesktopState = {
   preferences: {
     showFloatingOrb: true,
     setupChecklistDismissed: false,
+    trayHintShown: false,
+    // Mirrors DEFAULT_SHORTCUT in electron/constants.js. Deliberately not
+    // Ctrl+Q, which is the conventional Quit accelerator on Windows and Linux.
+    toggleShortcut: 'CommandOrControl+Shift+Space',
   },
   onboarding: {
     completed: false,

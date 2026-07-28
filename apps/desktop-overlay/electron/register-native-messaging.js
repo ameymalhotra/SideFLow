@@ -181,29 +181,43 @@ function registerWindowsHosts(manifestPath) {
  * Chrome can spawn the bridge. Safe to call on every app launch — it refreshes
  * the launcher with the current install path and regenerates manifests.
  *
+ * Returns a result rather than failing silently. Every failure path here used
+ * to be a `console.warn` + `return`, which left the extension permanently
+ * unable to connect while the UI showed an indefinite "Waiting for extension"
+ * with nothing to act on. The caller stores this so Settings can say what
+ * actually went wrong.
+ *
  * @param {{ electronDir: string, userDataDir: string, execPath?: string }} opts
+ * @returns {{ ok: boolean, written: string[], errors: string[] }}
  */
 function registerNativeMessagingHosts({ electronDir, userDataDir, execPath = process.execPath }) {
+  /** @type {string[]} */
+  const errors = [];
+  /** @type {string[]} */
+  const written = [];
+  const fail = (message) => {
+    console.warn(`[SideFlow] ${message}`);
+    errors.push(message);
+    return { ok: false, written, errors };
+  };
+
   const origins = readAllowedOrigins(electronDir);
   if (origins.length === 0) {
-    console.warn(
-      'SideFlow: native messaging allowed-origins.json has no origins; extension bridge will not register.',
+    return fail(
+      'allowed-origins.json lists no extension origins, so the browser extension cannot be authorized.',
     );
-    return;
   }
 
   const hostScript = getHostScriptPath(electronDir);
   if (!fs.existsSync(hostScript)) {
-    console.warn('SideFlow: native host script not found at', hostScript);
-    return;
+    return fail(`Native host script not found at ${hostScript}.`);
   }
 
   let launcherPath;
   try {
     launcherPath = writeHostLauncher({ userDataDir, execPath, hostScript });
   } catch (err) {
-    console.warn('[SideFlow] Failed to write native host launcher:', err.message);
-    return;
+    return fail(`Could not write the native host launcher: ${err.message}`);
   }
 
   const manifest = {
@@ -225,45 +239,52 @@ function registerNativeMessagingHosts({ electronDir, userDataDir, execPath = pro
     try {
       fs.writeFileSync(manifestPath, json, 'utf8');
     } catch (err) {
-      console.warn('[SideFlow] Failed to write native messaging manifest:', err.message);
-      return;
+      return fail(`Could not write the native messaging manifest: ${err.message}`);
     }
     const count = registerWindowsHosts(manifestPath);
-    if (count > 0) {
-      console.log(
-        `[SideFlow] Registered native messaging host '${HOST_NAME}' in ${count} registry location(s).`,
-      );
-      console.log(`  manifest: ${manifestPath}`);
-      console.log(`  launcher: ${launcherPath}`);
-    } else {
-      console.warn('[SideFlow] Failed to write any registry key. Extension will not connect.');
+    if (count === 0) {
+      return fail('Could not write any HKCU registry key, so no browser can find the native host.');
     }
-    return;
+    written.push(manifestPath);
+    console.log(
+      `[SideFlow] Registered native messaging host '${HOST_NAME}' in ${count} registry location(s).`,
+    );
+    console.log(`  manifest: ${manifestPath}`);
+    console.log(`  launcher: ${launcherPath}`);
+    return { ok: true, written, errors };
   }
 
   // macOS / Linux: drop the manifest into each browser's NativeMessagingHosts dir.
   const dirs = getNativeMessagingHostDirs(os.homedir(), process.platform);
-  const written = [];
   for (const dir of dirs) {
+    // Only register with browsers that are actually installed. Creating the
+    // NativeMessagingHosts directory unconditionally litters config folders for
+    // browsers the user does not have, on every single launch.
+    const browserRoot = path.dirname(dir);
+    if (!fs.existsSync(browserRoot)) continue;
     try {
       fs.mkdirSync(dir, { recursive: true });
       const target = path.join(dir, fileName);
       fs.writeFileSync(target, json, 'utf8');
       written.push(target);
     } catch (err) {
-      console.warn('SideFlow: could not write native messaging manifest to', dir, err.message);
+      const message = `Could not write the native messaging manifest to ${dir}: ${err.message}`;
+      console.warn(`[SideFlow] ${message}`);
+      errors.push(message);
     }
   }
-  if (written.length > 0) {
-    console.log(`[SideFlow] Registered native messaging host '${HOST_NAME}' -> ${manifest.path}`);
-    for (const target of written) {
-      console.log(`  manifest: ${target}`);
-    }
-  } else {
-    console.warn(
-      '[SideFlow] Failed to write any native messaging manifest. Extension will not connect.',
+  if (written.length === 0) {
+    return fail(
+      'Could not write a native messaging manifest to any browser profile, so the ' +
+        'extension will never be able to connect. Is a Chromium-based browser installed?',
     );
   }
+
+  console.log(`[SideFlow] Registered native messaging host '${HOST_NAME}' -> ${manifest.path}`);
+  for (const target of written) {
+    console.log(`  manifest: ${target}`);
+  }
+  return { ok: true, written, errors };
 }
 
 module.exports = {

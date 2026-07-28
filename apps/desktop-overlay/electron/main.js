@@ -1,4 +1,13 @@
-const { app, BrowserWindow, globalShortcut, ipcMain, screen } = require('electron');
+const {
+  Notification,
+  app,
+  BrowserWindow,
+  globalShortcut,
+  ipcMain,
+  safeStorage,
+  screen,
+  shell,
+} = require('electron');
 const fs = require('fs');
 const path = require('path');
 const {
@@ -6,13 +15,18 @@ const {
   ORB_SIZE,
   MANAGER_SIZE,
   BROADCAST_DEBOUNCE_MS,
+  DEFAULT_SHORTCUT,
 } = require('./constants');
 const { createDesktopStateStore, getOrCreateBridgeToken } = require('./desktop-state');
 const { registerNativeMessagingHosts } = require('./register-native-messaging');
 const { startExtensionBridge } = require('./extension-bridge');
 const { runAssistantTurn } = require('./assistant');
+const { installAppMenu } = require('./app-menu');
+const { createTray, rebuildTrayMenu, destroyTray } = require('./tray');
 
 const APP_PROTOCOL = 'sideflow';
+/** How long to wait for the renderer's collapse ack before forcing the resize. */
+const COLLAPSE_WATCHDOG_MS = 600;
 let overlayWindow;
 let managerWindow;
 let overlayMode = 'collapsed';
@@ -23,6 +37,28 @@ const desktopStore = createDesktopStateStore();
 let pendingProtocolUrl = null;
 /** AbortController for the in-flight assistant turn, so the overlay can cancel a stream. */
 let activeAssistantAbort = null;
+/**
+ * True once the user has actually asked to quit. Closing a window is not a
+ * quit: the app lives in the tray, and the overlay's close is intercepted.
+ */
+let isQuitting = false;
+/** Fallback resize if the renderer never acknowledges a collapse. See requestCollapse. */
+let collapseWatchdog = null;
+
+/**
+ * Non-persisted state describing how the app is actually running right now:
+ * whether the global shortcut took, whether the OS keychain is usable, whether
+ * the native-messaging manifests were written.
+ *
+ * This exists because every one of those used to fail with nothing but a
+ * console.warn, leaving the UI showing a cheerful default while the feature was
+ * dead. It is merged into the payload the renderer receives.
+ */
+const runtimeStatus = {
+  shortcut: { accelerator: null, registered: false, error: null },
+  secureStorage: { available: true, backend: null },
+  nativeMessaging: { ok: false, written: [], errors: [] },
+};
 
 function getShowFloatingOrb() {
   return desktopStore.getState().preferences?.showFloatingOrb !== false;
@@ -175,11 +211,11 @@ function parseProtocolTarget(rawUrl) {
 function handleProtocolUrl(rawUrl) {
   const target = parseProtocolTarget(rawUrl);
   if (!target) return false;
-  if (
-    !app.isReady() ||
-    (target === 'orb' && (!overlayWindow || overlayWindow.isDestroyed())) ||
-    (target === 'manager' && (!managerWindow || managerWindow.isDestroyed()))
-  ) {
+  // Only defer while the app is still starting. Both targets recreate their
+  // window on demand now, so a closed window is no longer a reason to stash the
+  // URL — which previously left sideflow://manager permanently dead, because
+  // the stash was drained exactly once at startup.
+  if (!app.isReady()) {
     pendingProtocolUrl = rawUrl;
     return true;
   }
@@ -355,9 +391,10 @@ function getOverlayContextPayload() {
 }
 
 function broadcastDesktopState() {
-  const state = desktopStore.getPublicState();
+  const state = { ...desktopStore.getPublicState(), runtime: runtimeStatus };
   sendToWindow(managerWindow, 'desktop-state', state);
   sendToWindow(overlayWindow, 'desktop-state', state);
+  rebuildTrayMenu(trayHandlers);
   const modelsState = {
     models: state.connectedModels.map((model) => ({
       id: model.id,
@@ -395,7 +432,7 @@ function notifyBoundsChanged() {
 }
 
 function resizeOverlayToMode(nextMode) {
-  if (!overlayWindow) return;
+  if (!overlayWindow || overlayWindow.isDestroyed()) return;
   overlayMode = nextMode;
   if (nextMode === 'expanded') {
     setExpandedBounds();
@@ -411,6 +448,53 @@ function resizeOverlayToMode(nextMode) {
     }
   }
   notifyBoundsChanged();
+}
+
+/*
+ * Overlay expand/collapse.
+ *
+ * The main process owns the window geometry and is the single source of truth
+ * for `overlayMode`; the renderer only plays the morph animation. Previously the
+ * shortcut flipped `overlayMode` and told the renderer, then waited for the
+ * renderer to echo back before resizing — so if the renderer swallowed the
+ * message (its own early-return guard could), main believed it was expanded
+ * while the window was still orb-sized, and the next toggle went the wrong way.
+ *
+ * Expanding resizes immediately. Collapsing has to notify first, because the
+ * exit animation needs the large window to play inside, so it is backed by a
+ * watchdog in case the renderer never acknowledges.
+ */
+
+function requestExpand() {
+  if (!overlayWindow || overlayWindow.isDestroyed()) return;
+  clearTimeout(collapseWatchdog);
+  collapseWatchdog = null;
+  overlayMode = 'expanded';
+  setExpandedBounds();
+  overlayWindow.show();
+  overlayWindow.focus();
+  notifyMode();
+  sendToWindow(overlayWindow, 'focus-input');
+  notifyBoundsChanged();
+}
+
+function requestCollapse() {
+  if (!overlayWindow || overlayWindow.isDestroyed()) return;
+  overlayMode = 'collapsed';
+  notifyMode();
+  clearTimeout(collapseWatchdog);
+  collapseWatchdog = setTimeout(() => {
+    collapseWatchdog = null;
+    // The renderer never acked its exit animation (reloaded, crashed, or the
+    // animation never fired). Reconcile the window to the mode main believes.
+    if (overlayMode === 'collapsed') resizeOverlayToMode('collapsed');
+  }, COLLAPSE_WATCHDOG_MS);
+}
+
+function toggleOverlay() {
+  if (!overlayWindow || overlayWindow.isDestroyed()) return;
+  if (overlayMode === 'expanded') requestCollapse();
+  else requestExpand();
 }
 
 function focusOrb() {
@@ -431,10 +515,120 @@ function focusOrb() {
   notifyMode();
 }
 
-function showManagerWindow() {
-  if (!managerWindow || managerWindow.isDestroyed()) return;
+/**
+ * Show the manager window, recreating it if it has been closed.
+ *
+ * This used to early-return when the window was gone, which made settings
+ * permanently unreachable on Windows and Linux: the only path that recreated it
+ * was `app.on('activate')`, which is macOS-only. Combined with a frameless,
+ * skipTaskbar overlay it left the app running with no reachable window at all.
+ *
+ * Self-healing here also fixes `second-instance` and the `sideflow://manager`
+ * deep link, both of which routed through this function.
+ *
+ * @param {'settings' | 'dashboard' | null} [navigateTo]
+ */
+function showManagerWindow(navigateTo = null) {
+  if (!managerWindow || managerWindow.isDestroyed()) {
+    createManagerWindow(navigateTo);
+    return;
+  }
+  if (managerWindow.isMinimized()) managerWindow.restore();
   managerWindow.show();
   managerWindow.focus();
+  if (navigateTo) sendToWindow(managerWindow, 'manager-navigate', navigateTo);
+}
+
+function openUserDataFolder() {
+  shell.openPath(app.getPath('userData'));
+}
+
+/**
+ * Register the global show/hide shortcut, replacing any previous one.
+ *
+ * Registration genuinely fails when another application already owns the
+ * combination, and it used to fail with only a console.warn while the UI kept
+ * telling the user the shortcut worked. The outcome is recorded in
+ * `runtimeStatus` so Settings can say so.
+ *
+ * @param {string | undefined} accelerator
+ * @returns {boolean} whether registration succeeded
+ */
+function registerToggleShortcut(accelerator) {
+  const next = typeof accelerator === 'string' && accelerator ? accelerator : DEFAULT_SHORTCUT;
+  const previous = runtimeStatus.shortcut.accelerator;
+
+  if (previous) {
+    try {
+      globalShortcut.unregister(previous);
+    } catch {
+      // Unregistering something that was never registered is not an error.
+    }
+  }
+
+  let registered = false;
+  let error = null;
+  try {
+    registered = globalShortcut.register(next, toggleOverlay);
+    if (!registered) error = 'already_taken';
+  } catch (err) {
+    error = err instanceof Error ? err.message : 'invalid_accelerator';
+  }
+
+  runtimeStatus.shortcut = { accelerator: next, registered, error };
+  if (!registered) {
+    console.warn(`[SideFlow] Global shortcut "${next}" could not be registered (${error}).`);
+  }
+  return registered;
+}
+
+/** The one path that actually exits. Everything else just hides a window. */
+function quitApp() {
+  isQuitting = true;
+  app.quit();
+}
+
+/**
+ * Callbacks the tray menu is built from. Defined once so the menu can be
+ * rebuilt on every state broadcast without re-deriving them.
+ */
+const trayHandlers = {
+  electronDir: __dirname,
+  onToggleOverlay: () => toggleOverlay(),
+  onOpenSettings: () => showManagerWindow('settings'),
+  onOpenDataFolder: openUserDataFolder,
+  getShowFloatingOrb,
+  onSetShowFloatingOrb: (show) => {
+    desktopStore.setPreferences({ showFloatingOrb: show });
+    applyFloatingOrbVisibility();
+    scheduleBroadcastDesktopState();
+  },
+  getExtensionStatus: () => {
+    const ext = desktopStore.getState().extension ?? {};
+    return { connected: Boolean(ext.connected), clients: Number(ext.clients) || 0 };
+  },
+  onQuit: quitApp,
+};
+
+/**
+ * On Windows the tray icon is usually hidden behind the overflow chevron, so a
+ * user who closes the manager window can reasonably conclude the app is gone.
+ * Tell them once where it went.
+ */
+function maybeShowTrayHint() {
+  if (process.platform === 'darwin') return;
+  if (desktopStore.getState().preferences?.trayHintShown) return;
+  if (!Notification.isSupported()) return;
+
+  try {
+    new Notification({
+      title: 'SideFlow is still running',
+      body: 'It lives in the system tray. Right-click the tray icon for settings or to quit.',
+    }).show();
+  } catch (err) {
+    console.warn('[SideFlow] Could not show the tray hint notification:', err);
+  }
+  desktopStore.setPreferences({ trayHintShown: true });
 }
 
 function registerAppProtocol() {
@@ -479,6 +673,16 @@ function createOverlayWindow() {
 
   loadRenderer(overlayWindow, 'overlay');
 
+  // The overlay is the app's persistent presence. Closing it (Cmd+W, a window
+  // manager close, a stray shortcut) should hide it, not destroy it — the tray
+  // is what actually quits.
+  overlayWindow.on('close', (event) => {
+    if (isQuitting) return;
+    event.preventDefault();
+    overlayWindow.hide();
+    overlayMode = 'collapsed';
+  });
+
   overlayWindow.once('ready-to-show', () => {
     applyFloatingOrbVisibility();
     notifyMode();
@@ -486,7 +690,10 @@ function createOverlayWindow() {
   });
 }
 
-function createManagerWindow() {
+/**
+ * @param {'settings' | 'dashboard' | null} [navigateTo]
+ */
+function createManagerWindow(navigateTo = null) {
   managerWindow = new BrowserWindow({
     width: MANAGER_SIZE.width,
     height: MANAGER_SIZE.height,
@@ -504,10 +711,24 @@ function createManagerWindow() {
   loadRenderer(managerWindow, 'manager');
   managerWindow.once('ready-to-show', () => {
     managerWindow.show();
+    if (navigateTo) sendToWindow(managerWindow, 'manager-navigate', navigateTo);
     scheduleBroadcastDesktopState();
   });
   managerWindow.on('closed', () => {
     managerWindow = null;
+    // First time the user closes this window, tell them the app is still alive
+    // in the tray — otherwise it looks like it quit.
+    maybeShowTrayHint();
+  });
+
+  // Re-attach the Windows/Linux window menu, which is per-window rather than
+  // global, whenever the window is recreated.
+  installAppMenu({
+    managerWindow,
+    onOpenSettings: () => showManagerWindow('settings'),
+    onToggleOverlay: toggleOverlay,
+    onOpenDataFolder: openUserDataFolder,
+    onQuit: quitApp,
   });
 }
 
@@ -558,11 +779,41 @@ if (!singleInstanceLock) {
           nmElectronDir = unpackedElectron;
         }
       }
-      registerNativeMessagingHosts({
+      // Record the outcome. These writes used to fail with only a console.warn,
+      // leaving the extension unable to connect while the UI showed an eternal
+      // amber "Waiting for extension" with no explanation.
+      runtimeStatus.nativeMessaging = registerNativeMessagingHosts({
         electronDir: nmElectronDir,
         userDataDir: app.getPath('userData'),
         execPath: process.execPath,
       });
+
+      // Detect up front rather than at the moment the user pastes a key. On
+      // Linux without a running keyring daemon this is false, and SideFlow
+      // deliberately refuses to store keys in plaintext — so Settings needs to
+      // warn before the user types anything.
+      try {
+        runtimeStatus.secureStorage = {
+          available: safeStorage.isEncryptionAvailable(),
+          backend:
+            process.platform === 'linux' &&
+            typeof safeStorage.getSelectedStorageBackend === 'function'
+              ? safeStorage.getSelectedStorageBackend()
+              : null,
+        };
+      } catch {
+        runtimeStatus.secureStorage = { available: false, backend: null };
+      }
+
+      installAppMenu({
+        managerWindow,
+        onOpenSettings: () => showManagerWindow('settings'),
+        onToggleOverlay: toggleOverlay,
+        onOpenDataFolder: openUserDataFolder,
+        onQuit: quitApp,
+      });
+
+      createTray(trayHandlers);
 
       const initialProtocolArg = process.argv.find(
         (arg) => typeof arg === 'string' && arg.startsWith(`${APP_PROTOCOL}://`),
@@ -584,15 +835,7 @@ if (!singleInstanceLock) {
         return senderId != null && (senderId === overlayId || senderId === managerId);
       }
 
-      const registeredShortcut = globalShortcut.register('Control+Q', () => {
-        if (!overlayWindow) return;
-        const nextMode = overlayMode === 'collapsed' ? 'expanded' : 'collapsed';
-        overlayMode = nextMode;
-        notifyMode();
-      });
-      if (!registeredShortcut) {
-        console.warn('[SideFlow] Global shortcut Control+Q could not be registered.');
-      }
+      registerToggleShortcut(desktopStore.getState().preferences?.toggleShortcut);
 
       ipcMain.handle('desktop-launch-orb', (event) => {
         if (!isTrustedSender(event)) return;
@@ -622,25 +865,19 @@ if (!singleInstanceLock) {
         if (!isTrustedSender(event)) return null;
         return getExpansionInfo();
       });
-      ipcMain.handle('overlay-prepare-expand', (event) => {
-        if (!isTrustedSender(event)) return;
-        if (!overlayWindow) return;
-        setExpandedBounds();
-        notifyBoundsChanged();
-      });
+      // These are acknowledgements, not commands. Main already owns the mode;
+      // the renderer reports that its animation is done so the window can be
+      // reconciled. Both are idempotent so a duplicate ack is harmless.
       ipcMain.on('overlay-expand', (event) => {
         if (!isTrustedSender(event)) return;
-        resizeOverlayToMode('expanded');
+        if (overlayMode === 'expanded') return;
+        requestExpand();
       });
       ipcMain.on('overlay-collapse', (event) => {
         if (!isTrustedSender(event)) return;
+        clearTimeout(collapseWatchdog);
+        collapseWatchdog = null;
         resizeOverlayToMode('collapsed');
-      });
-
-      ipcMain.handle('overlay-get-state', (event) => {
-        if (!isTrustedSender(event)) return null;
-        const bounds = overlayWindow?.getBounds() ?? { x: 0, y: 0 };
-        return { mode: overlayMode, x: bounds.x, y: bounds.y };
       });
 
       ipcMain.handle('overlay-move', (event, coords) => {
@@ -683,14 +920,51 @@ if (!singleInstanceLock) {
 
       ipcMain.handle('desktop-get-state', (event) => {
         if (!isTrustedSender(event)) return null;
-        return desktopStore.getPublicState();
+        return { ...desktopStore.getPublicState(), runtime: runtimeStatus };
+      });
+
+      ipcMain.handle('desktop-set-shortcut', (event, payload) => {
+        if (!isTrustedSender(event)) return null;
+        const accelerator =
+          typeof payload?.accelerator === 'string' ? payload.accelerator.trim() : '';
+        registerToggleShortcut(accelerator || DEFAULT_SHORTCUT);
+        // Persist whatever was asked for even if registration failed, so the
+        // choice survives a restart where the conflicting app may not be running.
+        const state = desktopStore.setPreferences({
+          toggleShortcut: accelerator || DEFAULT_SHORTCUT,
+        });
+        scheduleBroadcastDesktopState();
+        return { ...state, runtime: runtimeStatus };
+      });
+
+      ipcMain.handle('desktop-open-user-data', (event) => {
+        if (!isTrustedSender(event)) return;
+        openUserDataFolder();
+      });
+
+      ipcMain.on('overlay-open-settings', (event) => {
+        if (!isTrustedSender(event)) return;
+        showManagerWindow('settings');
       });
 
       ipcMain.handle('desktop-save-api-key', (event, payload) => {
         if (!isTrustedSender(event)) return null;
-        const state = desktopStore.saveApiKey(payload ?? {});
+        // Returns { state, result }: saving genuinely fails when the OS keychain
+        // is unavailable, and the UI has to be able to say so rather than
+        // silently showing the provider as still unconfigured.
+        const outcome = desktopStore.saveApiKey(payload ?? {});
         scheduleBroadcastDesktopState();
-        return state;
+        return { ...outcome, state: { ...outcome.state, runtime: runtimeStatus } };
+      });
+
+      ipcMain.handle('desktop-set-provider-config', (event, payload) => {
+        if (!isTrustedSender(event)) return null;
+        const state = desktopStore.setProviderConfig(payload ?? {});
+        // A changed Ollama base URL means the previously pinned model is on the
+        // old host; reconcile so keep-alive targets the right one.
+        syncOllamaRuntime();
+        scheduleBroadcastDesktopState();
+        return { ...state, runtime: runtimeStatus };
       });
 
       ipcMain.handle('desktop-remove-api-key', (event, payload) => {
@@ -768,13 +1042,6 @@ if (!singleInstanceLock) {
         activeAssistantAbort?.abort();
       });
 
-      ipcMain.handle('desktop-clear-sideflow-chat', (event, payload) => {
-        if (!isTrustedSender(event)) return null;
-        const state = desktopStore.clearSideflowChatForConversation(payload ?? {});
-        scheduleBroadcastDesktopState();
-        return state;
-      });
-
       ipcMain.handle('desktop-start-sideflow-chat', (event, payload) => {
         if (!isTrustedSender(event)) return null;
         const state = desktopStore.startNewSideflowChat(payload ?? {});
@@ -810,13 +1077,16 @@ if (!singleInstanceLock) {
       screen.on('display-added', reclampToWorkArea);
 
       app.on('activate', () => {
-        if (!managerWindow) createManagerWindow();
         showManagerWindow();
         focusOrb();
       });
 
       app.on('before-quit', (event) => {
+        isQuitting = true;
         saveState();
+        // The state write is debounced; force the last one out before exiting.
+        desktopStore.flushPersist();
+        destroyTray();
         if (wsServer) {
           wsServer.close();
           wsServer = null;
@@ -843,9 +1113,10 @@ if (!singleInstanceLock) {
     globalShortcut.unregisterAll();
   });
 
-  app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') {
-      app.quit();
-    }
-  });
+  // Never auto-quit. SideFlow lives in the tray on every platform, and the
+  // overlay is frameless + skipTaskbar, so quitting when the last window closes
+  // would make closing the manager window terminate the app while the user was
+  // still expecting the shortcut to work. Quit is an explicit action now:
+  // tray > Quit, the File/App menu, or Cmd+Q.
+  app.on('window-all-closed', () => {});
 }

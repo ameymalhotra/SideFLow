@@ -235,14 +235,40 @@ export function Onboarding({ desktopState, setDesktopState, reportError }: Onboa
                           type="button"
                           className="w-full rounded-2xl border border-white/12 bg-white/[0.08] px-4 py-3 text-[13px] text-white transition-colors hover:bg-white/[0.12]"
                           onClick={async () => {
-                            if (!providerId || !apiKey.trim()) return;
+                            if (!providerId) return;
+                            const key = apiKey.trim();
+                            const baseUrl = apiBaseUrl.trim();
+                            // Allow saving with either a key or just a base URL.
+                            // Ollama and Custom need no key at all, and requiring
+                            // one made a custom endpoint impossible to configure.
+                            if (!key && !baseUrl) return;
                             try {
-                              const nextState = await window.electronAPI?.saveApiKey?.({
+                              if (!key) {
+                                const nextState = await window.electronAPI?.setProviderConfig?.({
+                                  providerId,
+                                  apiBaseUrl: baseUrl,
+                                });
+                                if (nextState) setDesktopState(nextState);
+                                return;
+                              }
+                              const outcome = await window.electronAPI?.saveApiKey?.({
                                 providerId,
-                                apiKey: apiKey.trim(),
-                                apiBaseUrl: apiBaseUrl.trim(),
+                                apiKey: key,
+                                apiBaseUrl: baseUrl,
                               });
-                              if (nextState) setDesktopState(nextState);
+                              if (outcome?.state) setDesktopState(outcome.state);
+                              // Saving can genuinely fail — most often because the
+                              // OS keychain is unavailable. Say so instead of
+                              // clearing the field and showing "Missing".
+                              if (outcome && !outcome.result.ok) {
+                                reportError(
+                                  'Save provider key failed',
+                                  new Error(
+                                    outcome.result.message ?? 'Could not save the API key.',
+                                  ),
+                                );
+                                return;
+                              }
                               setApiKey('');
                             } catch (e) {
                               reportError('Save provider key failed', e);

@@ -12,7 +12,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
     return () => ipcRenderer.removeListener('focus-input', handler);
   },
   getExpansionInfo: () => ipcRenderer.invoke('overlay-get-expansion-info'),
-  prepareExpand: () => ipcRenderer.invoke('overlay-prepare-expand'),
   expandOverlay: () => ipcRenderer.send('overlay-expand'),
   collapseOverlay: () => ipcRenderer.send('overlay-collapse'),
   moveOverlay: (x, y) => ipcRenderer.invoke('overlay-move', { x, y }),
@@ -35,6 +34,15 @@ contextBridge.exposeInMainWorld('electronAPI', {
     return () => ipcRenderer.removeListener('models-state', handler);
   },
   getDesktopState: () => ipcRenderer.invoke('desktop-get-state'),
+  setProviderConfig: (payload) => ipcRenderer.invoke('desktop-set-provider-config', payload),
+  setShortcut: (accelerator) => ipcRenderer.invoke('desktop-set-shortcut', { accelerator }),
+  openUserDataFolder: () => ipcRenderer.invoke('desktop-open-user-data'),
+  openSettings: () => ipcRenderer.send('overlay-open-settings'),
+  onManagerNavigate: (cb) => {
+    const handler = (_event, target) => cb(target);
+    ipcRenderer.on('manager-navigate', handler);
+    return () => ipcRenderer.removeListener('manager-navigate', handler);
+  },
   saveApiKey: (payload) => ipcRenderer.invoke('desktop-save-api-key', payload),
   removeApiKey: (providerId) => ipcRenderer.invoke('desktop-remove-api-key', { providerId }),
   saveModel: (payload) => ipcRenderer.invoke('desktop-save-model', payload),
@@ -46,8 +54,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   setPreferences: (payload) => ipcRenderer.invoke('desktop-set-preferences', payload),
   askAssistant: (payload) => ipcRenderer.invoke('assistant-ask', payload),
   cancelAssistant: () => ipcRenderer.send('assistant-cancel'),
-  clearSideflowChat: (conversationId) =>
-    ipcRenderer.invoke('desktop-clear-sideflow-chat', { conversationId }),
   startSideflowChat: (conversationId) =>
     ipcRenderer.invoke('desktop-start-sideflow-chat', { conversationId }),
   setActiveSideflowChat: (conversationId, chatId) =>

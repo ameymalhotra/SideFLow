@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { app, safeStorage } = require('electron');
+const { DEFAULT_SHORTCUT } = require('./constants');
 
 const PROVIDER_CATALOG = [
   { id: 'openai', label: 'OpenAI', needsKey: true },
@@ -22,10 +23,14 @@ const DEFAULT_STATE = {
   activeSideflowChatByConversation: {},
   activeConversationId: null,
   preferences: {
-    /** When false, the floating orb is hidden while collapsed; use Ctrl+Q to open the chat panel. */
+    /** When false, the floating orb is hidden while collapsed; the shortcut still opens the panel. */
     showFloatingOrb: true,
     /** Set once the user finishes first-time setup so the checklist stops showing on the dashboard. */
     setupChecklistDismissed: false,
+    /** Set after the one-time "SideFlow is running in the tray" notification. */
+    trayHintShown: false,
+    /** Global accelerator that shows/hides the overlay. */
+    toggleShortcut: DEFAULT_SHORTCUT,
   },
   onboarding: {
     completed: false,
@@ -42,17 +47,43 @@ const DEFAULT_STATE = {
   },
 };
 
-function getStatePath() {
-  return path.join(app.getPath('userData'), 'desktop-state.json');
+/**
+ * Where state lives, and how secrets are encrypted.
+ *
+ * These are parameters rather than direct `app`/`safeStorage` calls so the store
+ * can be exercised without an Electron runtime. Outside Electron,
+ * `require('electron')` resolves to a shim that exports the path of the Electron
+ * binary as a string, so `app` would be undefined and every call site would fail
+ * at run time rather than at import.
+ *
+ * @typedef {{
+ *   userDataDir: string,
+ *   secureStorage: {
+ *     isEncryptionAvailable: () => boolean,
+ *     encryptString: (value: string) => Buffer,
+ *     decryptString: (value: Buffer) => string,
+ *   },
+ * }} StoreEnvironment
+ */
+
+/**
+ * Fill in whatever the caller did not provide. Resolved lazily and per-key so
+ * that a fully-specified environment never touches `app` at all — outside
+ * Electron there is no `app` to touch.
+ *
+ * @param {Partial<StoreEnvironment>} [environment]
+ * @returns {StoreEnvironment}
+ */
+function resolveEnvironment(environment = {}) {
+  return {
+    userDataDir: environment.userDataDir ?? app.getPath('userData'),
+    secureStorage: environment.secureStorage ?? safeStorage,
+  };
 }
 
-function getSecretsPath() {
-  return path.join(app.getPath('userData'), 'desktop-secrets.bin');
-}
-
-function getBridgeTokenPath() {
-  return path.join(app.getPath('userData'), 'bridge-token.json');
-}
+const stateFile = (dir) => path.join(dir, 'desktop-state.json');
+const secretsFile = (dir) => path.join(dir, 'desktop-secrets.bin');
+const bridgeTokenFile = (dir) => path.join(dir, 'bridge-token.json');
 
 function cloneDefaultState() {
   return JSON.parse(JSON.stringify(DEFAULT_STATE));
@@ -68,20 +99,48 @@ function readJSON(filePath, fallback) {
 
 const SENSITIVE_SUFFIXES = ['secrets.bin', 'bridge-token.json'];
 
-function writeJSON(filePath, value) {
+/** Trailing debounce for state writes. See `persist`. */
+const PERSIST_DEBOUNCE_MS = 500;
+
+/**
+ * Write JSON atomically: serialize to a temp file in the same directory, then
+ * rename over the target. Rename within a filesystem is atomic, so a crash or
+ * power loss mid-write leaves either the old file or the new one — never a
+ * truncated one.
+ *
+ * This matters because `readJSON` falls back to defaults on a parse error. A
+ * torn write of desktop-state.json therefore did not degrade gracefully; it
+ * silently discarded every conversation, model and provider the user had.
+ *
+ * `pretty` is off for the main state file, which can reach several MB of
+ * scraped transcripts, and on for the small credential files that a human may
+ * need to inspect.
+ */
+function writeJSON(filePath, value, { pretty = false } = {}) {
+  const isSensitive = SENSITIVE_SUFFIXES.some((s) => filePath.endsWith(s));
+  const mode = isSensitive ? 0o600 : 0o644;
+  const tmpPath = `${filePath}.${process.pid}.tmp`;
   try {
-    const isSensitive = SENSITIVE_SUFFIXES.some((s) => filePath.endsWith(s));
-    fs.writeFileSync(filePath, JSON.stringify(value, null, 2), {
+    fs.writeFileSync(tmpPath, JSON.stringify(value, null, pretty ? 2 : 0), {
       encoding: 'utf8',
-      mode: isSensitive ? 0o600 : 0o644,
+      mode,
     });
+    fs.renameSync(tmpPath, filePath);
   } catch (err) {
     console.error('[SideFlow] writeJSON failed:', filePath, err);
+    try {
+      fs.unlinkSync(tmpPath);
+    } catch {
+      // Nothing to clean up.
+    }
   }
 }
 
-function getOrCreateBridgeToken() {
-  const tokenPath = getBridgeTokenPath();
+/**
+ * @param {string} [userDataDir]
+ */
+function getOrCreateBridgeToken(userDataDir = app.getPath('userData')) {
+  const tokenPath = bridgeTokenFile(userDataDir);
   try {
     const stored = JSON.parse(fs.readFileSync(tokenPath, 'utf8'));
     if (typeof stored.token === 'string' && stored.token.length >= 32) {
@@ -89,7 +148,7 @@ function getOrCreateBridgeToken() {
     }
   } catch {}
   const token = crypto.randomBytes(32).toString('hex');
-  writeJSON(tokenPath, { token, createdAt: Date.now() });
+  writeJSON(tokenPath, { token, createdAt: Date.now() }, { pretty: true });
   return token;
 }
 
@@ -264,37 +323,37 @@ function normalizeState(raw) {
         : null,
     lastError: typeof raw?.extension?.lastError === 'string' ? raw.extension.lastError : null,
   };
+  // Whitelist. Anything not listed here is dropped, which is what keeps a
+  // hand-edited or downgraded state file from injecting unknown keys.
+  // Adding a preference means editing this AND `setPreferences`.
   state.preferences = {
     showFloatingOrb:
       typeof raw?.preferences?.showFloatingOrb === 'boolean'
         ? raw.preferences.showFloatingOrb
         : true,
     setupChecklistDismissed: Boolean(raw?.preferences?.setupChecklistDismissed),
+    trayHintShown: Boolean(raw?.preferences?.trayHintShown),
+    toggleShortcut:
+      typeof raw?.preferences?.toggleShortcut === 'string' && raw.preferences.toggleShortcut.trim()
+        ? raw.preferences.toggleShortcut.trim()
+        : DEFAULT_SHORTCUT,
   };
   return state;
 }
 
-function encryptString(value) {
-  if (!safeStorage.isEncryptionAvailable()) {
+function encryptString(secureStorage_, value) {
+  if (!secureStorage_.isEncryptionAvailable()) {
     return null;
   }
-  return safeStorage.encryptString(value).toString('base64');
+  return secureStorage_.encryptString(value).toString('base64');
 }
 
-function decryptString(value) {
+function decryptString(secureStorage_, value) {
   if (!value) return '';
-  if (!safeStorage.isEncryptionAvailable()) {
+  if (!secureStorage_.isEncryptionAvailable()) {
     return '';
   }
-  return safeStorage.decryptString(Buffer.from(value, 'base64'));
-}
-
-function readSecrets() {
-  return readJSON(getSecretsPath(), {});
-}
-
-function writeSecrets(value) {
-  writeJSON(getSecretsPath(), value);
+  return secureStorage_.decryptString(Buffer.from(value, 'base64'));
 }
 
 function providerLabelFor(providerId) {
@@ -324,12 +383,64 @@ function resolveActiveSideflowChat(state, conversationId) {
   return threadsForConversation(state, conversationId)[0] ?? null;
 }
 
-function createDesktopStateStore() {
-  let state = normalizeState(readJSON(getStatePath(), cloneDefaultState()));
+/**
+ * @param {Partial<StoreEnvironment>} [environment] - defaults to the real
+ *   Electron user-data directory and OS keychain.
+ */
+function createDesktopStateStore(environment) {
+  const { userDataDir, secureStorage: secureStore } = resolveEnvironment(environment);
+
+  // Electron normally creates userData for us, but not on a first run with a
+  // relocated path, and never for a caller that supplied its own directory.
+  // Without this every write fails to a log line nobody reads.
+  try {
+    fs.mkdirSync(userDataDir, { recursive: true });
+  } catch (err) {
+    console.error('[SideFlow] Could not create the user data directory:', userDataDir, err);
+  }
+
+  const statePath = stateFile(userDataDir);
+  const secretsPath = secretsFile(userDataDir);
+
+  const readSecrets = () => readJSON(secretsPath, {});
+  const writeSecrets = (value) => writeJSON(secretsPath, value);
+
+  let state = normalizeState(readJSON(statePath, cloneDefaultState()));
+
+  /**
+   * Persist state to disk, debounced.
+   *
+   * The write is a full serialization of every scraped conversation (up to 200
+   * messages each), and it used to run synchronously on the main thread on
+   * every extension ping — every 20 seconds — on every chat update while the
+   * user types in their browser, and twice per assistant turn. That is enough
+   * to stutter the UI during active scraping.
+   *
+   * Coalescing is safe because `state` is always read from memory; the file is
+   * only the durable copy. `flushPersist` forces it out before quit.
+   */
+  let persistTimer = null;
+
+  const writeStateNow = () => {
+    if (persistTimer) {
+      clearTimeout(persistTimer);
+      persistTimer = null;
+    }
+    writeJSON(statePath, state);
+  };
 
   const persist = () => {
-    writeJSON(getStatePath(), state);
+    if (persistTimer) return;
+    persistTimer = setTimeout(() => {
+      persistTimer = null;
+      writeJSON(statePath, state);
+    }, PERSIST_DEBOUNCE_MS);
+    // Don't let a pending write keep the process alive at exit.
+    persistTimer.unref?.();
   };
+
+  /** Synchronous flush, for `before-quit`. */
+  const flushPersist = () => writeStateNow();
 
   const getState = () => state;
 
@@ -351,18 +462,40 @@ function createDesktopStateStore() {
     return getPublicState();
   };
 
-  const saveApiKey = ({ providerId, apiKey, apiBaseUrl = '' }) => {
-    if (typeof providerId !== 'string' || typeof apiKey !== 'string') return getPublicState();
+  /**
+   * Persist a provider's API key, and optionally its base URL.
+   *
+   * Returns `{ state, result }` rather than bare state: saving can fail in a way
+   * the user needs told about — specifically when the OS keychain is
+   * unavailable, which is common on Linux without a running keyring daemon.
+   * SideFlow refuses to fall back to storing a key in plaintext, so the caller
+   * has to be able to say why the key did not stick.
+   *
+   * @param {{ providerId?: string, apiKey?: string, apiBaseUrl?: string }} payload
+   */
+  const saveApiKey = ({ providerId, apiKey, apiBaseUrl }) => {
+    if (typeof providerId !== 'string' || typeof apiKey !== 'string') {
+      return { state: getPublicState(), result: { ok: false, code: 'invalid_payload' } };
+    }
     const catalogEntry = PROVIDER_CATALOG.find((provider) => provider.id === providerId);
+    const existing = state.providers.find((provider) => provider.id === providerId);
     const trimmedApiKey = apiKey.trim();
-    const encryptedApiKey = trimmedApiKey.length > 0 ? encryptString(trimmedApiKey) : '';
+    const encryptedApiKey =
+      trimmedApiKey.length > 0 ? encryptString(secureStore, trimmedApiKey) : '';
     const secureStorageUnavailable = trimmedApiKey.length > 0 && encryptedApiKey == null;
     const now = Date.now();
+
+    // Preserve the stored base URL when the caller does not supply one. This
+    // used to default to '', so saving a key after configuring a custom
+    // endpoint silently erased the endpoint.
+    const nextBaseUrl =
+      typeof apiBaseUrl === 'string' ? apiBaseUrl.trim() : (existing?.apiBaseUrl ?? '');
+
     const providers = state.providers.filter((provider) => provider.id !== providerId);
     providers.push({
       id: providerId,
       label: catalogEntry?.label ?? providerId,
-      apiBaseUrl,
+      apiBaseUrl: nextBaseUrl,
       needsKey: catalogEntry?.needsKey ?? true,
       keyConfigured: !secureStorageUnavailable && trimmedApiKey.length > 0,
       status: secureStorageUnavailable
@@ -385,6 +518,55 @@ function createDesktopStateStore() {
       delete secrets[providerId];
     }
     writeSecrets(secrets);
+    persist();
+
+    return {
+      state: getPublicState(),
+      result: secureStorageUnavailable
+        ? {
+            ok: false,
+            code: 'secure_storage_unavailable',
+            message:
+              'Your OS keychain is unavailable, so the key was not saved. ' +
+              'SideFlow will not store API keys in plaintext.',
+          }
+        : { ok: true, code: 'saved' },
+    };
+  };
+
+  /**
+   * Set a provider's base URL without touching its stored key.
+   *
+   * Needed because base URL used to be settable only as a side effect of saving
+   * an API key, and both callers refused to submit an empty key. That made the
+   * Custom provider unreachable (it has no default base URL) and made Ollama on
+   * a non-default host unconfigurable — neither of them requires a key at all.
+   *
+   * @param {{ providerId?: string, apiBaseUrl?: string }} payload
+   */
+  const setProviderConfig = ({ providerId, apiBaseUrl }) => {
+    if (typeof providerId !== 'string' || !providerId) return getPublicState();
+    const catalogEntry = PROVIDER_CATALOG.find((provider) => provider.id === providerId);
+    if (!catalogEntry) return getPublicState();
+
+    const existing = state.providers.find((provider) => provider.id === providerId);
+    const nextBaseUrl =
+      typeof apiBaseUrl === 'string' ? apiBaseUrl.trim() : (existing?.apiBaseUrl ?? '');
+
+    const providers = state.providers.filter((provider) => provider.id !== providerId);
+    providers.push({
+      ...(existing ?? {
+        id: providerId,
+        label: catalogEntry.label,
+        needsKey: catalogEntry.needsKey,
+        keyConfigured: false,
+        status: catalogEntry.needsKey ? 'needs_key' : 'ready',
+      }),
+      apiBaseUrl: nextBaseUrl,
+      updatedAt: Date.now(),
+    });
+
+    state = normalizeState({ ...state, providers });
     persist();
     return getPublicState();
   };
@@ -582,7 +764,7 @@ function createDesktopStateStore() {
 
   const getApiKeyForProvider = (providerId) => {
     const secrets = readSecrets();
-    return decryptString(secrets[providerId] ?? '');
+    return decryptString(secureStore, secrets[providerId] ?? '');
   };
 
   const replaceSideflowChats = (chats) => {
@@ -686,6 +868,11 @@ function createDesktopStateStore() {
     return getPublicState();
   };
 
+  /**
+   * NOTE: a new preference has to be added in TWO places — here and in the
+   * whitelist inside `normalizeState`. Adding it to only one silently drops
+   * the value, either on write or on the next load.
+   */
   const setPreferences = (patch) => {
     if (!patch || typeof patch !== 'object') return getPublicState();
     const next = { ...state.preferences };
@@ -694,6 +881,12 @@ function createDesktopStateStore() {
     }
     if (typeof patch.setupChecklistDismissed === 'boolean') {
       next.setupChecklistDismissed = patch.setupChecklistDismissed;
+    }
+    if (typeof patch.trayHintShown === 'boolean') {
+      next.trayHintShown = patch.trayHintShown;
+    }
+    if (typeof patch.toggleShortcut === 'string') {
+      next.toggleShortcut = patch.toggleShortcut.trim();
     }
     state = normalizeState({ ...state, preferences: next });
     persist();
@@ -723,6 +916,8 @@ function createDesktopStateStore() {
     setActiveSideflowChat,
     deleteSideflowChat,
     setPreferences,
+    setProviderConfig,
+    flushPersist,
   };
 }
 

@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { MessageSquarePlus, Send, Square, X } from 'lucide-react';
+import { MessageSquarePlus, Send, Settings, Square, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AssistantStream } from '../../hooks/useAssistantStream';
+import { formatAccelerator } from '../../lib/format';
 import { DUR, EASE_OUT } from '../../lib/motion';
 import { ContextPicker } from './ContextPicker';
 import { MessageBubble } from './MessageBubble';
@@ -19,6 +20,8 @@ export interface PanelContentProps {
   sourceGenerating: boolean;
   modelsState: ModelsState;
   showFloatingOrb: boolean;
+  /** Electron accelerator currently registered for show/hide. */
+  toggleShortcut: string;
   onCollapse: () => void;
   assistant: AssistantStream;
 }
@@ -40,6 +43,7 @@ export function PanelContent({
   sourceGenerating,
   modelsState,
   showFloatingOrb,
+  toggleShortcut,
   onCollapse,
   assistant,
 }: PanelContentProps) {
@@ -157,6 +161,21 @@ export function PanelContent({
             }}
           >
             <MessageSquarePlus size={14} />
+          </button>
+          {/* The overlay previously had no route to settings at all, while the
+              missing-API-key error told the user to go there. */}
+          <button
+            type="button"
+            data-no-window-drag
+            className="ring-focus-soft grid h-8 w-8 place-items-center rounded-full border border-[color:var(--sf-border-soft)] bg-[color:var(--sf-surface-soft)] text-[color:var(--sf-text-2)] transition-all duration-200 ease-out hover:border-white/25 hover:bg-white/15 hover:text-[color:var(--sf-text)]"
+            aria-label="Open SideFlow settings"
+            title="Settings"
+            onClick={(e) => {
+              e.stopPropagation();
+              window.electronAPI?.openSettings?.();
+            }}
+          >
+            <Settings size={14} />
           </button>
           <button
             type="button"
@@ -318,7 +337,7 @@ export function PanelContent({
           <div className="min-w-0 flex-1 text-micro leading-tight text-[color:var(--sf-muted)]">
             <span className="mr-3 inline">
               <span className="rounded border border-[color:var(--sf-border-soft)] bg-[color:var(--sf-surface-soft)] px-1.5 py-0.5">
-                Ctrl+Q
+                {formatAccelerator(toggleShortcut)}
               </span>{' '}
               {showFloatingOrb ? 'toggle' : 'close'}
             </span>

@@ -32,6 +32,7 @@ export default function OverlayApp() {
     selectedId: null,
   });
   const [showFloatingOrb, setShowFloatingOrb] = useState(true);
+  const [toggleShortcut, setToggleShortcut] = useState('CommandOrControl+Shift+Space');
   const [collapsing, setCollapsing] = useState(false);
   const [pinnedOrb, setPinnedOrb] = useState<{
     left: number;
@@ -91,7 +92,13 @@ export default function OverlayApp() {
   // now-larger window, then flip to expanded so the panel morphs straight out of
   // the orb. Shared by click-to-open and the Ctrl+Q / focusOrb IPC path.
   const expand = useCallback(async () => {
-    if (openingRef.current || overlayModeRef.current === 'expanded') return;
+    if (openingRef.current) return;
+    // Already expanded: still acknowledge, so main can reconcile if it thinks
+    // otherwise. Silently returning here is what used to let the two desync.
+    if (overlayModeRef.current === 'expanded') {
+      window.electronAPI?.expandOverlay?.();
+      return;
+    }
     openingRef.current = true;
     try {
       const info = (await window.electronAPI?.getExpansionInfo?.()) ?? DEFAULT_EXPANSION;
@@ -103,11 +110,8 @@ export default function OverlayApp() {
         typeof window !== 'undefined' &&
         window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-      await Promise.race([
-        window.electronAPI?.prepareExpand?.() ?? Promise.resolve(),
-        new Promise((resolve) => window.setTimeout(resolve, 400)),
-      ]);
-
+      // No prepareExpand round-trip: main resizes the window before it notifies
+      // us, so the large window is already in place.
       if (!reduced) {
         setPinnedOrb({ left: info.orbLeft, top: info.orbTop });
         await nextTwoFrames();
@@ -178,7 +182,12 @@ export default function OverlayApp() {
     }
 
     const applyDesktopState = (s: DesktopState) => {
-      if (s?.preferences) setShowFloatingOrb(s.preferences.showFloatingOrb !== false);
+      if (s?.preferences) {
+        setShowFloatingOrb(s.preferences.showFloatingOrb !== false);
+        // Prefer the accelerator that actually registered over the stored
+        // preference, so the hint never advertises a dead shortcut.
+        setToggleShortcut(s.runtime?.shortcut.accelerator ?? s.preferences.toggleShortcut);
+      }
       if (Array.isArray(s?.conversations)) setConversations(s.conversations);
       if (Array.isArray(s?.sideflowChats)) setSideflowChats(s.sideflowChats);
       if (s?.activeSideflowChatByConversation) {
@@ -222,7 +231,13 @@ export default function OverlayApp() {
 
     if (window.electronAPI?.onOverlayBoundsChanged) {
       cleanups.push(
-        window.electronAPI.onOverlayBoundsChanged(() => {
+        window.electronAPI.onOverlayBoundsChanged((payload) => {
+          // Main is authoritative for the mode. If we disagree, adopt its view
+          // rather than leaving the window and the UI in different states.
+          if (payload?.mode && payload.mode !== overlayModeRef.current) {
+            if (payload.mode === 'expanded') void expandRef.current();
+            else collapseRef.current();
+          }
           requestAnimationFrame(() => {
             const root = document.getElementById('root');
             if (!root) return;
@@ -273,6 +288,7 @@ export default function OverlayApp() {
       sourceGenerating={sourceGenerating}
       modelsState={modelsState}
       showFloatingOrb={showFloatingOrb}
+      toggleShortcut={toggleShortcut}
       onCollapse={collapse}
       assistant={assistant}
     />

@@ -1,11 +1,11 @@
-import { Orbit, Settings, Trash2 } from 'lucide-react';
+import { Orbit, Pencil, Settings, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MainAppSidebar } from './components/manager/MainAppSidebar';
 import { OllamaModelPicker } from './components/manager/OllamaModelPicker';
 import { Onboarding } from './components/manager/Onboarding';
 import type { TabId } from './components/manager/types';
 import { DEFAULT_DESKTOP_STATE } from './lib/desktop-defaults';
-import { formatTimestamp } from './lib/format';
+import { formatAccelerator, formatTimestamp } from './lib/format';
 import { RichTextContent } from './lib/renderRichText';
 
 type SelectedDetail = { kind: 'synced' | 'sideflow'; id: string | null };
@@ -112,6 +112,11 @@ export default function ManagerApp() {
       ? 'bg-rose-300/80'
       : 'bg-amber-200/80';
 
+  // Render the shortcut that is actually registered, not a hardcoded string.
+  const shortcutLabel = formatAccelerator(
+    desktopState.runtime?.shortcut.accelerator ?? desktopState.preferences?.toggleShortcut,
+  );
+
   const launchOrbButtonLabel =
     desktopState.preferences?.showFloatingOrb !== false ? 'Focus Orb' : 'Open chat';
 
@@ -195,6 +200,61 @@ export default function ManagerApp() {
             >
               Dismiss
             </button>
+          </div>
+        ) : null}
+
+        {/* Runtime problems the user cannot otherwise see. Each of these used
+            to fail with nothing but a console warning, leaving a feature dead
+            while the UI looked fine. */}
+        {desktopState.runtime && !desktopState.runtime.secureStorage.available ? (
+          <div
+            role="alert"
+            className="mt-3 shrink-0 rounded-2xl border border-rose-400/35 bg-rose-500/15 px-4 py-3 text-[13px] text-rose-100"
+          >
+            <div className="font-medium">Your OS keychain is unavailable</div>
+            <div className="mt-1 leading-snug text-rose-100/85">
+              SideFlow encrypts API keys with your system keychain and will not store them in
+              plaintext, so keys cannot be saved right now.
+              {desktopState.runtime.secureStorage.backend
+                ? ` Detected backend: ${desktopState.runtime.secureStorage.backend}.`
+                : ''}{' '}
+              On Linux this usually means no keyring daemon is running — installing
+              <code className="mx-1 rounded bg-black/25 px-1 font-mono">gnome-keyring</code>
+              or <code className="mx-1 rounded bg-black/25 px-1 font-mono">kwallet</code> fixes it.
+            </div>
+          </div>
+        ) : null}
+
+        {desktopState.runtime?.nativeMessaging &&
+        !desktopState.runtime.nativeMessaging.ok &&
+        desktopState.runtime.nativeMessaging.errors.length > 0 ? (
+          <div
+            role="alert"
+            className="mt-3 shrink-0 rounded-2xl border border-amber-300/35 bg-amber-400/10 px-4 py-3 text-[13px] text-amber-100"
+          >
+            <div className="font-medium">The browser extension cannot connect</div>
+            <div className="mt-1 leading-snug text-amber-100/85">
+              SideFlow could not register its native messaging host, so the extension will never
+              reach the desktop app.
+            </div>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-[12px] text-amber-100/75">
+              {desktopState.runtime.nativeMessaging.errors.map((message) => (
+                <li key={message}>{message}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
+        {desktopState.runtime?.shortcut && !desktopState.runtime.shortcut.registered ? (
+          <div
+            role="alert"
+            className="mt-3 shrink-0 rounded-2xl border border-amber-300/35 bg-amber-400/10 px-4 py-3 text-[13px] text-amber-100"
+          >
+            <span className="font-medium">
+              {formatAccelerator(desktopState.runtime.shortcut.accelerator)}
+            </span>{' '}
+            could not be registered — another application already owns it. Choose a different
+            shortcut in Settings.
           </div>
         ) : null}
 
@@ -670,9 +730,9 @@ export default function ManagerApp() {
                   <p className="mt-2 max-w-[80ch] text-[12px] leading-relaxed text-[color:var(--sf-text-2)]">
                     Choose how you open the on-screen chat. The global shortcut{' '}
                     <span className="rounded border border-white/12 bg-white/[0.06] px-1.5 py-0.5 text-[11px] text-[color:var(--sf-text)]">
-                      Ctrl+Q
+                      {shortcutLabel}
                     </span>{' '}
-                    (Control+Q, including on macOS) toggles the chat panel.
+                    toggles the chat panel.
                   </p>
                   <div className="mt-4 space-y-3">
                     <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 transition-colors hover:bg-white/[0.06]">
@@ -695,7 +755,8 @@ export default function ManagerApp() {
                       <div>
                         <div className="text-[13px] text-white">Floating orb</div>
                         <div className="mt-1 text-[12px] leading-relaxed text-[color:var(--sf-text-2)]">
-                          Keep the small orb on screen. Click it or use Ctrl+Q to expand the chat.
+                          Keep the small orb on screen. Click it or press {shortcutLabel} to expand
+                          the chat.
                         </div>
                       </div>
                     </label>
@@ -719,8 +780,8 @@ export default function ManagerApp() {
                       <div>
                         <div className="text-[13px] text-white">Keyboard shortcut only</div>
                         <div className="mt-1 text-[12px] leading-relaxed text-[color:var(--sf-text-2)]">
-                          Hide the orb when the chat is closed. Press Ctrl+Q to open or close the
-                          chat panel.
+                          Hide the orb when the chat is closed. Press {shortcutLabel} to open or
+                          close the chat panel.
                         </div>
                       </div>
                     </label>
@@ -736,31 +797,59 @@ export default function ManagerApp() {
                         const configured = desktopState.providers.find(
                           (item) => item.id === provider.id,
                         );
+                        const keychainFailed = configured?.status === 'secure_storage_unavailable';
                         return (
                           <div
                             key={provider.id}
                             className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3"
                           >
-                            <div>
+                            <div className="min-w-0">
                               <div className="text-[14px] text-white">{provider.label}</div>
                               <div className="mt-1 text-[12px] text-[color:var(--sf-text-2)]">
-                                {configured?.keyConfigured
-                                  ? 'API key stored locally'
-                                  : provider.needsKey
-                                    ? 'No API key configured'
-                                    : 'Key optional'}
+                                {keychainFailed
+                                  ? 'Your OS keychain is unavailable, so the key was not saved'
+                                  : configured?.keyConfigured
+                                    ? 'API key stored locally'
+                                    : provider.needsKey
+                                      ? 'No API key configured'
+                                      : 'Key optional'}
                               </div>
+                              {/* The stored base URL used to be invisible and
+                                  uneditable once saved, which made a wrong one
+                                  impossible to diagnose. */}
+                              {configured?.apiBaseUrl ? (
+                                <div className="mt-1 truncate font-mono text-[11px] text-[color:var(--sf-text-2)]">
+                                  {configured.apiBaseUrl}
+                                </div>
+                              ) : null}
                             </div>
-                            <div className="flex items-center gap-2">
+                            <div className="flex shrink-0 items-center gap-2">
                               <div
                                 className={
-                                  configured?.keyConfigured
-                                    ? 'rounded-full border border-emerald-200/20 bg-emerald-300/10 px-3 py-1 text-[11px] text-white'
-                                    : 'rounded-full border border-white/12 bg-white/10 px-3 py-1 text-[11px] text-[color:var(--sf-text-2)]'
+                                  keychainFailed
+                                    ? 'rounded-full border border-rose-200/25 bg-rose-300/10 px-3 py-1 text-[11px] text-rose-100'
+                                    : configured?.keyConfigured
+                                      ? 'rounded-full border border-emerald-200/20 bg-emerald-300/10 px-3 py-1 text-[11px] text-white'
+                                      : 'rounded-full border border-white/12 bg-white/10 px-3 py-1 text-[11px] text-[color:var(--sf-text-2)]'
                                 }
                               >
-                                {configured?.keyConfigured ? 'Configured' : 'Missing'}
+                                {keychainFailed
+                                  ? 'Keychain unavailable'
+                                  : configured?.keyConfigured
+                                    ? 'Configured'
+                                    : 'Missing'}
                               </div>
+                              <button
+                                type="button"
+                                title="Edit base URL"
+                                className="grid h-8 w-8 place-items-center rounded-full border border-white/12 bg-white/10 text-[color:var(--sf-text-2)] hover:bg-white/14"
+                                onClick={() => {
+                                  setProviderId(provider.id);
+                                  setApiBaseUrl(configured?.apiBaseUrl ?? '');
+                                }}
+                              >
+                                <Pencil size={13} />
+                              </button>
                               {configured?.keyConfigured ? (
                                 <button
                                   type="button"
@@ -833,14 +922,37 @@ export default function ManagerApp() {
                           type="button"
                           className="w-full rounded-2xl border border-blue-100/20 bg-[linear-gradient(145deg,rgba(121,182,255,0.86),rgba(127,147,255,0.82))] px-4 py-3 text-[13px] text-white transition-all duration-200 hover:brightness-110"
                           onClick={async () => {
-                            if (!providerId || !apiKey.trim()) return;
+                            if (!providerId) return;
+                            const key = apiKey.trim();
+                            const baseUrl = apiBaseUrl.trim();
+                            // Allow saving with either a key or just a base URL.
+                            // Ollama and Custom need no key at all, and requiring
+                            // one made a custom endpoint impossible to configure.
+                            if (!key && !baseUrl) return;
                             try {
-                              const nextState = await window.electronAPI?.saveApiKey?.({
+                              if (!key) {
+                                const nextState = await window.electronAPI?.setProviderConfig?.({
+                                  providerId,
+                                  apiBaseUrl: baseUrl,
+                                });
+                                if (nextState) setDesktopState(nextState);
+                                return;
+                              }
+                              const outcome = await window.electronAPI?.saveApiKey?.({
                                 providerId,
-                                apiKey: apiKey.trim(),
-                                apiBaseUrl: apiBaseUrl.trim(),
+                                apiKey: key,
+                                apiBaseUrl: baseUrl,
                               });
-                              if (nextState) setDesktopState(nextState);
+                              if (outcome?.state) setDesktopState(outcome.state);
+                              // Saving can genuinely fail — most often because the
+                              // OS keychain is unavailable. Say so instead of
+                              // clearing the field and showing "Missing".
+                              if (outcome && !outcome.result.ok) {
+                                setUserError(
+                                  outcome.result.message ?? 'Could not save the API key.',
+                                );
+                                return;
+                              }
                               setApiKey('');
                             } catch (e) {
                               reportError('Save API key failed', e);
@@ -1049,8 +1161,8 @@ export default function ManagerApp() {
                           extension sync context.
                         </li>
                         <li>
-                          4. Open SideFlow chat from the orb or with Ctrl+Q (see SideFlow chat
-                          access above).
+                          4. Open SideFlow chat from the orb or with {shortcutLabel} (see SideFlow
+                          chat access above).
                         </li>
                       </ol>
                     </div>

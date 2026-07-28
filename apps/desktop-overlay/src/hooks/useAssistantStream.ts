@@ -186,6 +186,10 @@ export function useAssistantStream({
       const result = await window.electronAPI?.askAssistant?.({
         question,
         mode,
+        // Pin the turn to the conversation the user is actually looking at.
+        // Context switching is async, so without this a question sent right
+        // after a switch is answered against the previous conversation.
+        conversationId: activeConversationId,
       });
       if (result && !result.ok) {
         setMessages((prev) =>

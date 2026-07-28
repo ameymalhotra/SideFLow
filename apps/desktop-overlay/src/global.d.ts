@@ -78,10 +78,14 @@ interface DesktopState {
   activeSideflowChatByConversation: Record<string, string>;
   activeConversationId: string | null;
   preferences: {
-    /** When false, the floating orb is hidden while collapsed; open the chat with Ctrl+Q. */
+    /** When false, the floating orb is hidden while collapsed; the shortcut still opens the panel. */
     showFloatingOrb: boolean;
     /** Set once the user finishes first-time setup so the checklist stops showing on the dashboard. */
     setupChecklistDismissed: boolean;
+    /** Set after the one-time "SideFlow is running in the tray" notification. */
+    trayHintShown: boolean;
+    /** Electron accelerator that shows/hides the overlay. */
+    toggleShortcut: string;
   };
   onboarding: {
     completed: boolean;
@@ -97,6 +101,40 @@ interface DesktopState {
     lastError: string | null;
   };
   providerCatalog: ProviderCatalogEntry[];
+  /**
+   * How the app is actually running right now. Not persisted, re-derived on
+   * every launch — the difference between "the shortcut is configured" and
+   * "the shortcut actually registered", which used to be invisible.
+   */
+  runtime?: RuntimeStatus;
+}
+
+interface RuntimeStatus {
+  shortcut: {
+    accelerator: string | null;
+    registered: boolean;
+    /** 'already_taken' when another app owns the combination. */
+    error: string | null;
+  };
+  secureStorage: {
+    /** False on Linux without a keyring daemon. API keys cannot be stored at all. */
+    available: boolean;
+    /** Linux only, e.g. 'gnome_libsecret' / 'kwallet' / 'basic_text'. */
+    backend: string | null;
+  };
+  nativeMessaging: {
+    ok: boolean;
+    /** Manifest paths successfully written. */
+    written: string[];
+    errors: string[];
+  };
+}
+
+/** Envelope for operations that can fail in a way the user needs told about. */
+interface SaveResult {
+  ok: boolean;
+  code: string;
+  message?: string;
 }
 
 interface ElectronAPI {
@@ -112,7 +150,6 @@ interface ElectronAPI {
     originX: number;
     originY: number;
   }>;
-  prepareExpand?: () => Promise<void>;
   expandOverlay?: () => void;
   collapseOverlay?: () => void;
   moveOverlay?: (x: number, y: number) => Promise<{ x: number; y: number }>;
@@ -124,8 +161,19 @@ interface ElectronAPI {
   saveApiKey?: (payload: {
     providerId: string;
     apiKey: string;
+    /** Omit to preserve the stored value; pass '' to clear it. */
     apiBaseUrl?: string;
+  }) => Promise<{ state: DesktopState; result: SaveResult }>;
+  /** Set a provider's base URL without touching its stored key. */
+  setProviderConfig?: (payload: {
+    providerId: string;
+    apiBaseUrl: string;
   }) => Promise<DesktopState>;
+  setShortcut?: (accelerator: string) => Promise<DesktopState>;
+  openUserDataFolder?: () => Promise<void>;
+  /** Overlay -> main: bring up the manager window on the settings tab. */
+  openSettings?: () => void;
+  onManagerNavigate?: (cb: (target: 'settings' | 'dashboard') => void) => () => void;
   removeApiKey?: (providerId: string) => Promise<DesktopState>;
   saveModel?: (payload: {
     providerId: string;
@@ -150,6 +198,8 @@ interface ElectronAPI {
   setPreferences?: (payload: {
     showFloatingOrb?: boolean;
     setupChecklistDismissed?: boolean;
+    trayHintShown?: boolean;
+    toggleShortcut?: string;
   }) => Promise<DesktopState>;
   askAssistant?: (payload: {
     question: string;
@@ -157,7 +207,6 @@ interface ElectronAPI {
     mode?: 'regenerate';
   }) => Promise<{ ok: boolean; content: string; aborted?: boolean }>;
   cancelAssistant?: () => void;
-  clearSideflowChat?: (conversationId: string) => Promise<DesktopState>;
   startSideflowChat?: (
     conversationId: string,
   ) => Promise<DesktopState & { newSideflowChatId?: string }>;

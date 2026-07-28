@@ -11,7 +11,22 @@ const { streamInference } = require('./llm-inference');
 const NO_CHAT_CONTEXT_MESSAGE =
   'No captured chat is available yet. Open a supported page with the extension connected and let it sync context first.';
 
-function pickActiveConversation(state) {
+/**
+ * Resolve which scraped conversation this turn is about.
+ *
+ * When the caller names a conversation, that wins — and if it is gone, we return
+ * null rather than quietly answering about a different one. Switching context in
+ * the overlay is asynchronous, so a question sent right after a switch would
+ * otherwise be answered against the previous conversation with no indication
+ * anything was wrong.
+ *
+ * @param {object} state
+ * @param {string | null} [requestedId]
+ */
+function pickActiveConversation(state, requestedId) {
+  if (typeof requestedId === 'string' && requestedId) {
+    return state.conversations.find((item) => item.id === requestedId) ?? null;
+  }
   return (
     state.conversations.find((item) => item.id === state.activeConversationId) ??
     state.conversations[0] ??
@@ -58,14 +73,24 @@ function buildSideflowChat({ conversation, existingChat, chatId, question, fullT
  * @param {(error: string) => void} deps.onError       - terminal failure message
  * @param {() => void} deps.onSideflowChatPersisted    - hook to refresh listeners after persistence
  * @param {AbortSignal} [deps.signal]                  - cancels the stream mid-flight
- * @param {{ question?: unknown, mode?: 'regenerate' }} payload
- * @returns {Promise<{ ok: boolean, content: string, aborted?: boolean }>}
+ * @param {{ question?: unknown, conversationId?: string | null, mode?: 'regenerate' }} payload
+ * @returns {Promise<{ ok: boolean, content: string, aborted?: boolean, code?: string }>}
  */
 async function runAssistantTurn(
   { desktopStore, onChunk, onDone, onError, onSideflowChatPersisted, signal },
   payload,
 ) {
-  const conversation = pickActiveConversation(desktopStore.getState());
+  const safePayload = payload ?? {};
+  const requestedConversationId =
+    typeof safePayload.conversationId === 'string' ? safePayload.conversationId : null;
+  const conversation = pickActiveConversation(desktopStore.getState(), requestedConversationId);
+  if (!conversation && requestedConversationId) {
+    return {
+      ok: false,
+      code: 'conversation_changed',
+      content: 'That conversation is no longer available. Pick another source and try again.',
+    };
+  }
   if (
     !conversation ||
     !Array.isArray(conversation.messages) ||
@@ -74,7 +99,6 @@ async function runAssistantTurn(
     return { ok: false, content: NO_CHAT_CONTEXT_MESSAGE };
   }
 
-  const safePayload = payload ?? {};
   const question = typeof safePayload.question === 'string' ? safePayload.question.trim() : '';
   if (!question) {
     return { ok: false, content: 'No question provided.' };

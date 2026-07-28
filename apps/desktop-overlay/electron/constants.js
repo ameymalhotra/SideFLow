@@ -23,6 +23,15 @@ const AUTH_TIMEOUT_MS = 5000;
 
 const BROADCAST_DEBOUNCE_MS = 75;
 
+/**
+ * Default global shortcut to show/hide the overlay.
+ *
+ * Deliberately not Ctrl+Q: on Windows and Linux that is the conventional Quit
+ * accelerator, and registering it globally steals it from every other
+ * application on the system.
+ */
+const DEFAULT_SHORTCUT = 'CommandOrControl+Shift+Space';
+
 /** Backoff (ms) shared by the native host's WS client and the extension bridge. */
 const RECONNECT_DELAYS_MS = [1000, 2000, 5000, 10000, 30000];
 
@@ -38,5 +47,6 @@ module.exports = {
   ALLOWED_WS_SITES,
   AUTH_TIMEOUT_MS,
   BROADCAST_DEBOUNCE_MS,
+  DEFAULT_SHORTCUT,
   RECONNECT_DELAYS_MS,
 };
