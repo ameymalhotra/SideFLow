@@ -124,4 +124,4 @@ async function streamInference({
   return { text: fullResponse, aborted: false };
 }
 
-module.exports = { streamInference };
+module.exports = { streamInference, validateBaseUrl };

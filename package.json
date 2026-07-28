@@ -41,9 +41,14 @@
     "format": "biome format --write .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "check:manifest": "node scripts/assert-extension-manifest.mjs",
+    "check:asar": "node scripts/check-asar-size.mjs",
     "version": "node scripts/sync-version.mjs && git add apps/*/package.json"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.5.6"
+    "@biomejs/biome": "^2.5.6",
+    "@vitest/coverage-v8": "^4.1.10",
+    "jsdom": "^29.1.1",
+    "vitest": "^4.1.10"
   }
 }

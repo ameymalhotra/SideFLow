@@ -25,13 +25,38 @@ function rawDataByteLength(raw) {
   return /** @type {Buffer | ArrayBuffer} */ (raw).byteLength;
 }
 
-/** Allow browser extensions, or no origin / localhost (Node ws client used by the native host). */
+/**
+ * Allow browser extensions, or no origin / localhost (the Node ws client used by
+ * the native host sends no Origin header).
+ *
+ * Matching is done on the parsed hostname, not on a string prefix. A prefix test
+ * against `http://localhost` also accepts `http://localhost.evil.com`, and one
+ * against `http://127.0.0.1` also accepts `http://127.0.0.1.evil.com` — both are
+ * ordinary registerable domains an attacker can point anywhere. The bridge token
+ * is still required to do anything useful, but this check is the layer that is
+ * supposed to stop a hostile page from reaching the socket at all.
+ *
+ * @param {string | undefined} origin
+ * @returns {boolean}
+ */
 function isAllowedWsOrigin(origin) {
   if (!origin) return true;
-  if (origin.startsWith('chrome-extension://') || origin.startsWith('moz-extension://'))
+
+  let parsed;
+  try {
+    parsed = new URL(origin);
+  } catch {
+    // Includes opaque origins such as the literal string "null".
+    return false;
+  }
+
+  if (parsed.protocol === 'chrome-extension:' || parsed.protocol === 'moz-extension:') {
     return true;
-  if (origin.startsWith(`http://${WS_HOST}`) || origin.startsWith('http://localhost')) return true;
-  return false;
+  }
+
+  if (parsed.protocol !== 'http:') return false;
+  const host = parsed.hostname.replace(/^\[|\]$/g, '');
+  return host === WS_HOST || host === 'localhost' || host === '::1';
 }
 
 /**
@@ -215,4 +240,4 @@ function startExtensionBridge({ desktopStore, scheduleBroadcast, getBridgeToken,
   return wsServer;
 }
 
-module.exports = { startExtensionBridge, isAllowedWsOrigin };
+module.exports = { startExtensionBridge, isAllowedWsOrigin, rawDataByteLength };

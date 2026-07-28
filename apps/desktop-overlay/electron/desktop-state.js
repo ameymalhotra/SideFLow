@@ -729,5 +729,7 @@ function createDesktopStateStore() {
 module.exports = {
   createDesktopStateStore,
   getOrCreateBridgeToken,
+  normalizeState,
+  DEFAULT_STATE,
   PROVIDER_CATALOG,
 };

@@ -36,7 +36,7 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true,
+      "preset": "recommended",
       "a11y": {
         // Warn, not error. The overlay is a frameless always-on-top window whose
         // orb is a pointer-driven drag surface with a conditional button role,
