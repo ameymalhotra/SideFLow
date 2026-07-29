@@ -51,22 +51,47 @@ function render(status: BridgeStatus): void {
  * surface actively lying. The port also keeps the MV3 service worker alive for
  * as long as the popup is open, which is exactly the window that matters.
  */
+let activePort: chrome.runtime.Port | null = null;
+let resubscribeAttempts = 0;
+
 function subscribe(): void {
-  let port: chrome.runtime.Port;
   try {
-    port = chrome.runtime.connect({ name: 'sideflow-popup' });
+    activePort = chrome.runtime.connect({ name: 'sideflow-popup' });
   } catch {
     // Service worker unreachable; the one-shot fallback below still paints.
+    activePort = null;
     return;
   }
 
-  port.onMessage.addListener((msg: { type?: string; status?: BridgeStatus }) => {
+  activePort.onMessage.addListener((msg: { type?: string; status?: BridgeStatus }) => {
+    resubscribeAttempts = 0;
     if (msg?.type === 'status' && msg.status) render(msg.status);
   });
 
-  retryButton?.addEventListener('click', () => {
-    if (statusSub) statusSub.textContent = 'Reconnecting…';
-    port.postMessage({ type: 'reconnect_now' });
+  /*
+   * Re-subscribe when the port dies.
+   *
+   * MV3 tears the service worker down aggressively, and always on an extension
+   * reload. Without this the port breaks silently and the popup freezes on
+   * whatever it last painted — which is "Connecting…", the state it starts in,
+   * so a perfectly healthy bridge appears to hang forever.
+   */
+  activePort.onDisconnect.addListener(() => {
+    activePort = null;
+    if (resubscribeAttempts >= 3) {
+      // Give up quietly rather than spinning; the one-shot path still works.
+      render({
+        code: 'host_crashed',
+        connected: false,
+        nativeMessaging: false,
+        lastRelayAt: latest?.lastRelayAt ?? null,
+        detail: 'The extension background worker keeps restarting.',
+      });
+      return;
+    }
+    resubscribeAttempts++;
+    // Reconnecting wakes the worker back up.
+    setTimeout(subscribe, 150 * resubscribeAttempts);
   });
 }
 
@@ -75,6 +100,12 @@ function subscribe(): void {
 chrome.runtime.sendMessage({ type: 'get_status' }, (response?: BridgeStatus) => {
   if (chrome.runtime.lastError || !response) return;
   if (!latest) render(response);
+});
+
+retryButton?.addEventListener('click', () => {
+  if (statusSub) statusSub.textContent = 'Reconnecting…';
+  if (activePort) activePort.postMessage({ type: 'reconnect_now' });
+  else subscribe();
 });
 
 subscribe();
