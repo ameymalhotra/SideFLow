@@ -3,6 +3,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MainAppSidebar } from './components/manager/MainAppSidebar';
 import { OllamaModelPicker } from './components/manager/OllamaModelPicker';
 import { Onboarding } from './components/manager/Onboarding';
+import {
+  countBySite,
+  filterBySite,
+  type SiteFilter,
+  SiteFilterTabs,
+} from './components/manager/SiteFilterTabs';
 import { AssistantSettingsSection } from './components/manager/settings/AssistantSettingsSection';
 import { DataSection } from './components/manager/settings/DataSection';
 import { ShortcutSection } from './components/manager/settings/ShortcutSection';
@@ -16,6 +22,7 @@ type SelectedDetail = { kind: 'synced' | 'sideflow'; id: string | null };
 export default function ManagerApp() {
   const [activeTab, setActiveTab] = useState<TabId>('home');
   const [chatMode, setChatMode] = useState<'synced' | 'sideflow'>('synced');
+  const [siteFilter, setSiteFilter] = useState<SiteFilter>('all');
   const [desktopState, setDesktopState] = useState<DesktopState>(DEFAULT_DESKTOP_STATE);
   const [selectedDetail, setSelectedDetail] = useState<SelectedDetail>({
     kind: 'synced',
@@ -34,6 +41,25 @@ export default function ManagerApp() {
     setUserError(`${label}: ${err instanceof Error ? err.message : String(err)}`);
   }, []);
 
+  const visibleConversations = useMemo(
+    () => filterBySite(desktopState.conversations, (c) => c.site, siteFilter),
+    [desktopState.conversations, siteFilter],
+  );
+
+  const visibleSideflowChats = useMemo(
+    () => filterBySite(desktopState.sideflowChats, (c) => c.sourceSite, siteFilter),
+    [desktopState.sideflowChats, siteFilter],
+  );
+
+  /** Counts for the tab row, from whichever list is currently on screen. */
+  const siteCounts = useMemo(() => {
+    return countBySite(
+      chatMode === 'synced'
+        ? desktopState.conversations.map((c) => c.site)
+        : desktopState.sideflowChats.map((c) => c.sourceSite),
+    );
+  }, [chatMode, desktopState.conversations, desktopState.sideflowChats]);
+
   const activeConversation = useMemo(
     () =>
       desktopState.conversations.find((item) => item.id === desktopState.activeConversationId) ??
@@ -42,12 +68,14 @@ export default function ManagerApp() {
     [desktopState.activeConversationId, desktopState.conversations],
   );
 
+  // Falls back within the visible list, so the detail pane never shows a chat
+  // the site filter has hidden.
   const activeSideflowChat = useMemo(
     () =>
-      desktopState.sideflowChats.find((item) => item.id === selectedDetail.id) ??
-      desktopState.sideflowChats[0] ??
+      visibleSideflowChats.find((item) => item.id === selectedDetail.id) ??
+      visibleSideflowChats[0] ??
       null,
-    [desktopState.sideflowChats, selectedDetail.id],
+    [visibleSideflowChats, selectedDetail.id],
   );
 
   const activeModel = useMemo(
@@ -83,31 +111,26 @@ export default function ManagerApp() {
     }
   }, [chatMode, selectedDetail.kind]);
 
+  // Keep the selection inside whatever the list is currently showing. Checked
+  // against the *filtered* lists so switching site does not leave the detail
+  // pane on a conversation that is no longer listed beside it.
   useEffect(() => {
     if (selectedDetail.kind === 'synced') {
-      const fallbackId = activeConversation?.id ?? null;
       if (
         selectedDetail.id == null ||
-        !desktopState.conversations.some((item) => item.id === selectedDetail.id)
+        !visibleConversations.some((item) => item.id === selectedDetail.id)
       ) {
-        setSelectedDetail({ kind: 'synced', id: fallbackId });
+        setSelectedDetail({ kind: 'synced', id: visibleConversations[0]?.id ?? null });
       }
       return;
     }
-    const fallbackId = desktopState.sideflowChats[0]?.id ?? null;
     if (
       selectedDetail.id == null ||
-      !desktopState.sideflowChats.some((item) => item.id === selectedDetail.id)
+      !visibleSideflowChats.some((item) => item.id === selectedDetail.id)
     ) {
-      setSelectedDetail({ kind: 'sideflow', id: fallbackId });
+      setSelectedDetail({ kind: 'sideflow', id: visibleSideflowChats[0]?.id ?? null });
     }
-  }, [
-    activeConversation?.id,
-    desktopState.conversations,
-    desktopState.sideflowChats,
-    selectedDetail.id,
-    selectedDetail.kind,
-  ]);
+  }, [visibleConversations, visibleSideflowChats, selectedDetail.id, selectedDetail.kind]);
 
   const statusTone = desktopState.extension.connected
     ? 'bg-emerald-300/80'
@@ -498,17 +521,26 @@ export default function ManagerApp() {
                         Chats with SideFlow
                       </button>
                     </div>
+
+                    <div className="mt-3">
+                      <SiteFilterTabs
+                        value={siteFilter}
+                        counts={siteCounts}
+                        onChange={setSiteFilter}
+                      />
+                    </div>
                   </div>
 
                   <div className="sf-scrollbar min-h-0 flex-1 space-y-2 overflow-y-auto px-1 pb-1 pr-2">
                     {chatMode === 'synced' ? (
-                      desktopState.conversations.length === 0 ? (
+                      visibleConversations.length === 0 ? (
                         <div className="rounded-2xl border border-dashed border-white/12 px-4 py-6 text-[13px] text-[color:var(--sf-text-2)]">
-                          No synced chats yet. Keep the desktop app open, then browse with the
-                          extension enabled.
+                          {siteFilter === 'all'
+                            ? 'No synced chats yet. Keep the desktop app open, then browse with the extension enabled.'
+                            : `No synced chats from ${siteFilter} yet.`}
                         </div>
                       ) : (
-                        desktopState.conversations.map((conversation) => {
+                        visibleConversations.map((conversation) => {
                           const active =
                             selectedDetail.kind === 'synced' &&
                             conversation.id === selectedDetail.id;
@@ -555,13 +587,14 @@ export default function ManagerApp() {
                           );
                         })
                       )
-                    ) : desktopState.sideflowChats.length === 0 ? (
+                    ) : visibleSideflowChats.length === 0 ? (
                       <div className="rounded-2xl border border-dashed border-white/12 px-4 py-6 text-[13px] text-[color:var(--sf-text-2)]">
-                        No SideFlow chats yet. Ask something from the orb and it will appear here
-                        linked to its synced source chat.
+                        {siteFilter === 'all'
+                          ? 'No SideFlow chats yet. Ask something from the orb and it will appear here linked to its synced source chat.'
+                          : `No SideFlow chats from ${siteFilter} yet.`}
                       </div>
                     ) : (
-                      desktopState.sideflowChats.map((chat) => {
+                      visibleSideflowChats.map((chat) => {
                         const active =
                           selectedDetail.kind === 'sideflow' && chat.id === selectedDetail.id;
                         return (
