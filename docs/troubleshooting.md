@@ -116,6 +116,38 @@ netstat -ano | findstr :9847
 
 ---
 
+## Port 5173 is already in use {#port-5173-in-use}
+
+`npm run dev:desktop` fails immediately with:
+
+```
+error when starting dev server:
+Error: Port 5173 is already in use
+```
+
+Another Vite dev server — very often from an unrelated project — holds the port.
+
+```bash
+# macOS / Linux
+lsof -nP -iTCP:5173 -sTCP:LISTEN
+
+# Windows
+netstat -ano | findstr :5173
+```
+
+Stop that process and re-run.
+
+The port is fixed on purpose (`strictPort: true` in `vite.config.ts`). Electron
+loads `http://localhost:5173` directly, so letting Vite fall back to 5174 would
+start the app against a URL nothing is serving and open a blank window — a much
+harder failure to diagnose than this one.
+
+To use a different port you currently have to change it in three places:
+`vite.config.ts`, the `dev` script in `apps/desktop-overlay/package.json`, and
+`loadRenderer` in `electron/main.js`.
+
+---
+
 ## "OS keychain unavailable" — API keys will not save {#linux-keyring}
 
 SideFlow encrypts API keys with your operating system's keychain and **will not**

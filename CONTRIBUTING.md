@@ -40,6 +40,13 @@ extension can connect. If you loaded the extension first, reload it from
 
 ## Things that will surprise you
 
+### Two ports are fixed
+
+**5173** is the Vite dev server, pinned with `strictPort` because Electron loads
+that URL directly — a silent fallback to 5174 would open a blank window. If an
+unrelated project is already using it, `npm run dev:desktop` fails immediately;
+see [docs/troubleshooting.md](docs/troubleshooting.md#port-5173-in-use).
+
 ### Port 9847 is exclusive
 
 The desktop app, and `npm run mock:desktop --workspace apps/extension`, both bind
