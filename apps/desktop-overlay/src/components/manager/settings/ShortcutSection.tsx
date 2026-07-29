@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { acceleratorFromEvent } from '../../../lib/accelerator';
 import { formatAccelerator } from '../../../lib/format';
 import { Card } from '../../ui';
 
@@ -10,39 +11,10 @@ interface Props {
 
 const DEFAULT_SHORTCUT = 'CommandOrControl+Shift+Space';
 
-/** Browser key name -> Electron accelerator token. */
-const KEY_ALIASES: Record<string, string> = {
-  ' ': 'Space',
-  ArrowUp: 'Up',
-  ArrowDown: 'Down',
-  ArrowLeft: 'Left',
-  ArrowRight: 'Right',
-  Escape: 'Esc',
-};
-
-/**
- * Turn a keydown into an Electron accelerator, or null if it is not usable.
- *
- * Rejects modifier-only presses and bare keys: a global shortcut with no
- * modifier would swallow that key for every application on the system.
- */
-function acceleratorFromEvent(e: React.KeyboardEvent): string | null {
-  const modifiers: string[] = [];
-  if (e.metaKey || e.ctrlKey) modifiers.push('CommandOrControl');
-  if (e.altKey) modifiers.push('Alt');
-  if (e.shiftKey) modifiers.push('Shift');
-
-  const key = e.key;
-  if (['Control', 'Meta', 'Alt', 'Shift', 'CapsLock', 'Tab'].includes(key)) return null;
-  if (modifiers.length === 0) return null;
-
-  const named = KEY_ALIASES[key] ?? (key.length === 1 ? key.toUpperCase() : key);
-  return [...modifiers, named].join('+');
-}
-
 export function ShortcutSection({ accelerator, runtime, onChange }: Props) {
   const [recording, setRecording] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
+  const [hint, setHint] = useState<string | null>(null);
 
   const registered = runtime?.shortcut.registered ?? true;
   const shown = pending ?? accelerator;
@@ -76,7 +48,13 @@ export function ShortcutSection({ accelerator, runtime, onChange }: Props) {
               return;
             }
             const next = acceleratorFromEvent(e);
-            if (!next) return;
+            if (!next) {
+              // Modifier-only, or a key Electron has no token for. Say so rather
+              // than appearing to ignore the keypress.
+              setHint('That combination needs a modifier and a regular key.');
+              return;
+            }
+            setHint(null);
             setPending(next);
             setRecording(false);
             onChange(next);
@@ -99,7 +77,7 @@ export function ShortcutSection({ accelerator, runtime, onChange }: Props) {
 
       {recording ? (
         <p className="mt-2 text-[12px] text-[color:var(--sf-text-2)]">
-          Hold at least one modifier. Esc cancels.
+          {hint ?? 'Hold at least one modifier. Esc cancels.'}
         </p>
       ) : null}
 
