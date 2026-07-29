@@ -17,6 +17,7 @@ export type BridgeStatusCode =
   | 'auth_rejected'
   | 'host_not_registered'
   | 'host_crashed'
+  | 'stale_worker'
   | 'connecting';
 
 export interface BridgeStatus {
@@ -69,12 +70,33 @@ export const BRIDGE_STATUS_COPY: Record<BridgeStatusCode, StatusCopy> = {
     body: 'Launch SideFlow Desktop once, then reload this extension from chrome://extensions.',
     action: 'reload_extension',
   },
+  stale_worker: {
+    title: 'Reload the extension',
+    body: "Chrome is still running an older build of SideFlow's background worker.",
+    action: 'reload_extension',
+  },
   host_crashed: {
     title: 'The bridge stopped unexpectedly',
     body: 'This is usually temporary. Retry, or restart SideFlow Desktop.',
     action: 'retry',
   },
 };
+
+/**
+ * Detect a background worker left over from a previous build.
+ *
+ * Chrome reads popup and options files from disk each time they open, but keeps
+ * the registered manifest and service worker from when the extension was loaded.
+ * After a rebuild you therefore get the new UI talking to the old worker, which
+ * reports a status shape it does not recognise — the version looks wrong and
+ * everything reads "unknown" for no visible reason.
+ *
+ * `code` has been present on every status since it was introduced, so its
+ * absence is a reliable signal rather than a guess.
+ */
+export function isStaleWorkerResponse(status: Partial<BridgeStatus> | undefined): boolean {
+  return Boolean(status) && typeof status?.code !== 'string';
+}
 
 /** Chrome's exact wording when no native-messaging manifest matches the host name. */
 const HOST_NOT_FOUND = 'Specified native messaging host not found.';

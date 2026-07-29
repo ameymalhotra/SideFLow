@@ -1,4 +1,8 @@
-import { BRIDGE_STATUS_COPY, type BridgeStatus } from '../../lib/bridge-status';
+import {
+  BRIDGE_STATUS_COPY,
+  type BridgeStatus,
+  isStaleWorkerResponse,
+} from '../../lib/bridge-status';
 
 const card = document.getElementById('status-card');
 const statusText = document.getElementById('status-text');
@@ -12,6 +16,11 @@ const APP_MANAGER_URL = 'sideflow://manager';
 let latest: BridgeStatus | null = null;
 
 function render(status: BridgeStatus): void {
+  // A response with no code came from a background worker built before the
+  // status taxonomy existed, i.e. Chrome is running a stale copy.
+  if (isStaleWorkerResponse(status)) {
+    status = { ...status, code: 'stale_worker' };
+  }
   latest = status;
   const copy = BRIDGE_STATUS_COPY[status.code] ?? BRIDGE_STATUS_COPY.ws_unreachable;
 

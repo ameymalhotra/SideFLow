@@ -3,6 +3,7 @@ import {
   BRIDGE_STATUS_COPY,
   type BridgeStatusCode,
   codeForPortError,
+  isStaleWorkerResponse,
 } from '../src/lib/bridge-status';
 
 /**
@@ -46,6 +47,7 @@ describe('BRIDGE_STATUS_COPY', () => {
     'auth_rejected',
     'host_not_registered',
     'host_crashed',
+    'stale_worker',
   ];
 
   it('has copy for every status code', () => {
@@ -79,5 +81,38 @@ describe('BRIDGE_STATUS_COPY', () => {
       expect(body.length).toBeGreaterThan(0);
       expect(body).not.toMatch(/undefined|null|Error:/);
     }
+  });
+});
+
+/**
+ * Chrome keeps the registered manifest and service worker from when an unpacked
+ * extension was loaded, but reads popup and options files from disk every time
+ * they open. After a rebuild you get the new UI talking to the old worker: the
+ * version looks wrong and every field reads "unknown" with no explanation.
+ */
+describe('isStaleWorkerResponse', () => {
+  it('flags a response from a worker predating the status taxonomy', () => {
+    // Exactly what the pre-0.2.0 background returned.
+    expect(isStaleWorkerResponse({ connected: true, nativeMessaging: true })).toBe(true);
+  });
+
+  it('accepts a current response', () => {
+    expect(
+      isStaleWorkerResponse({
+        code: 'desktop_connected',
+        connected: true,
+        nativeMessaging: true,
+        lastRelayAt: null,
+        detail: null,
+      }),
+    ).toBe(false);
+  });
+
+  it('does not flag a missing response, which means something else went wrong', () => {
+    expect(isStaleWorkerResponse(undefined)).toBe(false);
+  });
+
+  it('flags a non-string code rather than trusting it', () => {
+    expect(isStaleWorkerResponse({ code: 42 } as never)).toBe(true);
   });
 });

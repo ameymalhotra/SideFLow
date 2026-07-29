@@ -94,6 +94,24 @@ key is required.
 
 ---
 
+## The popup shows an old version, or everything reads "unknown" {#stale-worker}
+
+Symptom: **Copy diagnostics** reports an old version number and
+`status: unknown`, while `desktop: connected` looks fine.
+
+Chrome reads popup and options files from disk every time they open, but it keeps
+the **manifest and background service worker** from when the extension was loaded.
+After rebuilding, you get the new UI talking to the old worker — which is why the
+version looks stale and the status fields are empty.
+
+Go to `chrome://extensions` and click the reload icon on SideFlow. The popup now
+detects this state and says so directly.
+
+Rebuilding the extension always needs that reload; only a full `npm run
+dev:extension` session hot-reloads on its own.
+
+---
+
 ## Port 9847 is already in use {#port-9847-in-use}
 
 The desktop app logs `EADDRINUSE` and the extension never connects.
