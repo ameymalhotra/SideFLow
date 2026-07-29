@@ -115,7 +115,9 @@ export default defineBackground(() => {
   void initOptions().then((options) => {
     enabledSites = new Set(options.enabledSites);
   });
-  chrome.storage.onChanged.addListener(() => {
+  // Guarded: a missing "storage" permission must not throw out of the service
+  // worker's top-level body, which would unregister every listener below.
+  chrome.storage?.onChanged?.addListener(() => {
     void loadOptions().then((options) => {
       enabledSites = new Set(options.enabledSites);
     });

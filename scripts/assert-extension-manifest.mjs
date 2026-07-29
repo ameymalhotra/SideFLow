@@ -14,7 +14,7 @@
  * Usage: node scripts/assert-extension-manifest.mjs [path/to/manifest.json]
  */
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -96,7 +96,7 @@ if (!patternBlock) {
 // Listed explicitly so that widening the extension's access is a visible diff
 // here rather than an unnoticed line in wxt.config.ts. Update this list in the
 // same commit that adds a permission, and say why in the PR.
-const EXPECTED_PERMISSIONS = ['alarms', 'nativeMessaging', 'scripting', 'tabs'];
+const EXPECTED_PERMISSIONS = ['alarms', 'nativeMessaging', 'scripting', 'storage', 'tabs'];
 const actualPermissions = [...(manifest.permissions ?? [])].sort();
 if (JSON.stringify(actualPermissions) !== JSON.stringify([...EXPECTED_PERMISSIONS].sort())) {
   fail(
@@ -107,7 +107,73 @@ if (JSON.stringify(actualPermissions) !== JSON.stringify([...EXPECTED_PERMISSION
   );
 }
 
-// --- 4. Manifest basics ---------------------------------------------------
+// --- 4. Every chrome API the code uses must be permitted -------------------
+
+/*
+ * The check above pins the permission list, so it catches a permission being
+ * *added*. It cannot catch one being *forgotten*, which is the more dangerous
+ * direction: `chrome.storage` is undefined without its permission, and reading a
+ * property of it throws. In a service worker's top-level body that unregisters
+ * every listener below it, so the extension goes completely dead — no bridge, no
+ * status, and a popup frozen on its initial markup with nothing in the manifest
+ * looking wrong. That is exactly what shipped.
+ *
+ * So: derive what the source actually needs, and require the manifest to declare
+ * it. APIs needing no permission (runtime, action, i18n) are not listed.
+ */
+const API_PERMISSIONS = {
+  storage: 'storage',
+  alarms: 'alarms',
+  scripting: 'scripting',
+  tabs: 'tabs',
+  notifications: 'notifications',
+  contextMenus: 'contextMenus',
+  webRequest: 'webRequest',
+  cookies: 'cookies',
+  downloads: 'downloads',
+  idle: 'idle',
+  bookmarks: 'bookmarks',
+  history: 'history',
+};
+
+function collectSourceFiles(dir, found = []) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) collectSourceFiles(full, found);
+    else if (/\.(ts|tsx|js)$/.test(entry.name)) found.push(full);
+  }
+  return found;
+}
+
+const declared = new Set(manifest.permissions ?? []);
+/** @type {Map<string, string>} permission -> first file that needs it */
+const required = new Map();
+
+for (const file of collectSourceFiles(join(repoRoot, 'apps/extension/src'))) {
+  const source = readFileSync(file, 'utf8');
+  for (const [api, permission] of Object.entries(API_PERMISSIONS)) {
+    // Skip optional-chained access (chrome.storage?.), which is written
+    // precisely because the caller tolerates the API being absent.
+    const used = new RegExp(`chrome\\.${api}\\s*[.[]`).test(source);
+    if (used && !required.has(permission)) {
+      required.set(permission, file.slice(repoRoot.length + 1));
+    }
+  }
+}
+
+for (const [permission, file] of required) {
+  if (!declared.has(permission)) {
+    fail(
+      `Missing "${permission}" permission.\n` +
+        `  ${file} uses chrome.${permission}, which is undefined without it.\n` +
+        `  Reading a property of an undefined API throws; in the service worker's\n` +
+        `  top-level body that kills every listener and the extension goes dead.\n` +
+        `  Fix: add it to permissions in wxt.config.ts and to EXPECTED_PERMISSIONS here.`,
+    );
+  }
+}
+
+// --- 5. Manifest basics ---------------------------------------------------
 
 if (manifest.manifest_version !== 3) {
   fail(`Expected manifest_version 3, got ${manifest.manifest_version}`);

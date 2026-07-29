@@ -22,7 +22,21 @@ export const DEFAULT_EXTENSION_OPTIONS: ExtensionOptions = {
 
 const STORAGE_KEY = 'sideflow-options';
 
+/**
+ * chrome.storage is undefined unless the "storage" permission is declared, and
+ * touching a property of it throws rather than returning undefined.
+ *
+ * Options are a nicety; the bridge is the product. Guarding here means a
+ * manifest problem degrades to default options instead of throwing out of the
+ * service worker's top-level body — which unregisters every listener and leaves
+ * the extension silently dead, with the popup stuck on its initial markup.
+ */
+function storageAvailable(): boolean {
+  return typeof chrome !== 'undefined' && chrome.storage?.local != null;
+}
+
 export async function loadOptions(): Promise<ExtensionOptions> {
+  if (!storageAvailable()) return { ...DEFAULT_EXTENSION_OPTIONS };
   try {
     const stored = await chrome.storage.local.get(STORAGE_KEY);
     const raw = stored?.[STORAGE_KEY] as Partial<ExtensionOptions> | undefined;
@@ -44,6 +58,7 @@ export async function loadOptions(): Promise<ExtensionOptions> {
 
 export async function saveOptions(patch: Partial<ExtensionOptions>): Promise<ExtensionOptions> {
   const next = { ...(await loadOptions()), ...patch };
+  if (!storageAvailable()) return next;
   await chrome.storage.local.set({ [STORAGE_KEY]: next });
   setDebugLogging(next.debugLogging);
   return next;
@@ -53,6 +68,8 @@ export async function saveOptions(patch: Partial<ExtensionOptions>): Promise<Ext
 export async function initOptions(): Promise<ExtensionOptions> {
   const options = await loadOptions();
   setDebugLogging(options.debugLogging);
+
+  if (!storageAvailable()) return options;
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local' || !changes[STORAGE_KEY]) return;
