@@ -37,6 +37,10 @@ jobs:
       # discovery keeps electron-builder from picking up a random keychain
       # identity on a self-hosted or developer machine.
       #
+      # NOTE: electron-builder validates its config against a strict schema and
+      # rejects unknown keys, so the `build` block in package.json cannot carry
+      # explanatory comment keys. Guidance lives here instead.
+      #
       # If signing is added later, this is where it goes: set CSC_LINK /
       # CSC_KEY_PASSWORD (and APPLE_ID / APPLE_APP_SPECIFIC_PASSWORD /
       # APPLE_TEAM_ID for notarization) as repository secrets, add

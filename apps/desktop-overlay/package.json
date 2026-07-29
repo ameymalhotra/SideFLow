@@ -67,14 +67,6 @@
         ]
       }
     ],
-    "//signing": [
-      "Builds are intentionally unsigned; SideFlow is distributed as source.",
-      "To add signing later: set hardenedRuntime true, add entitlements and",
-      "entitlementsInherit plists under build/, add an afterSign notarize hook,",
-      "and provide CSC_LINK / CSC_KEY_PASSWORD (plus APPLE_ID,",
-      "APPLE_APP_SPECIFIC_PASSWORD and APPLE_TEAM_ID for notarization) as repo",
-      "secrets. .github/workflows/package.yml marks where the env override goes."
-    ],
     "mac": {
       "category": "public.app-category.productivity",
       "icon": "build/icon.icns",
