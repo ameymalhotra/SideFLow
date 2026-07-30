@@ -119,6 +119,12 @@ function readAllowedOrigins(electronDir) {
  * The launcher is written into the (writable) userData dir rather than the app
  * bundle, which on macOS is read-only/signed.
  *
+ * The launcher also passes the user-data directory to the host. The host runs in
+ * its own process, spawned by the browser, so it cannot ask Electron where the
+ * data lives — it previously reconstructed the path from a hardcoded app name,
+ * which broke the moment dev and packaged builds stopped sharing one directory.
+ * Whichever app wrote the launcher is the one the host should talk to.
+ *
  * @param {{ userDataDir: string, execPath: string, hostScript: string }} opts
  * @returns {string} absolute path to the launcher Chrome should spawn
  */
@@ -131,7 +137,7 @@ function writeHostLauncher({ userDataDir, execPath, hostScript }) {
     const body = [
       '@echo off',
       'set ELECTRON_RUN_AS_NODE=1',
-      `"${execPath}" "${hostScript}" %*`,
+      `"${execPath}" "${hostScript}" "--sideflow-user-data=${userDataDir}" %*`,
       '',
     ].join('\r\n');
     fs.writeFileSync(launcher, body, 'utf8');
@@ -145,7 +151,7 @@ function writeHostLauncher({ userDataDir, execPath, hostScript }) {
     "# the app's bundled Electron runtime (ELECTRON_RUN_AS_NODE) so no system Node",
     '# is required. Regenerated on every launch to track the install location.',
     'export ELECTRON_RUN_AS_NODE=1',
-    `exec "${execPath}" "${hostScript}" "$@"`,
+    `exec "${execPath}" "${hostScript}" "--sideflow-user-data=${userDataDir}" "$@"`,
     '',
   ].join('\n');
   fs.writeFileSync(launcher, body, 'utf8');

@@ -40,6 +40,26 @@ extension can connect. If you loaded the extension first, reload it from
 
 ## Things that will surprise you
 
+### Dev and installed builds keep separate data
+
+A dev run stores its data in `sideflow-desktop-dev`; an installed build uses
+`sideflow-desktop`.
+
+They used to share one directory, because Electron derives the path from
+package.json's `name` and electron-builder's `productName` only reaches
+Info.plist. That meant installing a build silently inherited whatever dev had
+left behind — skipping first-run onboarding entirely — and a "clear all data" in
+dev wiped real data.
+
+The native host runs in its own process and cannot ask Electron where the data
+lives, so the launcher passes it `--sideflow-user-data=<dir>`. Whichever app
+launched most recently rewrites that launcher, and therefore owns the extension
+bridge. That part is unavoidable: there is one native host name and one port.
+**If the extension is talking to the wrong build, relaunch the one you want.**
+
+To test first-run onboarding, move `sideflow-desktop-dev` aside rather than
+deleting it.
+
 ### Two ports are fixed
 
 **5173** is the Vite dev server, pinned with `strictPort` because Electron loads

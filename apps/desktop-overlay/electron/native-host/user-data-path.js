@@ -8,7 +8,22 @@ const path = require('path');
 
 const APP_DIR_NAME = 'sideflow-desktop';
 
+/**
+ * The launcher passes the directory the running app actually uses, because a
+ * dev build and an installed build no longer share one. Falling back to the
+ * platform default keeps an older launcher working.
+ */
+function userDataFromArgv() {
+  const flag = '--sideflow-user-data=';
+  const arg = process.argv.find((a) => typeof a === 'string' && a.startsWith(flag));
+  const value = arg ? arg.slice(flag.length) : '';
+  return value || null;
+}
+
 function getUserDataPath() {
+  const fromLauncher = userDataFromArgv();
+  if (fromLauncher) return fromLauncher;
+
   const home = os.homedir();
   switch (process.platform) {
     case 'darwin':
@@ -42,4 +57,4 @@ function readBridgeToken() {
   return null;
 }
 
-module.exports = { getUserDataPath, getBridgeTokenPath, readBridgeToken };
+module.exports = { getUserDataPath, getBridgeTokenPath, readBridgeToken, userDataFromArgv };

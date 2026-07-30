@@ -28,6 +28,23 @@ const { installAppMenu } = require('./app-menu');
 const { createTray, rebuildTrayMenu, destroyTray } = require('./tray');
 
 const APP_PROTOCOL = 'sideflow';
+
+/*
+ * Separate the development data directory from the installed app's.
+ *
+ * Electron derives userData from package.json's `name`, and electron-builder's
+ * productName only reaches Info.plist — so a packaged build and a dev run
+ * otherwise share one directory. That means the installed app silently inherits
+ * whatever dev left behind (skipping onboarding entirely), a "clear all data" in
+ * dev wipes real data, and the two fight over the native-messaging launcher.
+ *
+ * Must run before anything reads the path — createDesktopStateStore() below does.
+ */
+const IS_DEV = !app.isPackaged && process.env.NODE_ENV === 'development';
+if (IS_DEV) {
+  app.setPath('userData', `${app.getPath('userData')}-dev`);
+}
+
 /** How long to wait for the renderer's collapse ack before forcing the resize. */
 const COLLAPSE_WATCHDOG_MS = 600;
 let overlayWindow;

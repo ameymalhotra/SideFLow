@@ -112,6 +112,23 @@ dev:extension` session hot-reloads on its own.
 
 ---
 
+## The installed app skipped setup and already has my chats {#shared-user-data}
+
+Expected if you previously ran from source with a build before 0.2.0: both used
+the same user-data directory, so the installed app inherited everything.
+
+From 0.2.0 they are separate — `sideflow-desktop` for an installed build,
+`sideflow-desktop-dev` for `npm run dev:desktop`. An installed app still keeps
+its own data across upgrades, which is what you want; it just no longer picks up
+whatever a dev run left behind.
+
+A related consequence: **whichever build launched most recently owns the
+extension bridge**, because it rewrites the native messaging launcher on every
+start. If the extension is connected to the wrong one, launch the one you want
+and reload the extension.
+
+---
+
 ## Port 9847 is already in use {#port-9847-in-use}
 
 The desktop app logs `EADDRINUSE` and the extension never connects.
