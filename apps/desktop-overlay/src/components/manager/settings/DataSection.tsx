@@ -1,13 +1,11 @@
 import { useState } from 'react';
-import { Card } from '../../ui';
+import { Button } from '../../ui';
+import { Mono, SettingsGroup } from '../SettingsSection';
 
 interface Props {
   onNotice: (message: string) => void;
   onError: (label: string, err: unknown) => void;
 }
-
-const button =
-  'rounded-xl border border-white/12 bg-white/[0.06] px-3 py-2 text-[12px] text-white hover:bg-white/10';
 
 /**
  * Where your data lives, and how to get it out or delete it.
@@ -31,89 +29,83 @@ export function DataSection({ onNotice, onError }: Props) {
   };
 
   return (
-    <Card className="p-5">
-      <div className="text-[13px] font-medium text-white">Your data</div>
-
-      <p className="mt-2 max-w-[80ch] text-[12px] leading-relaxed text-[color:var(--sf-text-2)]">
-        Everything SideFlow stores is on this machine. Conversation transcripts are saved{' '}
-        <strong className="text-white">unencrypted</strong> in{' '}
-        <code className="rounded bg-black/30 px-1 font-mono">desktop-state.json</code>, protected by
-        file permissions only. API keys are different — those are encrypted with your OS keychain
-        and are never included in an export.
-      </p>
-
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button
-          type="button"
-          className={button}
-          onClick={() => void window.electronAPI?.openUserDataFolder?.()}
-        >
-          Open data folder
-        </button>
-        <button
-          type="button"
-          className={button}
-          disabled={busy !== null}
-          onClick={() =>
-            run('Export', async () => {
-              const res = await window.electronAPI?.exportData?.(true);
-              if (res?.ok) onNotice(`Exported to ${res.path}`);
-            })
-          }
-        >
-          Export everything
-        </button>
-        {/* The one people actually attach to a bug report. */}
-        <button
-          type="button"
-          className={button}
-          disabled={busy !== null}
-          onClick={() =>
-            run('Export', async () => {
-              const res = await window.electronAPI?.exportData?.(false);
-              if (res?.ok) onNotice(`Exported settings to ${res.path}`);
-            })
-          }
-        >
-          Export settings only
-        </button>
-      </div>
-
-      <div className="mt-5 rounded-2xl border border-rose-400/30 bg-rose-500/[0.07] p-4">
-        <div className="text-[13px] font-medium text-rose-100">Danger zone</div>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            className="rounded-xl border border-rose-300/35 bg-rose-500/15 px-3 py-2 text-[12px] text-rose-50 hover:bg-rose-500/25"
-            disabled={busy !== null}
-            onClick={() =>
-              run('Clear all data', async () => {
-                // Confirmation lives in the main process, where it cannot be
-                // bypassed, and the app restarts itself on success.
-                await window.electronAPI?.clearAllData?.();
-              })
-            }
-          >
-            Clear all data
-          </button>
-          <button
-            type="button"
-            className={button}
-            disabled={busy !== null}
-            onClick={() =>
-              run('Replay setup', async () => {
-                await window.electronAPI?.resetOnboarding?.();
-              })
-            }
-          >
-            Replay setup
-          </button>
-        </div>
-        <p className="mt-2 text-[12px] leading-relaxed text-rose-100/70">
-          Clearing removes every conversation, setting and stored API key, then restarts SideFlow
-          into first-run setup. Export first if you want a copy.
+    <>
+      <SettingsGroup label="Where it lives">
+        <p className="m-0 max-w-[80ch] text-label leading-[18px] text-text-secondary">
+          Everything SideFlow stores is on this machine. Conversation transcripts are saved{' '}
+          <span className="text-text-primary">unencrypted</span> in <Mono>desktop-state.json</Mono>,
+          protected by file permissions only. API keys are different — those are encrypted with your
+          OS keychain and are never included in an export.
         </p>
-      </div>
-    </Card>
+        <div className="flex flex-wrap gap-pair">
+          <Button
+            variant="secondary"
+            onClick={() => void window.electronAPI?.openUserDataFolder?.()}
+          >
+            Open data folder
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={busy !== null}
+            onClick={() =>
+              run('Export', async () => {
+                const res = await window.electronAPI?.exportData?.(true);
+                if (res?.ok) onNotice(`Exported to ${res.path}`);
+              })
+            }
+          >
+            Export everything
+          </Button>
+          {/* The one people actually attach to a bug report. */}
+          <Button
+            variant="secondary"
+            disabled={busy !== null}
+            onClick={() =>
+              run('Export', async () => {
+                const res = await window.electronAPI?.exportData?.(false);
+                if (res?.ok) onNotice(`Exported settings to ${res.path}`);
+              })
+            }
+          >
+            Export settings only
+          </Button>
+        </div>
+      </SettingsGroup>
+
+      <SettingsGroup label="Danger zone" hint="— not reversible">
+        <div className="flex flex-col gap-pair rounded-field border border-danger-border bg-danger-quietBg p-group">
+          <p className="m-0 max-w-[80ch] text-label leading-[18px] text-text-secondary">
+            Clearing removes every conversation, setting and stored API key, then restarts SideFlow
+            into first-run setup. Export first if you want a copy.
+          </p>
+          <div className="flex flex-wrap gap-pair">
+            <Button
+              variant="destructive"
+              disabled={busy !== null}
+              onClick={() =>
+                run('Clear all data', async () => {
+                  // Confirmation lives in the main process, where it cannot be
+                  // bypassed, and the app restarts itself on success.
+                  await window.electronAPI?.clearAllData?.();
+                })
+              }
+            >
+              Clear all data
+            </Button>
+            <Button
+              variant="ghost"
+              disabled={busy !== null}
+              onClick={() =>
+                run('Replay setup', async () => {
+                  await window.electronAPI?.resetOnboarding?.();
+                })
+              }
+            >
+              Replay setup
+            </Button>
+          </div>
+        </div>
+      </SettingsGroup>
+    </>
   );
 }

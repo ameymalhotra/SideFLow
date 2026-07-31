@@ -85,7 +85,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
 
 /**
  * 28px is the spec's default button height. `md` is the 32px control height,
- * for a button that has to line up with an Input rather than another button.
+ * for a button that has to line up with an Input or a Select rather than
+ * another button — a settings row with a field and a button beside it.
  */
 const SIZES: Record<ButtonSize, string> = {
   sm: 'h-sm',

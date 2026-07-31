@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Card, Input } from '../../ui';
+import { cn, Input } from '../../ui';
+import { Mono, SettingRow, SettingsGroup, SettingsSection } from '../SettingsSection';
 
 interface Props {
   settings: AssistantSettings;
   onChange: (patch: DeepPartial<AssistantSettings>) => void;
 }
-
-const label = 'text-[13px] font-medium text-white';
-const hint = 'mt-1 text-[12px] leading-relaxed text-[color:var(--sf-text-2)]';
 
 /** Matches MAX_SYSTEM_PROMPT_CHARS in electron/desktop-state.js. */
 const MAX_PROMPT_CHARS = 8000;
@@ -30,26 +28,28 @@ export function AssistantSettingsSection({ settings, onChange }: Props) {
   const isCustom = settings.systemPrompt.mode === 'custom';
 
   return (
-    <Card className="p-5">
-      <div className={label}>Assistant</div>
-      <p className={hint}>
-        How SideFlow answers. These apply to every follow-up, on every provider.
-      </p>
-
-      {/* System prompt */}
-      <div className="mt-5">
-        <div className="flex items-center justify-between gap-3">
-          <div className={label}>System prompt</div>
-          <div className="flex gap-1 rounded-full border border-white/10 bg-white/[0.04] p-0.5">
+    <SettingsSection
+      title="Assistant"
+      description="How SideFlow answers. These apply to every follow-up, on every provider."
+    >
+      <SettingsGroup label="System prompt">
+        <div className="flex items-center justify-between gap-group">
+          <span className="text-label text-text-secondary">
+            {isCustom ? 'Your prompt replaces the built-in one.' : "SideFlow's built-in prompt."}
+          </span>
+          <div className="flex shrink-0 gap-hair rounded-control border border-border bg-surface-1 p-[2px]">
             {(['default', 'custom'] as const).map((mode) => (
               <button
                 key={mode}
                 type="button"
-                className={`rounded-full px-3 py-1 text-[12px] capitalize transition-colors ${
+                aria-pressed={settings.systemPrompt.mode === mode}
+                className={cn(
+                  'rounded-dot px-pair py-hug text-label capitalize outline-none',
+                  'transition-colors duration-tint ease-linear focus-visible:text-text-primary',
                   settings.systemPrompt.mode === mode
-                    ? 'bg-white/12 text-white'
-                    : 'text-[color:var(--sf-text-2)] hover:text-white'
-                }`}
+                    ? 'bg-surface-3 font-[560] text-text-primary'
+                    : 'text-text-secondary hover:text-text-primary',
+                )}
                 onClick={() => onChange({ systemPrompt: { mode } })}
               >
                 {mode}
@@ -61,7 +61,13 @@ export function AssistantSettingsSection({ settings, onChange }: Props) {
         {isCustom ? (
           <>
             <textarea
-              className="mt-3 min-h-[160px] w-full rounded-sf-input border border-sf-border-soft bg-sf-surface-soft px-3 py-2.5 font-mono text-[12px] leading-relaxed text-sf-text outline-none transition-colors focus:border-sf-border-medium focus:ring-2 focus:ring-sf-accent-ring"
+              className={cn(
+                'min-h-[160px] w-full resize-y rounded-field border px-[10px] py-pair',
+                'font-mono text-mono leading-[18px] outline-none transition-colors duration-tint ease-linear',
+                'bg-surface-1 border-border text-text-primary caret-accent',
+                'placeholder:text-[color:var(--sf-input-placeholder)]',
+                'hover:border-border-strong focus:border-accent',
+              )}
               value={draftPrompt}
               maxLength={MAX_PROMPT_CHARS}
               spellCheck={false}
@@ -69,77 +75,74 @@ export function AssistantSettingsSection({ settings, onChange }: Props) {
               onChange={(e) => setDraftPrompt(e.target.value)}
               onBlur={() => onChange({ systemPrompt: { custom: draftPrompt } })}
             />
-            <p className={hint}>
-              Use <code className="rounded bg-black/30 px-1 font-mono">{'{{conversation}}'}</code>{' '}
-              to place the captured transcript. If you leave it out, the transcript is appended —
-              the captured conversation is always included, because without it SideFlow has nothing
-              to work from.
-              <span className="ml-1 text-[color:var(--sf-muted)]">
+            <p className="m-0 text-label leading-[18px] text-text-secondary">
+              Use <Mono>{'{{conversation}}'}</Mono> to place the captured transcript. If you leave
+              it out, the transcript is appended — the captured conversation is always included,
+              because without it SideFlow has nothing to work from.
+              <span className="ml-hug font-mono text-mono-sm text-text-muted">
                 {draftPrompt.length}/{MAX_PROMPT_CHARS}
               </span>
             </p>
           </>
         ) : (
-          <p className={hint}>
-            SideFlow's built-in prompt: ground answers in the captured conversation, stay concise,
-            and flag anything in it that looks wrong.
+          <p className="m-0 text-label leading-[18px] text-text-secondary">
+            Ground answers in the captured conversation, stay concise, and flag anything in it that
+            looks wrong.
           </p>
         )}
-      </div>
+      </SettingsGroup>
 
-      {/* Temperature */}
-      <div className="mt-6">
-        <div className="flex items-center justify-between">
-          <div className={label}>Temperature</div>
-          <span className="font-mono text-[12px] text-[color:var(--sf-text-2)]">
-            {settings.temperature.toFixed(2)}
-          </span>
-        </div>
-        <input
-          type="range"
-          min={0}
-          max={2}
-          step={0.05}
-          value={settings.temperature}
-          className="mt-2 w-full accent-[#79b6ff]"
-          onChange={(e) => onChange({ temperature: Number(e.target.value) })}
-        />
-        <p className={hint}>
-          Lower is more focused, higher more varied. Ignored by reasoning models such as the
-          o-series, which reject the setting outright.
-        </p>
-      </div>
+      <SettingRow
+        label="Temperature"
+        description="Lower is more focused, higher more varied. Ignored by reasoning models such as the o-series, which reject the setting outright."
+        control={
+          <div className="flex w-[220px] items-center gap-pair">
+            <input
+              type="range"
+              min={0}
+              max={2}
+              step={0.05}
+              value={settings.temperature}
+              aria-label="Temperature"
+              className="h-[2px] flex-1 cursor-pointer appearance-none rounded-full bg-border accent-accent"
+              onChange={(e) => onChange({ temperature: Number(e.target.value) })}
+            />
+            <span className="w-[36px] shrink-0 text-right font-mono text-mono-sm text-text-secondary">
+              {settings.temperature.toFixed(2)}
+            </span>
+          </div>
+        }
+      />
 
-      {/* Context sizing */}
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        <div>
-          <div className={label}>Captured messages sent</div>
+      <SettingRow
+        label="Captured messages sent"
+        description="The most recent N messages from the browser chat. 5–200."
+        control={
           <Input
             type="number"
             min={5}
             max={200}
-            className="mt-2"
+            className="w-[120px]"
             value={settings.context.maxScrapedMessages}
             onChange={(e) => onChange({ context: { maxScrapedMessages: Number(e.target.value) } })}
           />
-          <p className={hint}>The most recent N messages from the browser chat. 5–200.</p>
-        </div>
-        <div>
-          <div className={label}>Follow-up turns remembered</div>
+        }
+      />
+
+      <SettingRow
+        label="Follow-up turns remembered"
+        description="How much of this SideFlow thread is replayed each turn. 1–50. Larger costs more per question."
+        control={
           <Input
             type="number"
             min={1}
             max={50}
-            className="mt-2"
+            className="w-[120px]"
             value={settings.context.maxSideflowTurns}
             onChange={(e) => onChange({ context: { maxSideflowTurns: Number(e.target.value) } })}
           />
-          <p className={hint}>
-            How much of this SideFlow thread is replayed each turn. 1–50. Larger costs more per
-            question.
-          </p>
-        </div>
-      </div>
-    </Card>
+        }
+      />
+    </SettingsSection>
   );
 }

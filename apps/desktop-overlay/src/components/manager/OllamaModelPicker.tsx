@@ -1,5 +1,6 @@
-import { Check, Cpu, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { Cpu, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Button, cn, Input, StatusDot, type StatusTone } from '../ui';
 
 interface OllamaModel {
   modelId: string;
@@ -111,14 +112,14 @@ export function OllamaModelPicker({
     : error
       ? 'Ollama unavailable'
       : `Connected · ${models.length} model${models.length === 1 ? '' : 's'}`;
-  const statusTone = loading ? 'bg-amber-300/80' : error ? 'bg-rose-300/80' : 'bg-emerald-300/80';
+  const statusTone: StatusTone = loading ? 'warn' : error ? 'error' : 'ok';
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className={`h-2 w-2 shrink-0 rounded-full ${statusTone}`} />
-          <span className="truncate text-[12px] text-[color:var(--sf-text-2)]">{statusLabel}</span>
+    <div className="flex flex-col gap-group">
+      <div className="flex items-center justify-between gap-pair">
+        <div className="flex min-w-0 items-center gap-pair">
+          <StatusDot tone={statusTone} />
+          <span className="truncate text-label text-text-secondary">{statusLabel}</span>
         </div>
         <button
           type="button"
@@ -126,33 +127,44 @@ export function OllamaModelPicker({
           title="Refresh"
           disabled={loading}
           onClick={refresh}
-          className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-white/12 bg-white/10 text-[color:var(--sf-text-2)] transition-colors hover:bg-white/14 disabled:opacity-50"
+          className={cn(
+            'grid h-md w-md shrink-0 place-items-center rounded-control border border-border',
+            'bg-surface-3 text-text-muted outline-none transition-colors duration-tint ease-linear',
+            'hover:border-border-strong hover:text-text-primary focus-visible:border-accent',
+            'disabled:pointer-events-none disabled:text-text-disabled',
+          )}
         >
-          <RefreshCw size={13} className={loading ? 'animate-spin' : undefined} />
+          <RefreshCw
+            size={12}
+            strokeWidth={2.25}
+            className={loading ? 'animate-spin' : undefined}
+          />
         </button>
       </div>
 
-      <label className="relative block">
+      <div className="relative block">
         <Search
-          size={13}
-          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[color:var(--sf-muted)]"
+          size={12}
+          strokeWidth={2.25}
+          className="pointer-events-none absolute left-[10px] top-1/2 -translate-y-1/2 text-text-muted"
         />
-        <input
+        <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search installed models…"
-          className="w-full rounded-2xl border border-white/12 bg-white/[0.06] py-2.5 pl-9 pr-3 text-[13px] text-white outline-none placeholder:text-[color:var(--sf-muted)]"
+          aria-label="Search installed models"
+          className="pl-[28px]"
         />
-      </label>
+      </div>
 
       {error ? (
-        <div className="rounded-xl border border-rose-200/18 bg-rose-300/10 px-3 py-2 text-[12px] leading-relaxed text-[color:var(--sf-text)]">
+        <div className="rounded-field border border-danger-border bg-danger-quietBg px-group py-pair text-label leading-[18px] text-danger-hover">
           {error}
         </div>
       ) : null}
 
-      <div className="max-h-[320px] space-y-1.5 overflow-y-auto pr-0.5">
-        {filtered.map((m) => {
+      <div className="sf-scrollbar max-h-[320px] overflow-y-auto overflow-hidden rounded-field border border-border">
+        {filtered.map((m, i) => {
           const id = `ollama:${m.modelId}`;
           const added = connectedModels.some((cm) => cm.id === id);
           const selected = selectedModelId === id;
@@ -160,43 +172,49 @@ export function OllamaModelPicker({
           return (
             <div
               key={m.modelId}
-              className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 transition-colors ${
-                selected
-                  ? 'border-emerald-200/25 bg-emerald-300/[0.08]'
-                  : 'border-white/10 bg-white/[0.04]'
-              }`}
+              className={cn(
+                'relative flex items-center justify-between gap-pair px-group py-row',
+                'transition-colors duration-tint ease-linear hover:bg-surface-3',
+                i < filtered.length - 1 && 'border-b border-border-subtle',
+              )}
             >
-              <div className="flex min-w-0 items-center gap-2.5">
-                <Cpu size={15} className="shrink-0 text-[color:var(--sf-muted)]" />
-                <div className="min-w-0">
-                  <div className="truncate text-[13px] text-white">{m.label}</div>
+              {selected ? (
+                <span aria-hidden className="absolute inset-y-0 left-0 w-[2px] bg-accent" />
+              ) : null}
+              <div className="flex min-w-0 items-center gap-pair">
+                <Cpu size={13} strokeWidth={2} className="shrink-0 text-text-muted" />
+                <div className="flex min-w-0 flex-col gap-hair">
+                  <span
+                    className={cn(
+                      'truncate text-label text-text-primary',
+                      selected && 'font-[560]',
+                    )}
+                  >
+                    {m.label}
+                  </span>
                   {meta ? (
-                    <div className="truncate text-[11px] text-[color:var(--sf-muted)]">{meta}</div>
+                    <span className="truncate font-mono text-mono-sm text-text-muted">{meta}</span>
                   ) : null}
                 </div>
               </div>
 
-              <div className="flex shrink-0 items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-pair">
                 {selected ? (
-                  <span className="flex items-center gap-1 rounded-full border border-emerald-200/25 bg-emerald-300/10 px-2.5 py-1 text-[11px] text-white">
-                    <Check size={11} strokeWidth={2.5} /> Selected
+                  <span className="flex items-center gap-row text-label text-text-secondary">
+                    <StatusDot tone="ok" />
+                    Selected
                   </span>
                 ) : added ? (
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
                     onClick={() => window.electronAPI?.setSelectedModel?.(id)}
-                    className="rounded-full border border-white/12 bg-white/10 px-2.5 py-1 text-[11px] text-white transition-colors hover:bg-white/14"
                   >
                     Use
-                  </button>
+                  </Button>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => addModel(m, true)}
-                    className="rounded-full border border-blue-100/20 bg-[linear-gradient(145deg,rgba(121,182,255,0.86),rgba(127,147,255,0.82))] px-2.5 py-1 text-[11px] text-white transition-all hover:brightness-110"
-                  >
+                  <Button variant="primary" onClick={() => addModel(m, true)}>
                     Add &amp; use
-                  </button>
+                  </Button>
                 )}
                 {added ? (
                   <button
@@ -204,9 +222,13 @@ export function OllamaModelPicker({
                     aria-label={`Remove ${m.label}`}
                     title="Remove"
                     onClick={() => removeModel(m.modelId)}
-                    className="grid h-7 w-7 place-items-center rounded-full border border-white/12 bg-white/10 text-[color:var(--sf-text-2)] transition-colors hover:bg-white/14"
+                    className={cn(
+                      'grid h-md w-md place-items-center rounded-control border border-border',
+                      'bg-surface-3 text-text-muted outline-none transition-colors duration-tint ease-linear',
+                      'hover:border-danger hover:text-danger focus-visible:border-accent',
+                    )}
                   >
-                    <Trash2 size={13} />
+                    <Trash2 size={12} strokeWidth={2.25} />
                   </button>
                 ) : null}
               </div>
@@ -215,7 +237,7 @@ export function OllamaModelPicker({
         })}
 
         {!loading && !error && filtered.length === 0 && models.length > 0 ? (
-          <div className="rounded-xl border border-dashed border-white/12 px-3 py-4 text-center text-[12px] text-[color:var(--sf-text-2)]">
+          <div className="px-group py-block text-center text-label text-text-secondary">
             No models match “{query}”.
           </div>
         ) : null}

@@ -100,8 +100,16 @@ The panel is five bands at fixed heights with exactly one scroller: header 32 ·
 
 #### Manager component structure
 
-- **`ManagerApp.tsx`** — the settings/dashboard shell.
-- **`components/manager/{MainAppSidebar,Onboarding,OllamaModelPicker}.tsx`**.
+- **`ManagerApp.tsx`** — shell only: state, IPC wiring, the alert band, tab dispatch. Everything a tab renders lives in that tab.
+- **`components/manager/tabs/{HomeTab,ChatsTab,SettingsTab}.tsx`**.
+- **`components/manager/{ProviderKeysPanel,ExtensionDiagnostics}.tsx`** — the two panels Settings composes.
+- **`components/manager/{ProviderKeyForm,ModelConnectForm}.tsx`** — **shared by Settings and onboarding step 2.** These were duplicated verbatim, and only the Settings copy ever received fixes. Do not re-inline them.
+- **`components/manager/SettingsSection.tsx`** — `SettingsSection` / `SettingsGroup` / `SettingRow` / `AdvancedDisclosure` / `Field` / `Mono`. Build settings UI from these, not from raw divs.
+- **`components/manager/{MainAppSidebar,Onboarding,OllamaModelPicker,SiteFilterTabs}.tsx`**.
+
+Settings is grouped by intent — Providers, Chat access, Assistant, Diagnostics, Advanced — with rare and destructive options behind `AdvancedDisclosure`. Sections are `gap-section` (56px) apart, contents `gap-block` (20px).
+
+`?view=manager-states&case=configured|uncred|onboarding` renders the real manager against a stubbed `electronAPI` (`src/design/ManagerStatesGallery.tsx`).
 
 #### Shared UI primitives (`src/components/ui/`)
 

@@ -56,19 +56,19 @@ export function SiteFilterTabs({ value, counts, onChange }: Props) {
             type="button"
             role="tab"
             aria-selected={selected}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] transition-colors ${
+            className={`inline-flex h-[20px] items-center gap-row rounded-dot border border-transparent px-pair text-label outline-none transition-colors duration-tint ease-linear focus-visible:border-accent ${
               selected
-                ? 'bg-white/[0.12] text-white'
+                ? 'bg-surface-3 font-[560] text-text-primary'
                 : empty
-                  ? 'text-[color:var(--sf-muted)] hover:bg-white/[0.05]'
-                  : 'text-[color:var(--sf-text-2)] hover:bg-white/[0.06] hover:text-white'
+                  ? 'text-text-muted hover:bg-surface-3'
+                  : 'text-text-secondary hover:bg-surface-3 hover:text-text-primary'
             }`}
             onClick={() => onChange(id)}
           >
             {label}
             <span
-              className={`rounded-full px-1.5 text-[10px] tabular-nums ${
-                selected ? 'bg-white/15 text-white' : 'bg-white/[0.06] text-[color:var(--sf-muted)]'
+              className={`font-mono text-mono-sm tabular-nums ${
+                selected ? 'text-text-secondary' : 'text-text-muted'
               }`}
             >
               {count}

@@ -25,9 +25,9 @@ export default {
       ...theme,
 
       // Not tokens — the two indeterminate loops the design system does define.
-      // The glass/liquid drift keyframes that used to live here went with the
-      // overlay migration: nothing references them, and v2 has no gradients to
-      // drift.
+      // Nothing else lives here: the glass/liquid drift keyframes belonged to
+      // the language v2 replaced, and v2 has no gradients to drift, no shadows
+      // to sheen, and hairlines instead of both.
       animation: {
         // Status dot, busy: opacity 1 → 0.32 → 1 over 1.5s (spec §status).
         'dot-pulse': 'sf-dot-pulse 1.5s ease-in-out infinite',

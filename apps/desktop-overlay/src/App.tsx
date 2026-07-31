@@ -6,6 +6,7 @@ import OverlayApp from './OverlayApp';
 // it is a development surface, not a window either BrowserWindow opens.
 const PrimitivesGallery = lazy(() => import('./design/PrimitivesGallery'));
 const OverlayStatesGallery = lazy(() => import('./design/OverlayStatesGallery'));
+const ManagerStatesGallery = lazy(() => import('./design/ManagerStatesGallery'));
 
 export default function App() {
   const params = new URLSearchParams(window.location.search);
@@ -22,6 +23,13 @@ export default function App() {
     return (
       <Suspense fallback={null}>
         <OverlayStatesGallery />
+      </Suspense>
+    );
+  }
+  if (view === 'manager-states') {
+    return (
+      <Suspense fallback={null}>
+        <ManagerStatesGallery />
       </Suspense>
     );
   }

@@ -104,6 +104,17 @@ export const theme = {
     orb: '72px',
   },
 
+  // A square icon button is one control measured on both axes, so the control
+  // scale is mirrored here. Without this `w-md` silently resolves to nothing
+  // and the button stretches to its container.
+  width: {
+    xs: '24px',
+    sm: '28px',
+    md: '32px',
+    lg: '40px',
+    orb: '72px',
+  },
+
   // odd steps so outer = inner + padding always resolves
   borderRadius: {
     dot: '3px',
