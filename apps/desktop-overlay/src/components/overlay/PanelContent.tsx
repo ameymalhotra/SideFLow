@@ -1,19 +1,23 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { MessageSquarePlus, Send, Settings, Square, X } from 'lucide-react';
+import { MessageSquarePlus, Settings, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AssistantStream } from '../../hooks/useAssistantStream';
 import { formatAccelerator } from '../../lib/format';
-import { Button, StatusDot } from '../ui';
-
-/** Square icon-button geometry shared by the header actions. */
-const ICON_BUTTON =
-  'h-8 w-8 !px-0 border border-[color:var(--sf-border-soft)] bg-[color:var(--sf-surface-soft)]';
-
-import { DUR, EASE_OUT } from '../../lib/motion';
+import { useMotion } from '../../lib/motion';
+import type { StatusTone } from '../ui';
+import { Button, cn, StatusDot } from '../ui';
 import { ContextPicker } from './ContextPicker';
 import { MessageBubble } from './MessageBubble';
 import { ModelSelector } from './ModelSelector';
+import { DisconnectedState, EmptyState, ErrorCard, ThinkingCard } from './PanelStates';
 import { ThreadSwitcher } from './ThreadSwitcher';
+
+/** 20px square icon button for the 32px header. Ghost, so focus is a border swap. */
+const HEADER_BUTTON = cn(
+  'grid h-[20px] w-[20px] shrink-0 place-items-center rounded-dot border border-transparent',
+  '!px-0 text-text-muted outline-none transition-colors duration-tint ease-linear',
+  'hover:bg-surface-3 hover:text-text-primary focus-visible:border-accent',
+);
 
 export interface PanelContentProps {
   context: string;
@@ -35,10 +39,11 @@ export interface PanelContentProps {
 }
 
 /**
- * The expanded chat UI (header, context picker, message list, composer). Rendered
- * inside the persistent OverlayShell only while expanded/leaving — it owns the
- * composer/menu state and mounts fresh per open, which the prompt-on-open logic
- * relies on. The shell (not this) owns the morph + drag; this is pure content.
+ * The expanded chat UI. Five bands at fixed heights with one scroller, per the
+ * reference: header 32 · thread strip 28 (conditional) · message body · composer
+ * · footer 28. The panel is a fixed 488 tall, so only the body may grow.
+ *
+ * The shell (not this) owns the morph and the drag; this is pure content.
  */
 export function PanelContent({
   context,
@@ -59,11 +64,12 @@ export function PanelContent({
   const { messages, isStreaming, send, stop, regenerate, retry, startNewChat, switchThread } =
     assistant;
   const [input, setInput] = useState('');
-  const [openMenu, setOpenMenu] = useState<'model' | 'context' | 'threads' | null>(null);
+  const [openMenu, setOpenMenu] = useState<'model' | 'context' | null>(null);
   const [showThreadPrompt, setShowThreadPrompt] = useState(false);
   const promptedConvRef = useRef<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const { popoverVariants } = useMotion();
 
   // Clear the composer when the active synced chat changes.
   useEffect(() => {
@@ -114,9 +120,9 @@ export function PanelContent({
     send(val);
   }, [input, isStreaming, chatContextAvailable, send]);
 
-  const toggleMenu = (menu: 'model' | 'context' | 'threads') =>
+  const toggleMenu = (menu: 'model' | 'context') =>
     setOpenMenu((cur) => (cur === menu ? null : menu));
-  const closeMenu = (menu: 'model' | 'context' | 'threads') =>
+  const closeMenu = (menu: 'model' | 'context') =>
     setOpenMenu((cur) => (cur === menu ? null : cur));
 
   // Prompt-on-open: when the panel opens (mounts fresh per expand) or the active
@@ -135,33 +141,97 @@ export function PanelContent({
     }
   }, [activeConversationId, activeThreadHasHistory]);
 
-  return (
-    <div className="sf-content relative z-10 flex h-full flex-col text-white">
-      <header className="relative flex select-none items-center gap-3 px-5 pb-3 pt-4">
-        <div className="relative z-0 flex min-h-[40px] min-w-0 flex-1 items-center gap-3">
-          <div className="text-title font-semibold text-[color:var(--sf-text-2)]">SIDEFLOW</div>
-          <StatusDot
-            tone={extensionConnected ? 'accent' : 'warning'}
-            size="sm"
-            pulse={extensionConnected}
-          />
-        </div>
+  /* ---------------------------------------------------------------- */
+  /* Derived view state — read from what the hook already tracks.      */
+  /* ---------------------------------------------------------------- */
 
-        <div className="relative z-50 flex shrink-0 items-center gap-1.5">
-          <ThreadSwitcher
-            threads={threads}
-            activeThreadId={activeThreadId}
-            open={openMenu === 'threads'}
-            onToggle={() => toggleMenu('threads')}
-            onClose={() => closeMenu('threads')}
-            onSwitch={switchThread}
-            onDelete={(chatId) => void window.electronAPI?.deleteSideflowChat?.(chatId)}
-          />
-          <Button
-            variant="ghost"
-            size="sm"
+  const activeConversation = conversations.find((c) => c.id === activeConversationId) ?? null;
+  const turnCount = activeConversation?.messageCount ?? null;
+  const site = activeConversation?.site ?? null;
+  const modelLabel =
+    modelsState.models.find((m) => m.id === modelsState.selectedId)?.label ?? 'the model';
+
+  // The intro line is a placeholder, not a turn — the empty state replaces it.
+  const realMessages = messages.filter((m) => !m.system);
+  const lastMessage = messages[messages.length - 1];
+  const hasError = Boolean(lastMessage?.error);
+
+  /**
+   * Between send and the first token the assistant message exists, is marked
+   * streaming, and is still empty. That window had no affordance beyond a
+   * blinking caret, which reads the same as a stalled request.
+   *
+   * Derived rather than signalled: the backend does emit an empty first chunk
+   * for exactly this, but the renderer discards falsy chunk text, so the signal
+   * never arrives. Deriving it needs no IPC or state change, and it stays
+   * correct even if that chunk is never sent.
+   */
+  const isThinking = isStreaming && realMessages.some((m) => m.streaming && m.content === '');
+
+  const sourceTone: StatusTone = !extensionConnected
+    ? 'off'
+    : hasError
+      ? 'error'
+      : isStreaming
+        ? 'busy'
+        : chatContextAvailable
+          ? 'ok'
+          : 'idle';
+
+  const footerStatus = !extensionConnected
+    ? { text: 'bridge offline', className: 'text-text-disabled' }
+    : hasError
+      ? { text: 'failed', className: 'text-danger-hover' }
+      : isThinking
+        ? { text: `${turnCount ?? 0} turns sent`, className: 'text-text-muted' }
+        : isStreaming
+          ? { text: 'streaming', className: 'text-accent' }
+          : {
+              text: `${formatAccelerator(toggleShortcut)} ${showFloatingOrb ? 'toggle' : 'close'} · esc hide`,
+              className: 'text-text-muted',
+            };
+
+  const composerDisabled = isStreaming || !chatContextAvailable;
+
+  return (
+    <div className="sf-content relative z-10 flex h-full min-h-0 flex-col">
+      {/* ---- Header · 32 -------------------------------------------- */}
+      <header className="flex h-md shrink-0 select-none items-center gap-pair border-b border-border bg-surface-2 pl-group pr-pair">
+        <StatusDot tone={sourceTone} />
+        {extensionConnected ? (
+          <>
+            <span className="shrink-0 text-label font-[560] text-text-primary">
+              {site ?? 'SideFlow'}
+            </span>
+            <span
+              className="min-w-0 flex-1 truncate text-label text-text-secondary"
+              title={context}
+            >
+              {context}
+            </span>
+            <ContextPicker
+              conversations={conversations}
+              activeConversationId={activeConversationId}
+              label={context}
+              open={openMenu === 'context'}
+              onToggle={() => toggleMenu('context')}
+              onClose={() => closeMenu('context')}
+            />
+          </>
+        ) : (
+          <>
+            <span className="min-w-0 flex-1 truncate text-label font-[560] text-text-muted">
+              No conversation synced
+            </span>
+            <span className="shrink-0 font-mono text-mono-sm text-text-disabled">offline</span>
+          </>
+        )}
+
+        <div className="flex shrink-0 items-center gap-hair">
+          <button
+            type="button"
             data-no-window-drag
-            className={ICON_BUTTON}
+            className={HEADER_BUTTON}
             aria-label="New chat"
             title="New chat"
             onClick={(e) => {
@@ -169,15 +239,14 @@ export function PanelContent({
               startNewChat();
             }}
           >
-            <MessageSquarePlus size={14} />
-          </Button>
+            <MessageSquarePlus size={12} strokeWidth={2.25} />
+          </button>
           {/* The overlay previously had no route to settings at all, while the
               missing-API-key error told the user to go there. */}
-          <Button
-            variant="ghost"
-            size="sm"
+          <button
+            type="button"
             data-no-window-drag
-            className={ICON_BUTTON}
+            className={HEADER_BUTTON}
             aria-label="Open SideFlow settings"
             title="Settings"
             onClick={(e) => {
@@ -185,12 +254,11 @@ export function PanelContent({
               window.electronAPI?.openSettings?.();
             }}
           >
-            <Settings size={14} />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className={ICON_BUTTON}
+            <Settings size={12} strokeWidth={2.25} />
+          </button>
+          <button
+            type="button"
+            className={HEADER_BUTTON}
             aria-label="Close SideFlow panel"
             title="Close"
             onPointerDown={(e) => {
@@ -203,193 +271,210 @@ export function PanelContent({
               onCollapse();
             }}
           >
-            <X size={14} />
-          </Button>
+            <X size={12} strokeWidth={2.25} />
+          </button>
         </div>
       </header>
 
-      <div className="px-5 pb-2">
-        <ContextPicker
-          conversations={conversations}
-          activeConversationId={activeConversationId}
-          label={context}
-          open={openMenu === 'context'}
-          onToggle={() => toggleMenu('context')}
-          onClose={() => closeMenu('context')}
+      {/* ---- Thread strip · 28, only with a second thread ----------- */}
+      {extensionConnected && (
+        <ThreadSwitcher
+          threads={threads}
+          activeThreadId={activeThreadId}
+          onSwitch={switchThread}
+          onDelete={(chatId) => void window.electronAPI?.deleteSideflowChat?.(chatId)}
         />
-        {sourceGenerating ? (
-          <div className="mt-1.5 pl-1 text-micro text-[color:var(--sf-muted)]">
-            Source chat is still generating…
-          </div>
-        ) : null}
-        {/* The whole point of tracking scrape quality. Without this the user
-            gets a confidently wrong answer built from partial context and has
-            no way to know the capture, rather than the model, was at fault. */}
-        {scrapeQuality !== 'primary' && chatContextAvailable ? (
-          <div className="mt-1.5 rounded-lg border border-amber-300/25 bg-amber-400/10 px-2.5 py-1.5 text-micro leading-snug text-amber-100">
-            Context may be incomplete — SideFlow's reader for this site needs an update.{' '}
-            <button
-              type="button"
-              className="underline underline-offset-2 hover:text-white"
-              onClick={(e) => {
-                e.stopPropagation();
-                window.open(
-                  'https://github.com/ameymalhotra/SideFlow/issues/new?template=scraper-broken.yml',
-                  '_blank',
-                  'noopener',
-                );
-              }}
-            >
-              Report it
-            </button>
-          </div>
-        ) : null}
-      </div>
+      )}
+
+      {/* ---- Notices ------------------------------------------------ */}
+      {sourceGenerating && (
+        <div className="shrink-0 border-b border-border-subtle bg-surface-1 px-group py-row text-mono-sm text-text-muted">
+          Source chat is still generating…
+        </div>
+      )}
+      {/* The whole point of tracking scrape quality. Without this the user gets a
+          confidently wrong answer built from partial context and no way to know
+          the capture, rather than the model, was at fault. */}
+      {scrapeQuality !== 'primary' && chatContextAvailable && (
+        <div className="shrink-0 border-b border-danger-border bg-danger-quietBg px-group py-row text-label leading-[16px] text-warning">
+          Context may be incomplete — SideFlow's reader for this site needs an update.{' '}
+          <button
+            type="button"
+            data-no-window-drag
+            className="underline underline-offset-2 outline-none hover:text-text-primary"
+            onClick={(e) => {
+              e.stopPropagation();
+              window.open(
+                'https://github.com/ameymalhotra/SideFlow/issues/new?template=scraper-broken.yml',
+                '_blank',
+                'noopener',
+              );
+            }}
+          >
+            Report it
+          </button>
+        </div>
+      )}
 
       <AnimatePresence>
         {showThreadPrompt ? (
           <motion.div
             data-no-window-drag
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: DUR.fast, ease: EASE_OUT }}
-            className="mx-5 mb-1 overflow-hidden rounded-xl border border-[color:var(--sf-border-soft)] bg-[color:var(--sf-surface-soft)]"
+            variants={popoverVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            className="flex shrink-0 items-center justify-between gap-pair overflow-hidden border-b border-border bg-surface-2 px-group py-pair"
           >
-            <div className="flex items-center justify-between gap-3 px-3 py-2">
-              <span className="min-w-0 text-micro leading-snug text-[color:var(--sf-text-2)]">
-                Continue this follow-up thread, or start a new one?
-              </span>
-              <div className="flex shrink-0 items-center gap-1.5">
-                <button
-                  type="button"
-                  className="ring-focus-soft rounded-full border border-[color:var(--sf-border-soft)] px-2.5 py-1 text-micro text-[color:var(--sf-text-2)] transition-colors duration-150 hover:border-white/25 hover:bg-white/10"
-                  onClick={() => setShowThreadPrompt(false)}
-                >
-                  Continue
-                </button>
-                <button
-                  type="button"
-                  className="ring-focus-soft rounded-full border border-white/20 bg-[image:var(--sf-accent-gradient)] px-2.5 py-1 text-micro text-white shadow-[var(--sf-shadow-soft)] transition-[filter] duration-150 hover:brightness-110"
-                  onClick={() => {
-                    setShowThreadPrompt(false);
-                    startNewChat();
-                  }}
-                >
-                  New chat
-                </button>
-              </div>
+            <span className="min-w-0 text-label leading-[16px] text-text-secondary">
+              Continue this thread, or start a new one?
+            </span>
+            <div className="flex shrink-0 items-center gap-pair">
+              <Button variant="ghost" onClick={() => setShowThreadPrompt(false)}>
+                Continue
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setShowThreadPrompt(false);
+                  startNewChat();
+                }}
+              >
+                New chat
+              </Button>
             </div>
           </motion.div>
         ) : null}
       </AnimatePresence>
 
-      <div ref={scrollRef} className="scrollbar-hide flex-1 overflow-y-auto px-5 pb-3 pt-2">
-        <AnimatePresence initial={false}>
-          <div className="flex flex-col gap-3">
-            {messages.map((m, index) => {
-              const isLast = index === messages.length - 1;
-              const showRegenerate =
-                isLast && m.role === 'ai' && !m.streaming && !m.error && !m.system && !isStreaming;
-              const showRetry = m.role === 'ai' && Boolean(m.error) && !isStreaming;
+      {/* ---- Body · the only scroller ------------------------------- */}
+      {!extensionConnected ? (
+        <DisconnectedState hasModel={modelsState.models.length > 0} />
+      ) : realMessages.length === 0 ? (
+        <EmptyState
+          turnCount={turnCount}
+          site={site}
+          disabled={!chatContextAvailable}
+          onAsk={send}
+        />
+      ) : (
+        <div
+          ref={scrollRef}
+          className="scrollbar-hide flex min-h-0 flex-1 flex-col gap-group overflow-y-auto p-group"
+        >
+          <AnimatePresence initial={false}>
+            {realMessages.map((m, index) => {
+              if (m.role === 'ai' && m.streaming && m.content === '') {
+                return (
+                  <ThinkingCard
+                    key={m.id}
+                    turnCount={turnCount}
+                    site={site}
+                    modelLabel={modelLabel}
+                  />
+                );
+              }
+              if (m.role === 'ai' && m.error) {
+                return (
+                  <ErrorCard
+                    key={m.id}
+                    message={m.content}
+                    onRetry={retry}
+                    canRetry={!isStreaming}
+                  />
+                );
+              }
+              const isLast = index === realMessages.length - 1;
               return (
                 <MessageBubble
                   key={m.id}
                   message={m}
-                  showRegenerate={showRegenerate}
-                  showRetry={showRetry}
+                  showRegenerate={
+                    isLast && m.role === 'ai' && !m.streaming && !m.error && !isStreaming
+                  }
+                  showRetry={false}
                   onRegenerate={regenerate}
                   onRetry={retry}
                 />
               );
             })}
-          </div>
-        </AnimatePresence>
+          </AnimatePresence>
+        </div>
+      )}
+
+      {/* ---- Composer ----------------------------------------------- */}
+      <div
+        data-no-window-drag
+        className="flex shrink-0 items-end gap-pair border-t border-border bg-surface-2 p-pair"
+      >
+        <textarea
+          ref={inputRef}
+          rows={1}
+          value={input}
+          disabled={composerDisabled}
+          placeholder={
+            !extensionConnected
+              ? 'Connect a browser to ask about a thread'
+              : isStreaming
+                ? 'Waiting for the answer…'
+                : chatContextAvailable
+                  ? 'Ask about this conversation…'
+                  : 'Sync a browser chat first…'
+          }
+          className={cn(
+            'scrollbar-hide max-h-[72px] min-h-sm flex-1 resize-none rounded-field border px-[10px] py-[5px]',
+            'text-body outline-none transition-colors duration-tint ease-linear',
+            'bg-surface-1 border-border text-text-primary caret-accent',
+            'placeholder:text-[color:var(--sf-input-placeholder)]',
+            'hover:border-border-strong focus:border-accent',
+            'disabled:bg-[color:var(--sf-input-bg-disabled)] disabled:border-border-subtle',
+            'disabled:text-text-faint disabled:placeholder:text-text-faint',
+          )}
+          onChange={(e) => {
+            setInput(e.target.value);
+            autoResize(e.currentTarget);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              submit();
+            }
+          }}
+        />
+
+        {isStreaming ? (
+          <Button variant="secondary" onClick={stop} aria-label="Stop generating" title="Stop">
+            Stop
+          </Button>
+        ) : (
+          <Button
+            variant="primary"
+            onClick={submit}
+            disabled={!input.trim() || !chatContextAvailable}
+            aria-label="Send"
+            title={chatContextAvailable ? 'Send' : 'Sync chat context first'}
+          >
+            Send
+          </Button>
+        )}
       </div>
 
-      <div className="relative z-10 px-5 pb-4">
-        <div
-          data-no-window-drag
-          className="flex items-end gap-1.5 rounded-full border border-[color:var(--sf-border-soft)] bg-[color:var(--sf-surface-soft)] py-1 pl-3.5 pr-1 shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.08)] transition-[box-shadow,border-color] duration-200 ease-out focus-within:border-white/22 focus-within:shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.2),0_0_0_3px_var(--sf-accent-soft)]"
-        >
-          <textarea
-            ref={inputRef}
-            rows={1}
-            value={input}
-            disabled={isStreaming || !chatContextAvailable}
-            placeholder={chatContextAvailable ? 'Ask…' : 'Sync a browser chat first…'}
-            className="scrollbar-hide max-h-[72px] min-h-[18px] flex-1 resize-none bg-transparent py-1.5 pl-0 pr-1 text-body text-[color:var(--sf-text)] placeholder:text-[color:var(--sf-muted)] focus:outline-none disabled:opacity-60"
-            onChange={(e) => {
-              setInput(e.target.value);
-              autoResize(e.currentTarget);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                submit();
-              }
-            }}
-          />
-
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.94 }}
-            onClick={isStreaming ? stop : submit}
-            disabled={!isStreaming && (!input.trim() || !chatContextAvailable)}
-            aria-label={isStreaming ? 'Stop generating' : 'Send'}
-            title={isStreaming ? 'Stop' : chatContextAvailable ? 'Send' : 'Sync chat context first'}
-            className={`ring-focus-soft mb-px grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full border text-white transition-[background-color,border-color,box-shadow,opacity,filter] duration-200 ease-out ${
-              isStreaming
-                ? 'border-white/20 bg-[color:var(--sf-surface-soft)] text-[color:var(--sf-text)] hover:border-white/30 hover:bg-white/15'
-                : 'border-white/20 bg-[image:var(--sf-accent-gradient)] shadow-[var(--sf-shadow-soft)] hover:brightness-110 disabled:opacity-40 disabled:hover:brightness-100'
-            }`}
-          >
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.span
-                key={isStreaming ? 'stop' : 'send'}
-                className="grid place-items-center"
-                initial={{ opacity: 0, rotate: -50, scale: 0.6 }}
-                animate={{ opacity: 1, rotate: 0, scale: 1 }}
-                exit={{ opacity: 0, rotate: 50, scale: 0.6 }}
-                transition={{ duration: DUR.fast, ease: EASE_OUT }}
-              >
-                {isStreaming ? (
-                  <Square size={12} strokeWidth={2.5} fill="currentColor" />
-                ) : (
-                  <Send size={14} strokeWidth={2.25} />
-                )}
-              </motion.span>
-            </AnimatePresence>
-          </motion.button>
-        </div>
-
-        <div
-          data-no-window-drag
-          className="mt-1.5 flex min-h-[18px] items-center justify-between gap-2"
-        >
-          <div className="min-w-0 flex-1 text-micro leading-tight text-[color:var(--sf-muted)]">
-            <span className="mr-3 inline">
-              <span className="rounded border border-[color:var(--sf-border-soft)] bg-[color:var(--sf-surface-soft)] px-1.5 py-0.5">
-                {formatAccelerator(toggleShortcut)}
-              </span>{' '}
-              {showFloatingOrb ? 'toggle' : 'close'}
-            </span>
-            <span className="inline">
-              <span className="rounded border border-[color:var(--sf-border-soft)] bg-[color:var(--sf-surface-soft)] px-1.5 py-0.5">
-                Esc
-              </span>{' '}
-              hide
-            </span>
-          </div>
-
-          <ModelSelector
-            models={modelsState.models}
-            selectedId={modelsState.selectedId}
-            open={openMenu === 'model'}
-            onToggle={() => toggleMenu('model')}
-            onClose={() => closeMenu('model')}
-          />
-        </div>
+      {/* ---- Footer · 28 -------------------------------------------- */}
+      <div
+        data-no-window-drag
+        className="flex h-sm shrink-0 items-center justify-between gap-pair border-t border-border-subtle bg-surface-1 px-group"
+      >
+        <ModelSelector
+          models={modelsState.models}
+          selectedId={modelsState.selectedId}
+          open={openMenu === 'model'}
+          onToggle={() => toggleMenu('model')}
+          onClose={() => closeMenu('model')}
+          failed={hasError}
+        />
+        <span className={cn('shrink-0 font-mono text-mono-sm', footerStatus.className)}>
+          {footerStatus.text}
+        </span>
       </div>
     </div>
   );

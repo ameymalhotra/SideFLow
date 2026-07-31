@@ -86,7 +86,15 @@ State is broadcast from main to both windows via IPC channels: `desktop-state`, 
 - **`OverlayApp.tsx`** — owns overlay mode state, drag, expansion origin, and the IPC wiring. Uses refs (`overlayModeRef`) to read current mode inside stable callbacks; this stale-closure pattern is intentional, so exhaustive-deps lint is advisory here.
 - **`components/overlay/OverlayShell.tsx`** — the persistent shell: the orb glyph, the collapsed↔expanded morph, and drag handling. Stays mounted across mode changes so the morph can animate.
 - **`components/overlay/PanelContent.tsx`** — the expanded chat UI (header, context picker, message list, composer). Mounts fresh per open, which the prompt-on-open logic depends on.
-- **`components/overlay/{ContextPicker,ModelSelector,ThreadSwitcher,MessageBubble}.tsx`** — panel subcomponents.
+- **`components/overlay/{ContextPicker,ModelSelector,ThreadSwitcher,MessageBubble}.tsx`** — panel subcomponents. `ThreadSwitcher` is the 28px tab strip beneath the header, rendered only when a second thread exists. `ContextPicker` and `ModelSelector` are dropdowns built on the shared `OverlayMenu.tsx` surface.
+- **`components/overlay/PanelStates.tsx`** — the empty, disconnected, thinking and error bodies.
+- **`components/overlay/OverlayOrb.tsx`** — the collapsed orb's state → surface/dot mapping.
+
+The panel is five bands at fixed heights with exactly one scroller: header 32 · thread strip 28 (conditional) · message body · composer · footer 28. The panel is a fixed 488 tall, so only the body may grow.
+
+**The thinking state is derived, not signalled.** Between send and the first token the assistant message exists, is `streaming`, and is still `content === ''`. `assistant.js` does emit an empty first chunk for exactly this, but `useAssistantStream` discards falsy chunk text, so that signal never arrives — do not rely on it.
+
+`?view=overlay-states` renders every overlay state against fixed props (`src/design/OverlayStatesGallery.tsx`).
 - **`hooks/useAssistantStream.ts`** — streaming turn state machine (send, cancel, retry, stall watchdog).
 - **`hooks/useOverlayDrag.ts`** — pointer-based orb dragging.
 

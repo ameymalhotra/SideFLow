@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ButtonVariant, StatusTone } from '../components/ui';
 import { Button, Card, Input, Row, StatusDot, Toggle } from '../components/ui';
+import { components } from './sideflow.tokens.js';
 
 /**
  * The primitives layer, rendered. Reached at `?view=primitives`.
@@ -38,6 +39,32 @@ const BUTTON_ROWS: Array<{ variant: ButtonVariant; label: string; note: string }
   { variant: 'ghost', label: 'Copy thread', note: 'toolbar default' },
   { variant: 'destructive', label: 'Delete history', note: 'confirm step only' },
 ];
+
+/**
+ * The resting fill each variant is keyed by, so a forced state can target the
+ * right button without a per-variant attribute.
+ */
+const VARIANT_ANCHOR: Record<ButtonVariant, string> = {
+  primary: 'bg-accent',
+  secondary: 'bg-surface-3',
+  ghost: 'bg-transparent',
+  destructive: 'bg-danger-bg',
+};
+
+/** Built from `components.button`, so the proof sheet reads the same source. */
+const FORCED_STATE_CSS = (['hover', 'active'] as const)
+  .flatMap((state) =>
+    (Object.keys(VARIANT_ANCHOR) as ButtonVariant[]).map((variant) => {
+      const s = components.button[variant][state];
+      const decls = [
+        `background-color: ${s.bg}`,
+        `color: ${s.fg}`,
+        s.border !== 'none' ? `border-color: ${s.border}` : null,
+      ].filter(Boolean);
+      return `[data-force="${state}"].${VARIANT_ANCHOR[variant]} { ${decls.join('; ')}; }`;
+    }),
+  )
+  .join('\n');
 
 const DOTS: Array<{ tone: StatusTone; label: string }> = [
   { tone: 'ok', label: 'Connected' },
@@ -90,7 +117,7 @@ export default function PrimitivesGallery() {
               <div
                 key={variant}
                 className={`grid grid-cols-[116px_repeat(5,1fr)] items-center gap-card border-b border-border-subtle px-panel py-card ${
-                  i % 2 === 1 ? 'bg-[#161413]' : ''
+                  i % 2 === 1 ? 'bg-surface-1' : ''
                 }`}
               >
                 <div className="flex flex-col gap-hair">
@@ -265,18 +292,11 @@ export default function PrimitivesGallery() {
         </section>
       </div>
 
-      {/* The static hover/active columns above cannot use :hover, so the same
-          matrix values are forced through data-force. Gallery-only. */}
-      <style>{`
-        [data-force="hover"].bg-accent { background-color: #CE9663; }
-        [data-force="active"].bg-accent { background-color: #A26B3D; }
-        [data-force="hover"].bg-surface-3 { background-color: #2A2724; border-color: #423D39; }
-        [data-force="active"].bg-surface-3 { background-color: #161413; border-color: #423D39; }
-        [data-force="hover"].bg-transparent { background-color: #201E1B; color: #F4F1EC; }
-        [data-force="active"].bg-transparent { background-color: #2A2724; color: #F4F1EC; }
-        [data-force="hover"].bg-danger-bg { background-color: #291D1C; color: #C97264; border-color: #553534; }
-        [data-force="active"].bg-danger-bg { background-color: #BB6153; color: #170D0B; border-color: #663D3B; }
-      `}</style>
+      {/* The static hover/active columns cannot use :hover, so the same states
+          are forced through data-force — generated from the matrix rather than
+          transcribed, so the proof sheet cannot drift from what it is proving. */}
+      {/* biome-ignore lint/security/noDangerouslySetInnerHtml: generated from the token matrix, no user input */}
+      <style dangerouslySetInnerHTML={{ __html: FORCED_STATE_CSS }} />
     </div>
   );
 }

@@ -1,7 +1,7 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useId, useRef } from 'react';
-import { dropdownVariants, easeOut } from '../../lib/motion';
+import { MenuRow, MenuSurface } from './OverlayMenu';
 
 interface ContextPickerProps {
   conversations: CapturedConversation[];
@@ -12,13 +12,10 @@ interface ContextPickerProps {
   onClose: () => void;
 }
 
-const pillClass =
-  'inline-flex max-w-full items-center gap-2 rounded-full border border-[color:var(--sf-border-soft)] bg-[color:var(--sf-surface-soft)] px-3 py-1.5 text-meta text-[color:var(--sf-text-2)]';
-
 /**
- * Context badge that doubles as a picker for which synced browser chat the
- * overlay asks about. Selecting one calls `setActiveConversation`. Falls back
- * to a static badge when there is nothing (or only one chat) to choose from.
+ * The "N synced" chip in the panel header, which doubles as the picker for which
+ * synced browser chat the overlay asks about. Falls back to a static chip when
+ * there is nothing (or only one chat) to choose from.
  */
 export function ContextPicker({
   conversations,
@@ -40,85 +37,69 @@ export function ContextPicker({
     return () => document.removeEventListener('mousedown', onDown);
   }, [open, onClose]);
 
-  if (conversations.length <= 1) {
+  const chipClass =
+    'flex h-[20px] shrink-0 items-center gap-hug rounded-dot bg-surface-3 px-row font-mono text-mono-sm text-text-secondary';
+  const count = conversations.length;
+  const chipLabel = count > 0 ? `${count} synced` : 'none synced';
+
+  if (count <= 1) {
     return (
-      <div data-no-window-drag className={pillClass} title={label}>
-        <span className="shrink-0 uppercase tracking-[0.12em] text-[color:var(--sf-muted)]">
-          Context
-        </span>
-        <span className="truncate text-[color:var(--sf-text-2)]">{label}</span>
+      <div data-no-window-drag className={chipClass} title={label}>
+        {chipLabel}
       </div>
     );
   }
 
   return (
-    <div ref={ref} className="relative z-30 inline-block max-w-full" data-no-window-drag>
+    <div ref={ref} className="relative shrink-0" data-no-window-drag>
       <button
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listId}
-        className={`${pillClass} transition-colors duration-150 hover:border-white/25`}
+        className={`${chipClass} outline-none transition-colors duration-tint ease-linear hover:bg-border focus-visible:text-text-primary`}
         onClick={onToggle}
         title={label}
       >
-        <span className="shrink-0 uppercase tracking-[0.12em] text-[color:var(--sf-muted)]">
-          Context
-        </span>
-        <span className="min-w-0 truncate text-[color:var(--sf-text-2)]">{label}</span>
+        {chipLabel}
         <ChevronDown
-          size={11}
-          className={`shrink-0 opacity-70 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+          size={10}
           strokeWidth={2.25}
+          className={`shrink-0 text-text-muted transition-transform duration-tint ${open ? 'rotate-180' : ''}`}
         />
       </button>
 
       <AnimatePresence>
         {open ? (
-          <motion.div
+          <MenuSurface
             id={listId}
-            role="listbox"
-            tabIndex={-1}
-            variants={dropdownVariants}
-            initial="initial"
-            animate="animate"
-            exit="exit"
-            transition={easeOut}
-            className="absolute left-0 top-full z-40 mt-1 max-h-[min(220px,42vh)] w-max min-w-[12rem] max-w-[min(300px,calc(100vw-2.5rem))] origin-top overflow-y-auto rounded-xl border border-[color:var(--sf-border-soft)] bg-[color:var(--sf-surface-pop)] p-1 shadow-[var(--sf-shadow-soft)] backdrop-blur-md scrollbar-hide"
+            label="Synced conversations"
+            className="right-0 top-full mt-hug max-h-[min(220px,42vh)] w-[280px] max-w-[calc(100vw-24px)] origin-top"
           >
-            {conversations.map((conversation) => {
+            {conversations.map((conversation, i) => {
               const active = conversation.id === activeConversationId;
               return (
-                <button
+                <MenuRow
                   key={conversation.id}
-                  type="button"
-                  role="option"
-                  aria-selected={active}
-                  className={
-                    active
-                      ? 'block w-full rounded-lg bg-white/[0.07] px-2.5 py-1.5 text-left'
-                      : 'block w-full rounded-lg px-2.5 py-1.5 text-left hover:bg-white/[0.05]'
-                  }
+                  selected={active}
+                  divided={i < conversations.length - 1}
                   onClick={() => {
                     if (!active) void window.electronAPI?.setActiveConversation?.(conversation.id);
                     onClose();
                   }}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-micro font-semibold uppercase tracking-[0.12em] text-[color:var(--sf-muted)]">
-                      {conversation.site}
-                    </span>
-                    <span className="shrink-0 text-nano text-[color:var(--sf-muted)]">
-                      {conversation.messageCount} msg
-                    </span>
-                  </div>
-                  <div className="mt-0.5 truncate text-meta leading-snug text-[color:var(--sf-text-2)]">
-                    {conversation.lastMessagePreview || 'No messages yet'}
-                  </div>
-                </button>
+                  <span
+                    className={`flex-1 truncate text-label ${active ? 'text-text-primary' : 'text-text-secondary'}`}
+                  >
+                    {conversation.site} — {conversation.lastMessagePreview || 'No messages yet'}
+                  </span>
+                  <span className="shrink-0 font-mono text-mono-sm text-text-muted">
+                    {conversation.messageCount}
+                  </span>
+                </MenuRow>
               );
             })}
-          </motion.div>
+          </MenuSurface>
         ) : null}
       </AnimatePresence>
     </div>

@@ -361,18 +361,12 @@ html[data-sideflow-ui="collapsed"] #root {
   outline: none;
   clip-path: circle(50% at 50% 50%);
   -webkit-clip-path: circle(50% at 50% 50%);
-  box-shadow:
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    0 0 18px rgba(192, 133, 82, 0.1),
-    0 0 36px rgba(192, 133, 82, 0.05);
-  transition:
-    transform 0.28s var(--sf-ease-settle),
-    box-shadow 0.28s ease;
+  /* No shadow and no glow: SideFlow has neither. The orb reads as a surface with
+     a hairline, and its state is carried by the dot inside it — see OverlayShell.
+     Only the press/hover scale remains, and it springs. */
+  transition: transform 0.28s var(--sf-ease-settle);
   /* Fade in on mount so the collapse hand-off cross-fades into the orb. */
-  animation:
-    collapsed-orb-in 220ms var(--sf-ease-settle),
-    collapsed-orb-idle 6s ease-in-out infinite;
+  animation: collapsed-orb-in 220ms var(--sf-ease-settle);
 }
 
 @keyframes collapsed-orb-in {
@@ -386,45 +380,16 @@ html[data-sideflow-ui="collapsed"] #root {
 
 .overlay-shell--collapsed:hover {
   transform: translate3d(-50%, -50%, 0) scale(1.06);
-  box-shadow:
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.26),
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 0 24px rgba(192, 133, 82, 0.16),
-    0 0 44px rgba(192, 133, 82, 0.08);
 }
 
 .overlay-shell--collapsed:active {
   transform: translate3d(-50%, -50%, 0) scale(0.96);
 }
 
+/* Focus is a border swap, like every other control. The border lives on the
+   surface inside, so this only has to suppress the UA outline. */
 .overlay-shell--collapsed:focus-visible {
-  box-shadow:
-    inset 0 0 0 0.5px rgba(192, 133, 82, 0.38),
-    0 0 0 2px rgba(192, 133, 82, 0.4),
-    0 0 18px rgba(192, 133, 82, 0.1);
-}
-
-.overlay-orb-glyph {
-  display: block;
-  pointer-events: none;
-}
-
-@keyframes collapsed-orb-idle {
-  0%,
-  100% {
-    box-shadow:
-      inset 0 0 0 0.5px rgba(255, 255, 255, 0.18),
-      inset 0 1px 0 rgba(255, 255, 255, 0.1),
-      0 0 14px rgba(192, 133, 82, 0.07),
-      0 0 28px rgba(192, 133, 82, 0.03);
-  }
-  50% {
-    box-shadow:
-      inset 0 0 0 0.5px rgba(255, 255, 255, 0.22),
-      inset 0 1px 0 rgba(255, 255, 255, 0.13),
-      0 0 20px rgba(192, 133, 82, 0.11),
-      0 0 36px rgba(192, 133, 82, 0.05);
-  }
+  outline: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

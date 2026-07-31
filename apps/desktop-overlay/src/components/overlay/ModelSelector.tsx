@@ -1,7 +1,8 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useId, useRef } from 'react';
-import { dropdownVariants, easeOut } from '../../lib/motion';
+import { StatusDot } from '../ui';
+import { MenuRow, MenuSurface } from './OverlayMenu';
 
 interface ModelSelectorProps {
   models: ConnectedModel[];
@@ -9,10 +10,19 @@ interface ModelSelectorProps {
   open: boolean;
   onToggle: () => void;
   onClose: () => void;
+  /** The footer turns the model name red when the last turn failed. */
+  failed?: boolean;
 }
 
-/** Footer model picker for the overlay. Open state is controlled by the panel. */
-export function ModelSelector({ models, selectedId, open, onToggle, onClose }: ModelSelectorProps) {
+/** Footer model picker. Open state is controlled by the panel. */
+export function ModelSelector({
+  models,
+  selectedId,
+  open,
+  onToggle,
+  onClose,
+  failed = false,
+}: ModelSelectorProps) {
   const listId = useId();
   const ref = useRef<HTMLDivElement>(null);
   const selectedLabel =
@@ -28,14 +38,16 @@ export function ModelSelector({ models, selectedId, open, onToggle, onClose }: M
   }, [open, onClose]);
 
   return (
-    <div ref={ref} className="relative z-20 shrink-0" data-no-window-drag>
+    <div ref={ref} className="relative min-w-0 shrink" data-no-window-drag>
       <button
         type="button"
         disabled={models.length === 0}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listId}
-        className="inline-flex max-w-[min(200px,46vw)] items-center gap-0.5 rounded-md border border-white/12 bg-black/15 px-1.5 py-0.5 text-left text-nano font-medium leading-tight text-[color:var(--sf-text-2)] shadow-none backdrop-blur-sm transition-[border-color,background-color] duration-150 hover:border-white/18 hover:bg-black/22 disabled:cursor-default disabled:opacity-50"
+        className={`flex max-w-full items-center gap-row rounded-dot px-hair outline-none transition-colors duration-tint ease-linear hover:text-text-primary focus-visible:text-text-primary disabled:pointer-events-none disabled:text-text-disabled ${
+          failed ? 'text-danger-hover' : 'text-text-secondary'
+        }`}
         onClick={() => {
           if (models.length === 0) return;
           onToggle();
@@ -48,26 +60,20 @@ export function ModelSelector({ models, selectedId, open, onToggle, onClose }: M
         }}
         title={selectedLabel}
       >
-        <span className="min-w-0 truncate tracking-wide">{selectedLabel}</span>
+        <span className="min-w-0 truncate font-mono text-mono-sm">{selectedLabel}</span>
         <ChevronDown
           size={10}
-          className={`shrink-0 opacity-70 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
           strokeWidth={2.25}
+          className={`shrink-0 text-text-muted transition-transform duration-tint ${open ? 'rotate-180' : ''}`}
         />
       </button>
 
       <AnimatePresence>
         {open && models.length > 0 ? (
-          <motion.div
+          <MenuSurface
             id={listId}
-            variants={dropdownVariants}
-            initial="initial"
-            animate="animate"
-            exit="exit"
-            transition={easeOut}
-            className="absolute bottom-full right-0 z-40 mb-0.5 max-h-[min(180px,38vh)] w-max min-w-[7.5rem] max-w-[min(240px,calc(100vw-3rem))] origin-bottom overflow-y-auto rounded-lg border border-[color:var(--sf-border-soft)] bg-[color:var(--sf-surface-pop)] py-0.5 shadow-[var(--sf-shadow-soft)] backdrop-blur-md scrollbar-hide"
-            role="listbox"
-            tabIndex={-1}
+            label="Model"
+            className="bottom-full left-0 mb-hug max-h-[min(200px,40vh)] w-[280px] max-w-[calc(100vw-24px)] origin-bottom"
             onKeyDown={(e) => {
               const i = models.findIndex((m) => m.id === selectedId);
               if (e.key === 'ArrowDown') {
@@ -81,29 +87,28 @@ export function ModelSelector({ models, selectedId, open, onToggle, onClose }: M
               }
             }}
           >
-            {models.map((model) => {
+            {models.map((model, i) => {
               const active = model.id === selectedId;
               return (
-                <button
+                <MenuRow
                   key={model.id}
-                  type="button"
-                  role="option"
-                  aria-selected={active}
-                  className={
-                    active
-                      ? 'block w-full whitespace-nowrap bg-white/[0.07] px-2 py-1 text-left text-micro leading-snug text-[color:var(--sf-text)]'
-                      : 'block w-full whitespace-nowrap px-2 py-1 text-left text-micro leading-snug text-[color:var(--sf-text-2)] hover:bg-white/[0.05]'
-                  }
+                  selected={active}
+                  divided={i < models.length - 1}
                   onClick={() => {
                     window.electronAPI?.setSelectedModel?.(model.id);
                     onClose();
                   }}
                 >
-                  {model.label}
-                </button>
+                  <span
+                    className={`min-w-0 flex-1 truncate font-mono text-mono-sm ${active ? 'text-text-primary' : 'text-text-secondary'}`}
+                  >
+                    {model.label}
+                  </span>
+                  <StatusDot tone="ok" />
+                </MenuRow>
               );
             })}
-          </motion.div>
+          </MenuSurface>
         ) : null}
       </AnimatePresence>
     </div>

@@ -1,4 +1,6 @@
 import { type PointerEvent as ReactPointerEvent, useLayoutEffect, useRef } from 'react';
+import { cn } from '../ui';
+import { ORB_LABEL, ORB_SURFACE, OrbMark, orbStateFrom } from './OverlayOrb';
 import { PanelContent, type PanelContentProps } from './PanelContent';
 
 export type ExpansionOrigin = { originX: number; originY: number };
@@ -24,107 +26,16 @@ interface OverlayShellProps extends PanelContentProps {
   onExitComplete: () => void;
 }
 
-/** The SideFlow mark shown while collapsed. */
-function OrbGlyph() {
-  return (
-    <svg
-      className="overlay-orb-glyph"
-      width="48"
-      height="48"
-      viewBox="0 0 48 48"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden
-    >
-      <defs>
-        <linearGradient
-          id="collapsed-orb-glow"
-          x1="12"
-          y1="8"
-          x2="36"
-          y2="42"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop stopColor="hsl(211, 92%, 64%)" stopOpacity="0.95" />
-          <stop offset="0.5" stopColor="hsl(211, 92%, 60%)" stopOpacity="0.8" />
-          <stop offset="1" stopColor="hsl(211, 92%, 66%)" stopOpacity="0.55" />
-        </linearGradient>
-        <linearGradient
-          id="collapsed-orb-ring"
-          x1="24"
-          y1="4"
-          x2="24"
-          y2="44"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop stopColor="hsl(211, 92%, 64%)" stopOpacity="0.32" />
-          <stop offset="1" stopColor="hsl(211, 92%, 60%)" stopOpacity="0.08" />
-        </linearGradient>
-        <radialGradient
-          id="collapsed-orb-core"
-          cx="24"
-          cy="22"
-          r="14"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop stopColor="hsl(211, 92%, 60%)" stopOpacity="0.1" />
-          <stop offset="1" stopColor="transparent" />
-        </radialGradient>
-        <linearGradient
-          id="collapsed-orb-reflect"
-          x1="14"
-          y1="10"
-          x2="32"
-          y2="30"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop stopColor="rgba(255,255,255,0.16)" />
-          <stop offset="0.5" stopColor="rgba(255,255,255,0.03)" />
-          <stop offset="1" stopColor="transparent" />
-        </linearGradient>
-      </defs>
-      <circle cx="24" cy="22" r="14" fill="url(#collapsed-orb-core)" />
-      <ellipse cx="22" cy="18" rx="10" ry="7" fill="url(#collapsed-orb-reflect)" />
-      <circle
-        cx="24"
-        cy="24"
-        r="20"
-        stroke="url(#collapsed-orb-ring)"
-        strokeWidth="0.75"
-        opacity="0.9"
-      />
-      <path
-        d="M14 28c4-8 10-12 16-12 4 0 7 2 9 5"
-        stroke="url(#collapsed-orb-glow)"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M12 22c3.5-5 8.5-8 14-8 6 0 11 3.5 14 9"
-        stroke="url(#collapsed-orb-glow)"
-        strokeWidth="1.15"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        opacity="0.7"
-      />
-      <path
-        d="M18 34c5-3 10-4 15-2.5"
-        stroke="url(#collapsed-orb-glow)"
-        strokeWidth="1.05"
-        strokeLinecap="round"
-        opacity="0.5"
-      />
-    </svg>
-  );
-}
-
 /**
- * One persistent element that is the orb when collapsed and the glass card when
+ * One persistent element that is the orb when collapsed and the panel when
  * expanded. The node never unmounts across a collapse/expand — only its classes
- * and inner content toggle — so there's no orb→panel handoff seam. The glass
- * surface (background layers) is shared by both states; only the content inside
- * (orb glyph vs. chat UI) is conditionally rendered.
+ * and inner content toggle — so there's no orb→panel handoff seam.
+ *
+ * The expansion mechanism is deliberately untouched by the design-system pass:
+ * the class names, keyframes, clip-path, transform-origin and pinned-orb offsets
+ * are load-bearing and are being reworked separately. Only the surfaces inside
+ * changed — the glass/liquid/blur stack is gone, because v2 has no gradients, no
+ * blur and no shadows: a panel is a flat surface with a 1px hairline.
  */
 export function OverlayShell({
   mode,
@@ -139,6 +50,14 @@ export function OverlayShell({
 }: OverlayShellProps) {
   const shellRef = useRef<HTMLDivElement>(null);
   const collapsed = mode === 'collapsed';
+
+  const lastMessage = panelProps.assistant.messages[panelProps.assistant.messages.length - 1];
+  const orbState = orbStateFrom({
+    extensionConnected: panelProps.extensionConnected,
+    isStreaming: panelProps.assistant.isStreaming,
+    hasError: Boolean(lastMessage?.error),
+    chatContextAvailable: panelProps.chatContextAvailable,
+  });
 
   // The exit morph is a class toggle on this same (persistent) element. Swapping
   // animation-name on an element whose previous animation finished with `fill:
@@ -163,7 +82,7 @@ export function OverlayShell({
       className={className}
       role={collapsed ? 'button' : undefined}
       tabIndex={collapsed ? 0 : undefined}
-      aria-label={collapsed ? 'Open SideFlow' : undefined}
+      aria-label={collapsed ? ORB_LABEL[orbState] : undefined}
       style={
         {
           transformOrigin: `${transformOrigin.originX}% ${transformOrigin.originY}%`,
@@ -198,19 +117,19 @@ export function OverlayShell({
         }
       }}
     >
-      <div className="glass-shadow-stack overlay-surface relative h-full w-full overflow-hidden">
-        <div className="pointer-events-none absolute inset-0 rounded-[inherit] bg-[linear-gradient(145deg,var(--sf-surface-1),var(--sf-surface-2))]" />
-        <div className="liquid-layer pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
-          <div className="transform-gpu absolute -left-20 -top-24 h-[300px] w-[300px] rounded-full bg-gradient-to-br from-[hsla(211,92%,62%,0.08)] via-[hsla(211,92%,58%,0.045)] to-transparent blur-[72px] animate-fluid-mesh animate-drift-slower bg-[length:200%_200%] liquid-blob-screen will-change-transform" />
-          <div className="transform-gpu absolute -bottom-28 right-[-72px] h-[320px] w-[320px] rounded-full bg-gradient-to-br from-[hsla(211,92%,60%,0.06)] via-[hsla(211,92%,66%,0.035)] to-transparent blur-[78px] animate-fluid-mesh animate-drift-reverse bg-[length:205%_205%] liquid-blob-screen will-change-transform" />
-        </div>
-        <div className="transform-gpu pointer-events-none absolute inset-0 rounded-[inherit] bg-white/[0.05] backdrop-blur-[var(--sf-blur-panel)] saturate-[118%]" />
-        <div className="glass-reflect-top pointer-events-none absolute inset-0 rounded-[inherit] opacity-50 animate-glass-sheen" />
-        <div className="pointer-events-none absolute inset-0 rounded-[inherit] border border-white/20" />
-
+      <div
+        className={cn(
+          'overlay-surface relative h-full w-full overflow-hidden border',
+          'transition-colors duration-tint ease-linear',
+          collapsed
+            ? cn('grid place-items-center', ORB_SURFACE[orbState])
+            : 'flex flex-col bg-surface-1 border-border-strong',
+        )}
+      >
+        <span className="sf-grain" aria-hidden />
         {collapsed ? (
           <div className="relative z-10 grid h-full w-full place-items-center">
-            <OrbGlyph />
+            <OrbMark state={orbState} />
           </div>
         ) : (
           <PanelContent {...panelProps} />

@@ -21,41 +21,10 @@ body,
   display: none;
 }
 
-.liquid-layer {
-  isolation: isolate;
-}
-
-.liquid-blob-screen {
-  mix-blend-mode: screen;
-}
-
-.liquid-blob-soft {
-  mix-blend-mode: soft-light;
-}
-
-.glass-shadow-stack {
-  /* Inset glass + outer drop (personal-website: shadow-2xl shadow-black/30) */
-  box-shadow:
-    var(--sf-shadow-panel),
-    0 25px 50px -12px rgba(0, 0, 0, 0.3);
-}
-
-.glass-reflect-top {
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.22) 0%,
-    rgba(255, 255, 255, 0.08) 34%,
-    rgba(255, 255, 255, 0.01) 56%,
-    rgba(255, 255, 255, 0) 70%
-  );
-}
-
-.ring-focus-soft:focus-visible {
-  outline: none;
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.38),
-    0 0 0 3px var(--sf-accent-ring);
-}
+/* The liquid/glass/blur stack that used to sit behind the overlay panel lived
+   here. v2 has no gradients, no blur and no shadows — a panel is a flat surface
+   with a 1px hairline — and the focus ring is a border swap, so none of those
+   classes have a consumer any more. */
 
 @media (prefers-reduced-motion: reduce) {
   *,

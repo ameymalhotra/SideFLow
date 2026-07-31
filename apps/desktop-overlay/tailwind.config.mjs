@@ -24,39 +24,25 @@ export default {
     extend: {
       ...theme,
 
-      // Not tokens — screen-level animation helpers still referenced by the
-      // overlay's glass/liquid layers. They belong to the language v2 replaces
-      // and should go when those screens migrate; removing them now would
-      // change how existing screens render, which this pass does not touch.
+      // Not tokens — the two indeterminate loops the design system does define.
+      // The glass/liquid drift keyframes that used to live here went with the
+      // overlay migration: nothing references them, and v2 has no gradients to
+      // drift.
       animation: {
-        'fluid-mesh': 'fluid 28s ease infinite',
-        'drift-slow': 'drift 34s ease-in-out infinite',
-        'drift-slower': 'drift 44s ease-in-out infinite',
-        'drift-reverse': 'driftReverse 40s ease-in-out infinite',
-        'glass-sheen': 'glassSheen 18s ease-in-out infinite',
         // Status dot, busy: opacity 1 → 0.32 → 1 over 1.5s (spec §status).
         'dot-pulse': 'sf-dot-pulse 1.5s ease-in-out infinite',
+        // Indeterminate progress for the thinking card — the model reports no
+        // progress, so the bar travels rather than fills.
+        sweep: 'sf-sweep 1.4s linear infinite',
       },
       keyframes: {
-        fluid: {
-          '0%, 100%': { 'background-position': '0% 50%' },
-          '50%': { 'background-position': '100% 50%' },
-        },
-        drift: {
-          '0%, 100%': { transform: 'translate3d(0, 0, 0) scale(1)' },
-          '50%': { transform: 'translate3d(8px, -10px, 0) scale(1.04)' },
-        },
-        driftReverse: {
-          '0%, 100%': { transform: 'translate3d(0, 0, 0) scale(1)' },
-          '50%': { transform: 'translate3d(-9px, 8px, 0) scale(1.035)' },
-        },
-        glassSheen: {
-          '0%, 100%': { opacity: '0.4' },
-          '50%': { opacity: '0.62' },
-        },
         'sf-dot-pulse': {
           '0%, 100%': { opacity: '1' },
           '50%': { opacity: '0.32' },
+        },
+        'sf-sweep': {
+          '0%': { left: '-33%' },
+          '100%': { left: '100%' },
         },
       },
     },

@@ -1,167 +1,93 @@
-import { AnimatePresence, motion } from 'framer-motion';
-import { History, Trash2 } from 'lucide-react';
-import { useEffect, useId, useRef } from 'react';
-import { dropdownVariants, easeOut } from '../../lib/motion';
+import { X } from 'lucide-react';
+import { cn } from '../ui';
 
 interface ThreadSwitcherProps {
   threads: SideflowChat[];
   activeThreadId: string | null;
-  open: boolean;
-  onToggle: () => void;
-  onClose: () => void;
   onSwitch: (chatId: string) => void;
   onDelete: (chatId: string) => void;
 }
 
-function relativeTime(ts: number): string {
-  const diff = Date.now() - ts;
-  const min = Math.round(diff / 60_000);
-  if (min < 1) return 'just now';
-  if (min < 60) return `${min}m ago`;
-  const hr = Math.round(min / 60);
-  if (hr < 24) return `${hr}h ago`;
-  const day = Math.round(hr / 24);
-  return `${day}d ago`;
-}
-
 /**
- * Header dropdown that lists every follow-up thread for the active conversation
- * and lets the user switch between or delete them. Hidden when there is nothing
- * to switch to (zero or one thread).
+ * The 28px thread strip beneath the header. In the reference this is a row of
+ * tabs, not the header dropdown it used to be: with a 380px panel the threads
+ * are few and short, and a strip shows which ones exist without a click.
+ *
+ * It renders only when a second thread exists — the empty and disconnected
+ * states drop it and gain the 28px, which is why the panel can stay at a fixed
+ * 488 with the message area as the only scroller.
  */
 export function ThreadSwitcher({
   threads,
   activeThreadId,
-  open,
-  onToggle,
-  onClose,
   onSwitch,
   onDelete,
 }: ThreadSwitcherProps) {
-  const listId = useId();
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
-    };
-    document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
-  }, [open, onClose]);
-
-  // The active thread may be a brand-new "pending" chat that has no persisted
-  // record yet — surface it as its own entry so the user can still switch back
-  // to an older thread (and see which one is current).
+  // The active thread may be a brand-new "pending" chat with no persisted record
+  // yet — surface it as its own tab so the user can still switch back to an
+  // older thread (and see which one is current).
   const activeIsPending = activeThreadId != null && !threads.some((t) => t.id === activeThreadId);
   const items = activeIsPending
-    ? [
-        {
-          id: activeThreadId,
-          title: 'New chat',
-          lastMessagePreview: '',
-          updatedAt: null as number | null,
-        },
-        ...threads,
-      ]
-    : threads.map((t) => ({
-        id: t.id,
-        title: t.title,
-        lastMessagePreview: t.lastMessagePreview,
-        updatedAt: t.updatedAt,
-      }));
+    ? [{ id: activeThreadId, title: 'New chat', pending: true }, ...threads.map(toItem)]
+    : threads.map(toItem);
 
   if (items.length <= 1) return null;
 
   return (
-    <div ref={ref} className="relative inline-block" data-no-window-drag>
-      <button
-        type="button"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-controls={listId}
-        className="ring-focus-soft grid h-8 w-8 place-items-center rounded-full border border-[color:var(--sf-border-soft)] bg-[color:var(--sf-surface-soft)] text-[color:var(--sf-text-2)] transition-all duration-200 ease-out hover:border-white/25 hover:bg-white/15 hover:text-[color:var(--sf-text)]"
-        aria-label="Switch follow-up thread"
-        title="Follow-up threads"
-        onClick={(e) => {
-          e.stopPropagation();
-          onToggle();
-        }}
-      >
-        <History size={14} />
-      </button>
-
-      {/*
-        The menu is anchored to the history button (leftmost of three header
-        buttons), so it's shifted right past the new-chat + close buttons
-        (2×32px + 2×6px gap = 76px) to align its right edge with the panel's
-        right padding, then spans the panel width minus its 1.25rem side padding.
-      */}
-      <AnimatePresence>
-        {open ? (
-          <motion.div
-            id={listId}
-            role="listbox"
-            tabIndex={-1}
-            variants={dropdownVariants}
-            initial="initial"
-            animate="animate"
-            exit="exit"
-            transition={easeOut}
-            className="absolute right-[-76px] top-full z-40 mt-1 max-h-[min(260px,46vh)] w-[calc(100vw-2.5rem)] max-w-[calc(100vw-2.5rem)] origin-top overflow-y-auto rounded-xl border border-[color:var(--sf-border-soft)] bg-[color:var(--sf-surface-pop)] p-1 shadow-[var(--sf-shadow-soft)] backdrop-blur-md scrollbar-hide"
+    <div
+      data-no-window-drag
+      className="scrollbar-hide flex h-sm shrink-0 items-center gap-hair overflow-x-auto border-b border-border bg-surface-1 px-pair"
+    >
+      {items.map((thread) => {
+        const active = thread.id === activeThreadId;
+        return (
+          <div
+            key={thread.id}
+            className={cn(
+              'group flex h-[20px] shrink-0 items-center gap-hair rounded-dot pl-pair',
+              'transition-colors duration-tint ease-linear',
+              active ? 'bg-border' : 'hover:bg-surface-2',
+              thread.pending ? 'pr-pair' : 'pr-hair',
+            )}
           >
-            {items.map((thread) => {
-              const active = thread.id === activeThreadId;
-              const isPending = thread.updatedAt == null;
-              return (
-                <div
-                  key={thread.id}
-                  role="option"
-                  aria-selected={active}
-                  className={`group flex items-start gap-1.5 rounded-lg px-2.5 py-1.5 ${
-                    active ? 'bg-white/[0.07]' : 'hover:bg-white/[0.05]'
-                  }`}
-                >
-                  <button
-                    type="button"
-                    className="min-w-0 flex-1 text-left"
-                    onClick={() => {
-                      if (!active) onSwitch(thread.id);
-                      onClose();
-                    }}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-meta font-medium text-[color:var(--sf-text-2)]">
-                        {thread.title || 'Untitled thread'}
-                      </span>
-                      <span className="shrink-0 text-nano text-[color:var(--sf-muted)]">
-                        {isPending ? 'current' : relativeTime(thread.updatedAt as number)}
-                      </span>
-                    </div>
-                    <div className="mt-0.5 truncate text-micro leading-snug text-[color:var(--sf-muted)]">
-                      {thread.lastMessagePreview || 'No messages yet'}
-                    </div>
-                  </button>
-                  {isPending ? null : (
-                    <button
-                      type="button"
-                      aria-label="Delete thread"
-                      title="Delete thread"
-                      className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded text-[color:var(--sf-muted)] opacity-0 transition-opacity duration-150 hover:text-red-400 group-hover:opacity-100"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onDelete(thread.id);
-                      }}
-                    >
-                      <Trash2 size={12} />
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+            <button
+              type="button"
+              onClick={() => {
+                if (!active) onSwitch(thread.id);
+              }}
+              title={thread.title || 'Untitled thread'}
+              className={cn(
+                'max-w-[120px] truncate text-label outline-none',
+                active ? 'font-[560] text-text-primary' : 'text-text-secondary',
+              )}
+            >
+              {thread.title || 'Untitled thread'}
+            </button>
+            {!thread.pending && (
+              <button
+                type="button"
+                aria-label={`Delete ${thread.title || 'thread'}`}
+                title="Delete thread"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete(thread.id);
+                }}
+                className={cn(
+                  'grid h-[14px] w-[14px] shrink-0 place-items-center rounded-[2px] opacity-0',
+                  'text-text-muted outline-none transition-colors duration-tint ease-linear',
+                  'hover:text-danger focus-visible:opacity-100 group-hover:opacity-100',
+                )}
+              >
+                <X size={10} strokeWidth={2.5} />
+              </button>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
+}
+
+function toItem(t: SideflowChat) {
+  return { id: t.id, title: t.title, pending: false };
 }

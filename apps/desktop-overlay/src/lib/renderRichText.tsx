@@ -1,8 +1,12 @@
 import { Check, Copy } from 'lucide-react';
 import { memo, type ReactNode, useCallback, useMemo, useState } from 'react';
 
-/** Fenced code block with a hover copy button. */
-function CodeBlock({ code }: { code: string }) {
+/**
+ * Fenced code block. Per the reference: a card at the field radius with its own
+ * 24px header carrying the language and the copy action, and the code itself on
+ * the deepest surface so it reads as recessed into the panel.
+ */
+function CodeBlock({ code, lang }: { code: string; lang: string | null }) {
   const [copied, setCopied] = useState(false);
   const copy = useCallback(() => {
     void navigator.clipboard?.writeText(code).then(() => {
@@ -12,19 +16,23 @@ function CodeBlock({ code }: { code: string }) {
   }, [code]);
 
   return (
-    <div className="group relative my-2">
-      <button
-        type="button"
-        data-no-window-drag
-        aria-label="Copy code"
-        title={copied ? 'Copied' : 'Copy'}
-        onClick={copy}
-        className="ring-focus-soft absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-md border border-[color:var(--sf-border-soft)] bg-[color:var(--sf-surface-1)]/80 text-[color:var(--sf-muted)] opacity-0 backdrop-blur-sm transition-opacity duration-150 hover:text-[color:var(--sf-text-2)] focus-visible:opacity-100 group-hover:opacity-100"
-      >
-        {copied ? <Check size={12} strokeWidth={2.5} /> : <Copy size={12} strokeWidth={2.25} />}
-      </button>
-      <pre className="overflow-x-auto rounded-xl border border-[color:var(--sf-border-soft)] bg-white/10 px-4 py-3 text-body leading-[1.6] text-[color:var(--sf-text-2)]">
-        <code className="font-mono whitespace-pre">{code}</code>
+    <div className="my-pair overflow-hidden rounded-field border border-border bg-surface-0">
+      <div className="flex h-xs items-center justify-between border-b border-border-subtle bg-surface-2 px-pair">
+        <span className="font-mono text-mono-sm text-text-muted">{lang ?? 'code'}</span>
+        <button
+          type="button"
+          data-no-window-drag
+          aria-label="Copy code"
+          title={copied ? 'Copied' : 'Copy'}
+          onClick={copy}
+          className="flex items-center gap-hair font-mono text-mono-sm text-text-muted outline-none transition-colors duration-tint ease-linear hover:text-text-primary focus-visible:text-text-primary"
+        >
+          {copied ? <Check size={10} strokeWidth={2.5} /> : <Copy size={10} strokeWidth={2.25} />}
+          {copied ? 'copied' : 'copy'}
+        </button>
+      </div>
+      <pre className="scrollbar-hide overflow-x-auto p-pair">
+        <code className="whitespace-pre font-mono text-mono text-text-secondary">{code}</code>
       </pre>
     </div>
   );
@@ -41,16 +49,18 @@ export function renderRichText(content: string): ReactNode {
   const parts = content.split(/(```[\s\S]*?```|`[^`]+`)/g);
   return parts.map((part, i) => {
     if (part.startsWith('```') && part.endsWith('```')) {
-      const code = part.slice(3, -3).replace(/^[a-z]+\n/i, '');
+      const body = part.slice(3, -3);
+      const langMatch = body.match(/^([a-z0-9+#-]+)\n/i);
+      const code = langMatch ? body.slice(langMatch[0].length) : body;
       // biome-ignore lint/suspicious/noArrayIndexKey: positional split, see above
-      return <CodeBlock key={i} code={code} />;
+      return <CodeBlock key={i} code={code} lang={langMatch ? langMatch[1] : null} />;
     }
     if (part.startsWith('`') && part.endsWith('`')) {
       return (
         <code
           // biome-ignore lint/suspicious/noArrayIndexKey: positional split, see above
           key={i}
-          className="rounded-md border border-[color:var(--sf-border-soft)] bg-white/10 px-1.5 py-0.5 font-mono text-body text-[color:var(--sf-text-2)]"
+          className="rounded-dot bg-surface-3 px-hair py-[1px] font-mono text-mono text-text-primary"
         >
           {part.slice(1, -1)}
         </code>

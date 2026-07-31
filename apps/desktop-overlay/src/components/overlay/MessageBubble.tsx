@@ -2,21 +2,32 @@ import { motion } from 'framer-motion';
 import { Check, Copy, RefreshCw, RotateCcw } from 'lucide-react';
 import { memo, useCallback, useState } from 'react';
 import type { ChatMessage } from '../../hooks/useAssistantStream';
-import { easeOutContent } from '../../lib/motion';
+import { useMotion } from '../../lib/motion';
 import { RichTextContent } from '../../lib/renderRichText';
+import { cn } from '../ui';
 
-const messageVariants = {
-  initial: { opacity: 0, scale: 0.9 },
-  animate: { opacity: 1, scale: 1 },
-  exit: { opacity: 0, scale: 0.98 },
-};
+/**
+ * The question the user asked. A bubble, because it is a quotation of them:
+ * surface-3 with a hairline, and the reference's asymmetric corner — the tail
+ * corner tightens to the 2px dot radius so the bubble points at its own column.
+ */
+const userBubbleClass = cn(
+  'max-w-[280px] rounded-card rounded-br-[2px] border border-border-strong bg-surface-3',
+  'px-[10px] py-pair text-body text-text-primary [overflow-wrap:anywhere]',
+);
 
-const userBubbleClass =
-  'rounded-[var(--sf-radius-bubble)] border border-white/15 bg-[image:var(--sf-accent-gradient)] px-4 py-2.5 text-body leading-relaxed text-white shadow-[var(--sf-shadow-soft)] [overflow-wrap:anywhere]';
-const aiBubbleClass =
-  'rounded-[var(--sf-radius-bubble)] border border-[color:var(--sf-border-soft)] bg-[color:var(--sf-surface-soft)] px-4 py-2.5 text-body leading-relaxed text-[color:var(--sf-text)] [overflow-wrap:anywhere]';
-const iconBtnClass =
-  'ring-focus-soft grid h-5 w-5 place-items-center rounded-md border border-[color:var(--sf-border-soft)] bg-[color:var(--sf-surface-soft)] text-[color:var(--sf-muted)] transition-all duration-200 ease-out hover:border-white/25 hover:bg-white/10 hover:text-[color:var(--sf-text-2)] active:scale-[0.92]';
+/**
+ * The answer is not a bubble. In the reference the assistant's prose sits
+ * directly on the panel — it is the content of the surface, not a message in a
+ * transcript, and boxing it would make a 380px panel feel like a chat log.
+ */
+const assistantClass = 'text-body text-text-primary [overflow-wrap:anywhere]';
+
+const iconBtnClass = cn(
+  'grid h-[20px] w-[20px] place-items-center rounded-dot border border-transparent',
+  'text-text-muted outline-none transition-colors duration-tint ease-linear',
+  'hover:bg-surface-3 hover:text-text-primary focus-visible:border-accent',
+);
 
 interface MessageBubbleProps {
   message: ChatMessage;
@@ -35,6 +46,7 @@ export const MessageBubble = memo(function MessageBubble({
 }: MessageBubbleProps) {
   const isUser = message.role === 'user';
   const [copied, setCopied] = useState(false);
+  const { messageVariants } = useMotion();
 
   const copy = useCallback(() => {
     if (!message.content) return;
@@ -54,24 +66,24 @@ export const MessageBubble = memo(function MessageBubble({
       initial="initial"
       animate="animate"
       exit="exit"
-      transition={easeOutContent}
-      className={isUser ? 'flex justify-end' : 'flex justify-start'}
+      className={isUser ? 'flex justify-end' : 'flex flex-col gap-pair'}
     >
-      <div className="max-w-[78%]">
-        <div className={isUser ? userBubbleClass : aiBubbleClass}>
+      {isUser ? (
+        <div className={userBubbleClass}>
           <RichTextContent content={message.content} />
-          {message.streaming ? <span className="sf-caret" aria-hidden /> : null}
         </div>
-        <div
-          className={
-            isUser
-              ? 'mt-1 flex justify-end text-micro text-[color:var(--sf-muted)]'
-              : 'mt-1 flex items-center gap-2 text-micro text-[color:var(--sf-muted)]'
-          }
-        >
-          <span>{message.time}</span>
-          {!isUser && showActions ? (
-            <div className="flex items-center gap-1" data-no-window-drag>
+      ) : (
+        <>
+          <div className={assistantClass}>
+            <RichTextContent content={message.content} />
+            {message.streaming ? <span className="sf-caret" aria-hidden /> : null}
+          </div>
+          {showActions ? (
+            <div
+              className="flex items-center gap-pair border-t border-border-subtle pt-hug"
+              data-no-window-drag
+            >
+              <span className="flex-1 font-mono text-mono-sm text-text-muted">{message.time}</span>
               {canCopy ? (
                 <button
                   type="button"
@@ -111,8 +123,8 @@ export const MessageBubble = memo(function MessageBubble({
               ) : null}
             </div>
           ) : null}
-        </div>
-      </div>
+        </>
+      )}
     </motion.div>
   );
 });

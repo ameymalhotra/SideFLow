@@ -5,6 +5,7 @@ import OverlayApp from './OverlayApp';
 // Design-system proof sheet. Lazy so it stays out of the app's main chunk —
 // it is a development surface, not a window either BrowserWindow opens.
 const PrimitivesGallery = lazy(() => import('./design/PrimitivesGallery'));
+const OverlayStatesGallery = lazy(() => import('./design/OverlayStatesGallery'));
 
 export default function App() {
   const params = new URLSearchParams(window.location.search);
@@ -14,6 +15,13 @@ export default function App() {
     return (
       <Suspense fallback={null}>
         <PrimitivesGallery />
+      </Suspense>
+    );
+  }
+  if (view === 'overlay-states') {
+    return (
+      <Suspense fallback={null}>
+        <OverlayStatesGallery />
       </Suspense>
     );
   }
