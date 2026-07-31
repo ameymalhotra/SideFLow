@@ -97,7 +97,25 @@ State is broadcast from main to both windows via IPC channels: `desktop-state`, 
 
 #### Shared UI primitives (`src/components/ui/`)
 
-`Button`, `Input`, `Card`, `StatusDot` bound to the `sf-*` design tokens in `tailwind.config.cjs` and `src/styles/global.css`. **These currently have no consumers** — they landed ahead of the overlay migration that adopts them. Prefer them over new bespoke markup in overlay code and in new settings sections; do not migrate `ManagerApp.tsx`, which uses a deliberately different visual language.
+`Button`, `Input`, `Card`, `Row`, `StatusDot`, `Toggle`. Every state comes from the `components` matrix in `src/design/sideflow.tokens.js` — do not invent a value; if a state is missing, add it to the matrix.
+
+Only `PanelContent.tsx` consumes them so far (`Button`, `StatusDot`). Prefer them over new bespoke markup in overlay code and in new settings sections; do not migrate `ManagerApp.tsx`, which uses a deliberately different visual language.
+
+`?view=primitives` renders every primitive in every state (`src/design/PrimitivesGallery.tsx`). It is a proof sheet, not a window either `BrowserWindow` opens.
+
+### Design system
+
+Three files, one value each:
+
+- **`src/design/sideflow.tokens.js`** — values for anything JS reads: the Tailwind `theme`, the Framer `spring`/`tint`, and the per-component state matrix. Plain `.js` because `tailwind.config.mjs` is loaded by Node, which cannot import TypeScript; `tsconfig.app.json` sets `allowJs` so the renderer shares the same file.
+- **`src/styles/global.css`** — the same values as `--sf-*` custom properties, for anything CSS reads, plus the per-component state properties (`--sf-btn-*`, `--sf-input-*`, …) that have no theme token.
+- **`tailwind.config.mjs`** — spreads `theme` into `theme.extend` and declares no values of its own. Tokens are ordinary utilities: `bg-surface-2`, `text-text-secondary`, `rounded-card`, `h-row`. Do not write `text-[color:var(--sf-…)]` for a value that is already a token.
+
+Dark is the only mode. No shadows and no gradients anywhere — containers are 1px hairlines. Focus is a border swap to accent with no outer ring. Selection is a 2px accent bar at the left edge, never a fill.
+
+**Colour never springs.** Geometry animates on the four springs in `src/lib/motion.ts` (`press`/`snap`/`settle`/`drag`); fills, borders and text colour animate on the 120ms linear tint (`transition-colors duration-tint ease-linear`), because a spring overshoots and an overshooting colour reads as a flicker.
+
+`prefers-reduced-motion` is resolved once, in `useMotion()`. Take variants and transitions from that hook rather than importing the constants directly.
 
 ### Extension (`apps/extension/src/`)
 

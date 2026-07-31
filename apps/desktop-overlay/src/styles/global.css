@@ -221,8 +221,13 @@ html[data-sideflow-ui="collapsed"] #root {
   /* ---- Button · ghost (r5, h28, pad 0 9px, transparent border) -------- */
   --sf-btn-ghost-fg: var(--sf-text-secondary);
   --sf-btn-ghost-bg-hover: var(--sf-surface-3);
-  --sf-btn-ghost-fg-hover: var(--sf-text-primary);
+  /* The spec disagreed with itself here: tokens.css said --sf-text-primary
+     (#F6F3EE), while the component matrix and the rendered reference both say
+     #F4F1EC — the same ink the secondary button uses. Resolved toward the two
+     that agree, so a ghost and a secondary button read identically on hover. */
+  --sf-btn-ghost-fg-hover: var(--sf-btn-secondary-fg);
   --sf-btn-ghost-bg-active: var(--sf-border);
+  --sf-btn-ghost-fg-active: var(--sf-btn-secondary-fg);
   --sf-btn-ghost-fg-disabled: var(--sf-text-disabled);
 
   /* ---- Button · destructive (r5, h28, pad 0 11px) --------------------- */

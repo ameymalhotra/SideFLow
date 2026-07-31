@@ -1,49 +1,76 @@
+import { motion } from 'framer-motion';
+import { useMotion } from '../../lib/motion';
 import { cn } from './cn';
 
-export type StatusTone = 'accent' | 'positive' | 'warning' | 'danger' | 'muted';
+/** The tones in `components.statusDot`. */
+export type StatusTone = 'ok' | 'busy' | 'warn' | 'error' | 'idle' | 'off' | 'disabled';
+
+/**
+ * Pre-v2 tone names, still passed by PanelContent.
+ * @deprecated Use the matrix tones above.
+ */
+export type LegacyStatusTone = 'accent' | 'positive' | 'warning' | 'danger' | 'muted';
+
+/** @deprecated The spec has one dot size, 6px. Accepted so PanelContent compiles. */
 export type StatusSize = 'sm' | 'md';
 
 interface StatusDotProps {
-  tone?: StatusTone;
+  tone?: StatusTone | LegacyStatusTone;
+  /** @deprecated Ignored — the spec has one size. */
   size?: StatusSize;
-  /** Soft blink for "live/connected" states. */
+  /** Busy pulses on its own; this forces the pulse for any tone. */
   pulse?: boolean;
   className?: string;
 }
 
-// Every tone is a registered design token.
 const TONES: Record<StatusTone, string> = {
-  accent: 'bg-sf-accent',
-  positive: 'bg-sf-positive',
-  warning: 'bg-sf-warning',
-  danger: 'bg-sf-danger',
-  muted: 'bg-sf-muted',
+  ok: 'bg-success',
+  busy: 'bg-accent',
+  warn: 'bg-warning',
+  error: 'bg-danger',
+  idle: 'bg-text-muted',
+  off: 'bg-text-faint',
+  disabled: 'bg-border-strong',
 };
 
-const SIZES: Record<StatusSize, string> = {
-  sm: 'h-1.5 w-1.5',
-  md: 'h-2.5 w-2.5',
+/** Old names → matrix tones, so the pre-v2 call sites keep working. */
+const LEGACY_TONES: Record<LegacyStatusTone, StatusTone> = {
+  accent: 'busy',
+  positive: 'ok',
+  warning: 'warn',
+  danger: 'error',
+  muted: 'idle',
 };
+
+function resolveTone(tone: StatusTone | LegacyStatusTone): StatusTone {
+  return tone in LEGACY_TONES ? LEGACY_TONES[tone as LegacyStatusTone] : (tone as StatusTone);
+}
 
 /**
- * Shared status indicator dot, replacing the differently-sized raw dots that had
- * accumulated across the overlay and manager screens.
+ * `components.statusDot` from src/design/sideflow.tokens.js.
+ *
+ * 6px, not 8. A filled circle reads larger than a square of the same size, and
+ * at 6 it carries the same weight as the 12px label beside it — which is the
+ * whole job of a status dot.
+ *
+ * `busy` pulses 1 → 0.32 → 1 over 1.5s. The pulse comes from useMotion(), so
+ * under reduced motion it holds at full opacity instead of breathing.
  */
-export function StatusDot({
-  tone = 'muted',
-  size = 'md',
-  pulse = false,
-  className,
-}: StatusDotProps) {
+export function StatusDot({ tone = 'idle', pulse, className }: StatusDotProps) {
+  const resolved = resolveTone(tone);
+  const { orbPulse } = useMotion();
+  const shouldPulse = pulse ?? resolved === 'busy';
+
   return (
-    <span
+    <motion.span
+      aria-hidden
       className={cn(
-        'inline-block shrink-0 rounded-full',
-        SIZES[size],
-        TONES[tone],
-        pulse && 'animate-pulse',
+        'inline-block h-[6px] w-[6px] shrink-0 rounded-dot',
+        TONES[resolved],
         className,
       )}
+      animate={shouldPulse ? orbPulse.animate : undefined}
+      transition={shouldPulse ? orbPulse.transition : undefined}
     />
   );
 }
