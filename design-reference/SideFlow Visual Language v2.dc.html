@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,300..400&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --accent:#C08552;
+  --accent-hover:#CE9663;
+  --accent-active:#A26B3D;
+  --accent-fg:#17110A;
+}
+html,body{margin:0;padding:0;background:#0C0B0A;-webkit-font-smoothing:antialiased;}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,sans-serif;position:relative;}
+body::before{
+  content:"";position:fixed;inset:0;z-index:9;pointer-events:none;opacity:.035;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+  background-size:160px 160px;
+}
+a{color:var(--accent);text-decoration:none;}
+a:hover{color:var(--accent-hover);}
+@keyframes sf-pulse{0%,100%{opacity:1}50%{opacity:.32}}
+@keyframes sf-caret{0%,49%{opacity:1}50%,100%{opacity:0}}
+</style>
+</helmet>
+<div style="background:#0C0B0A;color:#F4F1EC;min-height:100vh;padding:40px 48px 104px;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',Helvetica,sans-serif;">
+<div style="max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:56px;">
+
+  <header style="display:flex;flex-direction:column;gap:14px;padding-bottom:28px;border-bottom:1px solid #2A2724;">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div style="width:20px;height:20px;border-radius:10px;background:var(--accent);"></div>
+      <span style="font-size:13px;letter-spacing:-0.012em;font-weight:590;">SideFlow</span>
+      <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;letter-spacing:0.05em;text-transform:uppercase;">visual language · v2 · warm pass</span>
+    </div>
+    <h1 style="margin:0;font-family:Newsreader,'Iowan Old Style',Georgia,serif;font-weight:400;font-size:40px;line-height:44px;letter-spacing:-0.02em;color:#F6F3EE;max-width:24ch;">The same system, warmed up and given a pulse.</h1>
+    <p style="margin:2px 0 0;font-size:13px;line-height:20px;color:#A7A19A;max-width:64ch;text-wrap:pretty;">Warm-black neutrals, one muted amber, a single serif for warmth, spring motion instead of fixed easing, and spacing used with tension rather than measured out. Every place the grid is deliberately broken is tagged <span style="display:inline-flex;align-items:center;height:16px;padding:0 5px;border:1px solid #4A3A28;border-radius:3px;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:10px;color:var(--accent);vertical-align:1px;">optical</span> and listed at the bottom.</p>
+  </header>
+
+  <section style="display:flex;flex-direction:column;gap:20px;">
+    <div style="display:flex;align-items:baseline;gap:10px;">
+      <h2 style="margin:0;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;font-weight:590;letter-spacing:0.08em;text-transform:uppercase;color:#746E67;">01 — Warm neutrals</h2>
+      <span style="font-size:12px;color:#746E67;">Every dark carries ~60° hue at 0.004–0.010 chroma. No channel is equal to another.</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:10px;">
+      <div style="display:flex;flex-direction:column;gap:6px;"><div style="height:76px;background:#0C0B0A;border:1px solid #221F1D;border-radius:7px;"></div><div style="display:flex;flex-direction:column;gap:1px;"><span style="font-size:12px;font-weight:560;letter-spacing:-0.01em;">bg/void</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;">#0C0B0A</span></div></div>
+      <div style="display:flex;flex-direction:column;gap:6px;"><div style="height:76px;background:#131211;border:1px solid #221F1D;border-radius:7px;"></div><div style="display:flex;flex-direction:column;gap:1px;"><span style="font-size:12px;font-weight:560;letter-spacing:-0.01em;">bg/app</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;">#131211</span></div></div>
+      <div style="display:flex;flex-direction:column;gap:6px;"><div style="height:76px;background:#191715;border:1px solid #221F1D;border-radius:7px;"></div><div style="display:flex;flex-direction:column;gap:1px;"><span style="font-size:12px;font-weight:560;letter-spacing:-0.01em;">bg/panel</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;">#191715</span></div></div>
+      <div style="display:flex;flex-direction:column;gap:6px;"><div style="height:76px;background:#201E1B;border:1px solid #2A2724;border-radius:7px;"></div><div style="display:flex;flex-direction:column;gap:1px;"><span style="font-size:12px;font-weight:560;letter-spacing:-0.01em;">bg/raised</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;">#201E1B</span></div></div>
+      <div style="display:flex;flex-direction:column;gap:6px;"><div style="height:76px;background:#2A2724;border:1px solid #363230;border-radius:7px;"></div><div style="display:flex;flex-direction:column;gap:1px;"><span style="font-size:12px;font-weight:560;letter-spacing:-0.01em;">border/hair</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;">#2A2724</span></div></div>
+      <div style="display:flex;flex-direction:column;gap:6px;"><div style="height:76px;background:#363230;border:1px solid #423D39;border-radius:7px;"></div><div style="display:flex;flex-direction:column;gap:1px;"><span style="font-size:12px;font-weight:560;letter-spacing:-0.01em;">border/strong</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;">#363230</span></div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:10px;">
+      <div style="display:flex;flex-direction:column;gap:6px;"><div style="height:56px;background:#F6F3EE;border-radius:7px;"></div><div style="display:flex;flex-direction:column;gap:1px;"><span style="font-size:12px;font-weight:560;letter-spacing:-0.01em;">text/primary</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;">#F6F3EE</span></div></div>
+      <div style="display:flex;flex-direction:column;gap:6px;"><div style="height:56px;background:#A7A19A;border-radius:7px;"></div><div style="display:flex;flex-direction:column;gap:1px;"><span style="font-size:12px;font-weight:560;letter-spacing:-0.01em;">text/secondary</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;">#A7A19A</span></div></div>
+      <div style="display:flex;flex-direction:column;gap:6px;"><div style="height:56px;background:#746E67;border-radius:7px;"></div><div style="display:flex;flex-direction:column;gap:1px;"><span style="font-size:12px;font-weight:560;letter-spacing:-0.01em;">text/tertiary</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;">#746E67</span></div></div>
+      <div style="display:flex;flex-direction:column;gap:6px;"><div style="height:56px;background:var(--accent);border-radius:7px;"></div><div style="display:flex;flex-direction:column;gap:1px;"><span style="font-size:12px;font-weight:560;letter-spacing:-0.01em;">accent · amber</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;" data-accent-hex>#C08552</span></div></div>
+      <div style="display:flex;flex-direction:column;gap:6px;"><div style="height:56px;background:#BB6153;border-radius:7px;"></div><div style="display:flex;flex-direction:column;gap:1px;"><span style="font-size:12px;font-weight:560;letter-spacing:-0.01em;">danger</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;">#BB6153</span></div></div>
+      <div style="display:flex;flex-direction:column;gap:6px;"><div style="height:56px;background:#6E9070;border-radius:7px;"></div><div style="display:flex;flex-direction:column;gap:1px;"><span style="font-size:12px;font-weight:560;letter-spacing:-0.01em;">success</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;">#6E9070</span></div></div>
+    </div>
+    <div style="display:flex;gap:24px;flex-wrap:wrap;padding-top:4px;">
+      <div style="display:flex;flex-direction:column;gap:4px;max-width:38ch;"><span style="font-size:12px;font-weight:590;">Accent, pulled back</span><span style="font-size:12px;line-height:18px;color:#A7A19A;">Chroma dropped from 0.13 to ~0.085 at the same lightness. It still reads amber against warm-black but stops looking like a default. Semantics (danger, success) were desaturated to match so nothing out-shouts the accent.</span></div>
+      <div style="display:flex;align-items:center;gap:0;">
+        <div style="width:64px;height:40px;background:#E08C42;border-radius:6px 0 0 6px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;"><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:10px;color:#17110A;">v1</span></div>
+        <div style="width:64px;height:40px;background:#C08552;border-radius:0 6px 6px 0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;"><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:10px;color:#17110A;">v2</span></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px;max-width:34ch;"><span style="font-size:12px;font-weight:590;">Grain</span><span style="font-size:12px;line-height:18px;color:#A7A19A;">Fractal noise at 3.5% opacity, fixed to the viewport at 160px tile, over every surface. Invisible as texture; it stops large panels reading as vacuum.</span></div>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:20px;">
+    <div style="display:flex;align-items:baseline;gap:10px;">
+      <h2 style="margin:0;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;font-weight:590;letter-spacing:0.08em;text-transform:uppercase;color:#746E67;">02 — Type, with one humanist exception</h2>
+      <span style="font-size:12px;color:#746E67;">SF for everything functional. Newsreader for one voice-bearing line per surface.</span>
+    </div>
+    <div style="border:1px solid #2A2724;border-radius:9px;overflow:hidden;">
+      <div style="display:grid;grid-template-columns:150px 1fr;align-items:center;gap:16px;padding:14px 16px;border-bottom:1px solid #221F1D;background:#191715;"><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;">Newsreader 400 · 40/44 · -2%</span><span style="font-family:Newsreader,'Iowan Old Style',Georgia,serif;font-size:40px;line-height:44px;letter-spacing:-0.02em;">Display — one serif line, never two</span></div>
+      <div style="display:grid;grid-template-columns:150px 1fr;align-items:center;gap:16px;padding:14px 16px;border-bottom:1px solid #221F1D;"><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;">Newsreader italic · 15/22</span><span style="font-family:Newsreader,'Iowan Old Style',Georgia,serif;font-style:italic;font-size:15px;line-height:22px;color:#C9C3BB;">Empty states and the one-sentence framing above a panel.</span></div>
+      <div style="display:grid;grid-template-columns:150px 1fr;align-items:center;gap:16px;padding:10px 16px;border-bottom:1px solid #221F1D;background:#191715;"><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;">SF 620 · 22/28 · -2.2%</span><span style="font-size:22px;line-height:28px;letter-spacing:-0.022em;font-weight:620;">Title — window and panel headers</span></div>
+      <div style="display:grid;grid-template-columns:150px 1fr;align-items:center;gap:16px;padding:10px 16px;border-bottom:1px solid #221F1D;"><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;">SF 590 · 16/22 · -1.6%</span><span style="font-size:16px;line-height:22px;letter-spacing:-0.016em;font-weight:590;">Heading — section and card titles</span></div>
+      <div style="display:grid;grid-template-columns:150px 1fr;align-items:center;gap:16px;padding:10px 16px;border-bottom:1px solid #221F1D;background:#191715;"><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;">SF 400 · 13/20 · -0.8%</span><span style="font-size:13px;line-height:20px;letter-spacing:-0.008em;">Body — chat messages and descriptions, read at length.</span></div>
+      <div style="display:grid;grid-template-columns:150px 1fr;align-items:center;gap:16px;padding:10px 16px;border-bottom:1px solid #221F1D;"><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;">SF 500 · 12/16</span><span style="font-size:12px;line-height:16px;font-weight:500;color:#A7A19A;">Label — control labels, list rows, metadata</span></div>
+      <div style="display:grid;grid-template-columns:150px 1fr;align-items:center;gap:16px;padding:10px 16px;background:#191715;"><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;">SF Mono · 11–12</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:12px;line-height:18px;color:#A7A19A;">Mono — model ids, shortcuts, counts · claude-sonnet-4.6 · ⌥Space</span></div>
+    </div>
+    <div style="display:flex;align-items:flex-start;gap:10px;">
+      <span style="display:inline-flex;align-items:center;height:16px;padding:0 5px;border:1px solid #4A3A28;border-radius:3px;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:10px;color:var(--accent);flex:none;margin-top:1px;">optical</span>
+      <span style="font-size:12px;line-height:18px;color:#A7A19A;max-width:76ch;">The two serif rows get 14px of vertical padding against the sans rows' 10px — Newsreader's smaller x-height leaves the line looking cramped at equal padding. Its baseline also sits 1px low next to SF at the same size, so serif labels are nudged up 1px wherever the two sit on one line.</span>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:20px;">
+    <div style="display:flex;align-items:baseline;gap:10px;">
+      <h2 style="margin:0;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;font-weight:590;letter-spacing:0.08em;text-transform:uppercase;color:#746E67;">03 — Spacing with tension</h2>
+      <span style="font-size:12px;color:#746E67;">8pt base, but intent-named. Tight inside a group, generous between groups.</span>
+    </div>
+    <div style="display:flex;gap:24px;flex-wrap:wrap;">
+      <div style="flex:1;min-width:420px;border:1px solid #2A2724;border-radius:9px;overflow:hidden;">
+        <div style="display:grid;grid-template-columns:72px 92px 1fr;gap:12px;align-items:center;padding:8px 16px;background:#191715;border-bottom:1px solid #2A2724;"><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;text-transform:uppercase;letter-spacing:0.05em;">value</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;text-transform:uppercase;letter-spacing:0.05em;">name</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;text-transform:uppercase;letter-spacing:0.05em;">used between</span></div>
+        <div style="display:grid;grid-template-columns:72px 92px 1fr;gap:12px;align-items:center;padding:6px 16px;border-bottom:1px solid #221F1D;"><div style="width:2px;height:12px;background:var(--accent);"></div><span style="font-size:12px;font-weight:560;">2 · hair</span><span style="font-size:12px;color:#A7A19A;">a value and its unit, dot and label</span></div>
+        <div style="display:grid;grid-template-columns:72px 92px 1fr;gap:12px;align-items:center;padding:6px 16px;border-bottom:1px solid #221F1D;"><div style="width:4px;height:12px;background:var(--accent);"></div><span style="font-size:12px;font-weight:560;">4 · hug</span><span style="font-size:12px;color:#A7A19A;">a title and its subtitle — one thought, two lines</span></div>
+        <div style="display:grid;grid-template-columns:72px 92px 1fr;gap:12px;align-items:center;padding:6px 16px;border-bottom:1px solid #221F1D;"><div style="width:8px;height:12px;background:var(--accent);"></div><span style="font-size:12px;font-weight:560;">8 · pair</span><span style="font-size:12px;color:#A7A19A;">sibling controls, icon and text, chips in a row</span></div>
+        <div style="display:grid;grid-template-columns:72px 92px 1fr;gap:12px;align-items:center;padding:6px 16px;border-bottom:1px solid #221F1D;"><div style="width:12px;height:12px;background:var(--accent);"></div><span style="font-size:12px;font-weight:560;">12 · group</span><span style="font-size:12px;color:#A7A19A;">rows inside one card, messages in a thread</span></div>
+        <div style="display:grid;grid-template-columns:72px 92px 1fr;gap:12px;align-items:center;padding:6px 16px;border-bottom:1px solid #221F1D;"><div style="width:20px;height:12px;background:var(--accent);"></div><span style="font-size:12px;font-weight:560;">20 · block</span><span style="font-size:12px;color:#A7A19A;">a label and the table it heads, card to card</span></div>
+        <div style="display:grid;grid-template-columns:72px 92px 1fr;gap:12px;align-items:center;padding:6px 16px;"><div style="width:56px;height:12px;background:var(--accent);"></div><span style="font-size:12px;font-weight:560;">56 · section</span><span style="font-size:12px;color:#A7A19A;">between sections that share nothing but the window</span></div>
+      </div>
+      <div style="width:340px;display:flex;flex-direction:column;gap:12px;">
+        <span style="font-size:12px;font-weight:590;">The rhythm, drawn</span>
+        <div style="border:1px solid #2A2724;border-radius:9px;padding:16px;display:flex;flex-direction:column;gap:20px;background:#131211;">
+          <div style="display:flex;flex-direction:column;gap:4px;"><span style="font-size:13px;font-weight:590;letter-spacing:-0.012em;">Context</span><span style="font-size:12px;line-height:18px;color:#A7A19A;">Title and its description sit 4 apart — they read as one object.</span></div>
+          <div style="display:flex;flex-direction:column;gap:2px;"><div style="height:28px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #221F1D;"><div style="width:6px;height:6px;border-radius:3px;background:#6E9070;"></div><span style="font-size:12px;flex:1;">Rows sit 2 apart</span></div><div style="height:28px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #221F1D;"><div style="width:6px;height:6px;border-radius:3px;background:#746E67;"></div><span style="font-size:12px;flex:1;">so the list reads as one block</span></div><div style="height:28px;display:flex;align-items:center;gap:8px;"><div style="width:6px;height:6px;border-radius:3px;background:#746E67;"></div><span style="font-size:12px;flex:1;">not as three cards</span></div></div>
+          <div style="display:flex;gap:8px;"><button type="button" style="height:28px;padding:0 12px;border:none;border-radius:5px;background:var(--accent);color:var(--accent-fg);font:inherit;font-size:12px;font-weight:590;cursor:pointer;">Confirm</button><button type="button" style="height:28px;padding:0 10px;border:1px solid transparent;border-radius:5px;background:transparent;color:#A7A19A;font:inherit;font-size:12px;cursor:pointer;">Later</button></div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:10px;">
+          <span style="display:inline-flex;align-items:center;height:16px;padding:0 5px;border:1px solid #4A3A28;border-radius:3px;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:10px;color:var(--accent);flex:none;margin-top:1px;">optical</span>
+          <span style="font-size:12px;line-height:18px;color:#A7A19A;">20 between blocks instead of 24 — with 16px card padding, 24 made the card feel loose at this size.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:20px;">
+    <div style="display:flex;align-items:baseline;gap:10px;">
+      <h2 style="margin:0;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;font-weight:590;letter-spacing:0.08em;text-transform:uppercase;color:#746E67;">04 — Nested radii</h2>
+      <span style="font-size:12px;color:#746E67;">Outer = inner + padding. Never the same number twice in a stack.</span>
+    </div>
+    <div style="display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap;">
+      <div style="display:flex;gap:16px;">
+        <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start;">
+          <div style="padding:8px;background:#191715;border:1px solid #2A2724;border-radius:13px;"><div style="width:132px;height:64px;background:#201E1B;border:1px solid #2A2724;border-radius:5px;"></div></div>
+          <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;">r13 = r5 + 8pad</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start;">
+          <div style="padding:12px;background:#191715;border:1px solid #2A2724;border-radius:17px;"><div style="width:124px;height:56px;background:#201E1B;border:1px solid #2A2724;border-radius:5px;"></div></div>
+          <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;">r17 = r5 + 12pad</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start;">
+          <div style="padding:8px;background:#191715;border:1px solid #2A2724;border-radius:9px;"><div style="width:132px;height:64px;background:#201E1B;border:1px solid #2A2724;border-radius:9px;"></div></div>
+          <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#BB6153;">wrong — equal radii</span>
+        </div>
+      </div>
+      <div style="flex:1;min-width:280px;display:flex;flex-direction:column;gap:8px;">
+        <span style="font-size:12px;font-weight:590;">Ladder</span>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <span style="height:24px;padding:0 8px;display:flex;align-items:center;border:1px solid #2A2724;border-radius:3px;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#A7A19A;">3 · dot, tag</span>
+          <span style="height:24px;padding:0 8px;display:flex;align-items:center;border:1px solid #2A2724;border-radius:5px;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#A7A19A;">5 · button</span>
+          <span style="height:24px;padding:0 8px;display:flex;align-items:center;border:1px solid #2A2724;border-radius:7px;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#A7A19A;">7 · input, swatch</span>
+          <span style="height:24px;padding:0 8px;display:flex;align-items:center;border:1px solid #2A2724;border-radius:9px;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#A7A19A;">9 · card</span>
+          <span style="height:24px;padding:0 8px;display:flex;align-items:center;border:1px solid #2A2724;border-radius:13px;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#A7A19A;">13 · panel</span>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:10px;padding-top:4px;">
+          <span style="display:inline-flex;align-items:center;height:16px;padding:0 5px;border:1px solid #4A3A28;border-radius:3px;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:10px;color:var(--accent);flex:none;margin-top:1px;">optical</span>
+          <span style="font-size:12px;line-height:18px;color:#A7A19A;">Odd radii on purpose. 5/7/9/13 keeps every nesting one step apart without landing back on the 8pt numbers, which is what made v1's stacks look pasted together.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:20px;">
+    <div style="display:flex;align-items:baseline;gap:10px;">
+      <h2 style="margin:0;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;font-weight:590;letter-spacing:0.08em;text-transform:uppercase;color:#746E67;">05 — Buttons</h2>
+      <span style="font-size:12px;color:#746E67;">Flat warm fills, r5, hairline. Press scales to 0.985 and settles on a spring.</span>
+    </div>
+    <div style="border:1px solid #2A2724;border-radius:9px;overflow:hidden;">
+      <div style="display:grid;grid-template-columns:116px repeat(5,1fr);gap:14px;padding:8px 16px;background:#191715;border-bottom:1px solid #2A2724;">
+        <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;text-transform:uppercase;letter-spacing:0.05em;">variant</span>
+        <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;text-transform:uppercase;letter-spacing:0.05em;">default</span>
+        <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;text-transform:uppercase;letter-spacing:0.05em;">hover</span>
+        <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;text-transform:uppercase;letter-spacing:0.05em;">active</span>
+        <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;text-transform:uppercase;letter-spacing:0.05em;">disabled</span>
+        <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;text-transform:uppercase;letter-spacing:0.05em;">live · spring</span>
+      </div>
+      <div style="display:grid;grid-template-columns:116px repeat(5,1fr);gap:14px;align-items:center;padding:14px 16px;border-bottom:1px solid #221F1D;">
+        <div style="display:flex;flex-direction:column;gap:2px;"><span style="font-size:12px;font-weight:560;">Primary</span><span style="font-size:11px;color:#746E67;">one per view</span></div>
+        <button type="button" style="height:28px;padding:0 11px;border:none;border-radius:5px;background:var(--accent);color:var(--accent-fg);font:inherit;font-size:12px;font-weight:590;letter-spacing:-0.005em;cursor:default;">Ask SideFlow</button>
+        <button type="button" style="height:28px;padding:0 11px;border:none;border-radius:5px;background:var(--accent-hover);color:var(--accent-fg);font:inherit;font-size:12px;font-weight:590;letter-spacing:-0.005em;cursor:default;">Ask SideFlow</button>
+        <button type="button" style="height:28px;padding:0 11px;border:none;border-radius:5px;background:var(--accent-active);color:var(--accent-fg);font:inherit;font-size:12px;font-weight:590;letter-spacing:-0.005em;cursor:default;transform:scale(.985);">Ask SideFlow</button>
+        <button type="button" disabled style="height:28px;padding:0 11px;border:none;border-radius:5px;background:#2B2520;color:#7C6B58;font:inherit;font-size:12px;font-weight:590;letter-spacing:-0.005em;">Ask SideFlow</button>
+        <button type="button" style="height:28px;padding:0 11px;border:none;border-radius:5px;background:var(--accent);color:var(--accent-fg);font:inherit;font-size:12px;font-weight:590;letter-spacing:-0.005em;cursor:pointer;transition:background 140ms linear(0,.36 12%,.78 26%,1.03 42%,1.01 62%,1);transform:scale(1);transition-property:background,transform;" style-hover="background:var(--accent-hover)" style-active="background:var(--accent-active);transform:scale(.985)">Ask SideFlow</button>
+      </div>
+      <div style="display:grid;grid-template-columns:116px repeat(5,1fr);gap:14px;align-items:center;padding:14px 16px;border-bottom:1px solid #221F1D;background:#161413;">
+        <div style="display:flex;flex-direction:column;gap:2px;"><span style="font-size:12px;font-weight:560;">Secondary</span><span style="font-size:11px;color:#746E67;">neutral fill</span></div>
+        <button type="button" style="height:28px;padding:0 11px;border:1px solid #363230;border-radius:5px;background:#201E1B;color:#F4F1EC;font:inherit;font-size:12px;font-weight:560;cursor:default;">Switch model</button>
+        <button type="button" style="height:28px;padding:0 11px;border:1px solid #423D39;border-radius:5px;background:#2A2724;color:#F4F1EC;font:inherit;font-size:12px;font-weight:560;cursor:default;">Switch model</button>
+        <button type="button" style="height:28px;padding:0 11px;border:1px solid #423D39;border-radius:5px;background:#161413;color:#F4F1EC;font:inherit;font-size:12px;font-weight:560;cursor:default;transform:scale(.985);">Switch model</button>
+        <button type="button" disabled style="height:28px;padding:0 11px;border:1px solid #232120;border-radius:5px;background:#191715;color:#57524D;font:inherit;font-size:12px;font-weight:560;">Switch model</button>
+        <button type="button" style="height:28px;padding:0 11px;border:1px solid #363230;border-radius:5px;background:#201E1B;color:#F4F1EC;font:inherit;font-size:12px;font-weight:560;cursor:pointer;transition:background 140ms linear,border-color 140ms linear,transform 180ms linear(0,.4 12%,.86 28%,1.02 46%,1);" style-hover="background:#2A2724;border-color:#423D39" style-active="background:#161413;transform:scale(.985)">Switch model</button>
+      </div>
+      <div style="display:grid;grid-template-columns:116px repeat(5,1fr);gap:14px;align-items:center;padding:14px 16px;border-bottom:1px solid #221F1D;">
+        <div style="display:flex;flex-direction:column;gap:2px;"><span style="font-size:12px;font-weight:560;">Ghost</span><span style="font-size:11px;color:#746E67;">toolbar default</span></div>
+        <button type="button" style="height:28px;padding:0 9px;border:1px solid transparent;border-radius:5px;background:transparent;color:#A7A19A;font:inherit;font-size:12px;font-weight:500;cursor:default;">Copy thread</button>
+        <button type="button" style="height:28px;padding:0 9px;border:1px solid transparent;border-radius:5px;background:#201E1B;color:#F4F1EC;font:inherit;font-size:12px;font-weight:500;cursor:default;">Copy thread</button>
+        <button type="button" style="height:28px;padding:0 9px;border:1px solid transparent;border-radius:5px;background:#2A2724;color:#F4F1EC;font:inherit;font-size:12px;font-weight:500;cursor:default;transform:scale(.985);">Copy thread</button>
+        <button type="button" disabled style="height:28px;padding:0 9px;border:1px solid transparent;border-radius:5px;background:transparent;color:#4F4A46;font:inherit;font-size:12px;font-weight:500;">Copy thread</button>
+        <button type="button" style="height:28px;padding:0 9px;border:1px solid transparent;border-radius:5px;background:transparent;color:#A7A19A;font:inherit;font-size:12px;font-weight:500;cursor:pointer;transition:background 120ms linear,color 120ms linear,transform 180ms linear(0,.4 12%,.86 28%,1.02 46%,1);" style-hover="background:#201E1B;color:#F4F1EC" style-active="background:#2A2724;transform:scale(.985)">Copy thread</button>
+      </div>
+      <div style="display:grid;grid-template-columns:116px repeat(5,1fr);gap:14px;align-items:center;padding:14px 16px;background:#161413;">
+        <div style="display:flex;flex-direction:column;gap:2px;"><span style="font-size:12px;font-weight:560;">Destructive</span><span style="font-size:11px;color:#746E67;">confirm step only</span></div>
+        <button type="button" style="height:28px;padding:0 11px;border:1px solid #40292A;border-radius:5px;background:#1F1817;color:#BB6153;font:inherit;font-size:12px;font-weight:560;cursor:default;">Delete history</button>
+        <button type="button" style="height:28px;padding:0 11px;border:1px solid #553534;border-radius:5px;background:#291D1C;color:#C97264;font:inherit;font-size:12px;font-weight:560;cursor:default;">Delete history</button>
+        <button type="button" style="height:28px;padding:0 11px;border:1px solid #663D3B;border-radius:5px;background:#BB6153;color:#170D0B;font:inherit;font-size:12px;font-weight:560;cursor:default;transform:scale(.985);">Delete history</button>
+        <button type="button" disabled style="height:28px;padding:0 11px;border:1px solid #2A2222;border-radius:5px;background:#191514;color:#6B4C47;font:inherit;font-size:12px;font-weight:560;">Delete history</button>
+        <button type="button" style="height:28px;padding:0 11px;border:1px solid #40292A;border-radius:5px;background:#1F1817;color:#BB6153;font:inherit;font-size:12px;font-weight:560;cursor:pointer;transition:background 120ms linear,border-color 120ms linear,color 120ms linear,transform 180ms linear(0,.4 12%,.86 28%,1.02 46%,1);" style-hover="background:#291D1C;border-color:#553534;color:#C97264" style-active="background:#BB6153;color:#170D0B;transform:scale(.985)">Delete history</button>
+      </div>
+    </div>
+    <div style="display:flex;align-items:flex-start;gap:10px;">
+      <span style="display:inline-flex;align-items:center;height:16px;padding:0 5px;border:1px solid #4A3A28;border-radius:3px;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:10px;color:var(--accent);flex:none;margin-top:1px;">optical</span>
+      <span style="font-size:12px;line-height:18px;color:#A7A19A;max-width:82ch;">Horizontal padding is 11px, not 12 — at 12 the filled primary looked wider than the bordered secondary beside it, because the border adds visual weight the fill doesn't. Ghost drops to 9 so its label aligns with bordered neighbors' labels, not their boxes.</span>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:20px;">
+    <div style="display:flex;align-items:baseline;gap:10px;">
+      <h2 style="margin:0;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;font-weight:590;letter-spacing:0.08em;text-transform:uppercase;color:#746E67;">06 — Inputs, cards, status</h2>
+      <span style="font-size:12px;color:#746E67;">Recessed fields at r7, cards at r9, selection by border and bar.</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px 20px;">
+      <div style="display:flex;flex-direction:column;gap:6px;"><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;text-transform:uppercase;letter-spacing:0.05em;">default</span><div style="height:32px;padding:0 10px;display:flex;align-items:center;background:#131211;border:1px solid #2A2724;border-radius:7px;font-size:13px;color:#57524D;">Ask about this conversation…</div></div>
+      <div style="display:flex;flex-direction:column;gap:6px;"><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;text-transform:uppercase;letter-spacing:0.05em;">hover</span><div style="height:32px;padding:0 10px;display:flex;align-items:center;background:#191715;border:1px solid #363230;border-radius:7px;font-size:13px;color:#746E67;">Ask about this conversation…</div></div>
+      <div style="display:flex;flex-direction:column;gap:6px;"><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;text-transform:uppercase;letter-spacing:0.05em;">focus</span><div style="height:32px;padding:0 10px;display:flex;align-items:center;background:#191715;border:1px solid var(--accent);border-radius:7px;font-size:13px;color:#F4F1EC;">Summarize the tradeoffs<span style="width:1px;height:15px;background:var(--accent);margin-left:1px;animation:sf-caret .9s step-end infinite;"></span></div></div>
+      <div style="display:flex;flex-direction:column;gap:6px;"><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;text-transform:uppercase;letter-spacing:0.05em;">error</span><div style="display:flex;flex-direction:column;gap:4px;"><div style="height:32px;padding:0 10px;display:flex;align-items:center;background:#191514;border:1px solid #BB6153;border-radius:7px;font-size:13px;color:#F4F1EC;">sk-…</div><span style="font-size:11px;color:#BB6153;">Key rejected by provider.</span></div></div>
+      <div style="display:flex;flex-direction:column;gap:6px;"><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;text-transform:uppercase;letter-spacing:0.05em;">disabled</span><div style="height:32px;padding:0 10px;display:flex;align-items:center;background:#121110;border:1px solid #221F1D;border-radius:7px;font-size:13px;color:#403C39;">Requires local index</div></div>
+      <div style="display:flex;flex-direction:column;gap:6px;"><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;text-transform:uppercase;letter-spacing:0.05em;">live</span><input placeholder="Type a follow-up…" style="height:32px;padding:0 10px;background:#131211;border:1px solid #2A2724;border-radius:7px;font-family:inherit;font-size:13px;color:#F4F1EC;outline:none;transition:border-color 120ms linear,background 120ms linear;" style-hover="border-color:#363230" style-focus="border-color:var(--accent);background:#191715" /></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;">
+      <div style="background:#191715;border:1px solid #2A2724;border-radius:9px;padding:14px;display:flex;flex-direction:column;gap:6px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:13px;font-weight:590;letter-spacing:-0.012em;">Context</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;">default</span></div>
+        <p style="margin:0;font-size:12px;line-height:18px;color:#A7A19A;">41 turns captured from the active tab.</p>
+      </div>
+      <div style="background:#1C1A18;border:1px solid #363230;border-radius:9px;padding:14px;display:flex;flex-direction:column;gap:6px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:13px;font-weight:590;letter-spacing:-0.012em;">Context</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;">hover</span></div>
+        <p style="margin:0;font-size:12px;line-height:18px;color:#A7A19A;">41 turns captured from the active tab.</p>
+      </div>
+      <div style="background:#191715;border:1px solid var(--accent);border-radius:9px;padding:14px;display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden;">
+        <div style="position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--accent);"></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:13px;font-weight:590;letter-spacing:-0.012em;">Context</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;">selected</span></div>
+        <p style="margin:0;font-size:12px;line-height:18px;color:#A7A19A;">41 turns captured from the active tab.</p>
+      </div>
+      <div style="background:#121110;border:1px solid #221F1D;border-radius:9px;padding:14px;display:flex;flex-direction:column;gap:6px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:13px;font-weight:590;letter-spacing:-0.012em;color:#57524D;">Context</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#403C39;">disabled</span></div>
+        <p style="margin:0;font-size:12px;line-height:18px;color:#403C39;">No conversation in the front window.</p>
+      </div>
+    </div>
+    <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start;">
+      <div style="flex:1;min-width:380px;border:1px solid #2A2724;border-radius:9px;overflow:hidden;">
+        <div style="display:flex;align-items:center;height:30px;padding:0 12px;background:#191715;border-bottom:1px solid #2A2724;"><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;letter-spacing:0.05em;text-transform:uppercase;color:#746E67;">Recent threads</span></div>
+        <div style="display:flex;align-items:center;gap:10px;height:30px;padding:0 12px;border-bottom:1px solid #221F1D;"><div style="width:6px;height:6px;border-radius:3px;background:#6E9070;"></div><span style="font-size:12px;flex:1;">Rewrite the retry backoff</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;">2m</span></div>
+        <div style="display:flex;align-items:center;gap:10px;height:30px;padding:0 12px;border-bottom:1px solid #221F1D;background:#201E1B;"><div style="width:6px;height:6px;border-radius:3px;background:#746E67;"></div><span style="font-size:12px;flex:1;">Row on hover — warm neutral fill</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#A7A19A;">14m</span></div>
+        <div style="display:flex;align-items:center;gap:10px;height:30px;padding:0 12px;border-bottom:1px solid #221F1D;position:relative;"><div style="position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--accent);"></div><div style="width:6px;height:6px;border-radius:3px;background:var(--accent);"></div><span style="font-size:12px;flex:1;font-weight:560;">Row selected — 2px bar</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#A7A19A;">1h</span></div>
+        <div style="display:flex;align-items:center;gap:10px;height:30px;padding:0 12px;"><div style="width:6px;height:6px;border-radius:3px;background:#363230;"></div><span style="font-size:12px;flex:1;color:#4F4A46;">Row disabled — archive locked</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#403C39;">3d</span></div>
+      </div>
+      <div style="flex:1;min-width:300px;display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          <div style="display:flex;align-items:center;gap:6px;height:24px;padding:0 8px;background:#191715;border:1px solid #2A2724;border-radius:3px;"><div style="width:6px;height:6px;border-radius:3px;background:#6E9070;"></div><span style="font-size:12px;">Connected</span></div>
+          <div style="display:flex;align-items:center;gap:6px;height:24px;padding:0 8px;background:#191715;border:1px solid #2A2724;border-radius:3px;"><div style="width:6px;height:6px;border-radius:3px;background:var(--accent);animation:sf-pulse 1.5s ease-in-out infinite;"></div><span style="font-size:12px;">Streaming</span></div>
+          <div style="display:flex;align-items:center;gap:6px;height:24px;padding:0 8px;background:#191715;border:1px solid #2A2724;border-radius:3px;"><div style="width:6px;height:6px;border-radius:3px;background:#B08E45;"></div><span style="font-size:12px;">Rate limited</span></div>
+          <div style="display:flex;align-items:center;gap:6px;height:24px;padding:0 8px;background:#191715;border:1px solid #2A2724;border-radius:3px;"><div style="width:6px;height:6px;border-radius:3px;background:#BB6153;"></div><span style="font-size:12px;">Key invalid</span></div>
+          <div style="display:flex;align-items:center;gap:6px;height:24px;padding:0 8px;background:#121110;border:1px solid #221F1D;border-radius:3px;"><div style="width:6px;height:6px;border-radius:3px;background:#403C39;"></div><span style="font-size:12px;color:#57524D;">Offline</span></div>
+        </div>
+        <div style="border:1px solid #2A2724;border-radius:9px;padding:14px;display:flex;flex-direction:column;gap:8px;background:#131211;">
+          <span style="font-family:Newsreader,'Iowan Old Style',Georgia,serif;font-style:italic;font-size:15px;line-height:22px;color:#C9C3BB;">Nothing asked yet — the thread is read and waiting.</span>
+          <span style="font-size:12px;line-height:18px;color:#746E67;">The serif appears once per surface, in the line that speaks rather than labels.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:20px;">
+    <div style="display:flex;align-items:baseline;gap:10px;">
+      <h2 style="margin:0;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;font-weight:590;letter-spacing:0.08em;text-transform:uppercase;color:#746E67;">07 — Motion as springs</h2>
+      <span style="font-size:12px;color:#746E67;">Specify stiffness/damping/mass, not duration and bezier. Nothing over ~260ms to settle.</span>
+    </div>
+    <div style="display:flex;gap:20px;flex-wrap:wrap;">
+      <div style="flex:1;min-width:460px;border:1px solid #2A2724;border-radius:9px;overflow:hidden;">
+        <div style="display:grid;grid-template-columns:104px 150px 1fr;gap:12px;padding:8px 16px;background:#191715;border-bottom:1px solid #2A2724;"><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;text-transform:uppercase;letter-spacing:0.05em;">spring</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;text-transform:uppercase;letter-spacing:0.05em;">k / c / m</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#746E67;text-transform:uppercase;letter-spacing:0.05em;">applied to</span></div>
+        <div style="display:grid;grid-template-columns:104px 150px 1fr;gap:12px;align-items:center;padding:8px 16px;border-bottom:1px solid #221F1D;"><span style="font-size:12px;font-weight:560;">press</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#A7A19A;">520 / 30 / 1</span><span style="font-size:12px;color:#A7A19A;">button scale 1 → .985 → 1. No overshoot on the way down, a hair on the way back.</span></div>
+        <div style="display:grid;grid-template-columns:104px 150px 1fr;gap:12px;align-items:center;padding:8px 16px;border-bottom:1px solid #221F1D;"><span style="font-size:12px;font-weight:560;">snap</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#A7A19A;">420 / 32 / 1</span><span style="font-size:12px;color:#A7A19A;">popovers, thread switcher, selection bar sliding between rows.</span></div>
+        <div style="display:grid;grid-template-columns:104px 150px 1fr;gap:12px;align-items:center;padding:8px 16px;border-bottom:1px solid #221F1D;"><span style="font-size:12px;font-weight:560;">settle</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#A7A19A;">260 / 26 / 1.1</span><span style="font-size:12px;color:#A7A19A;">orb → panel expand. Slight mass so the panel feels like it has weight.</span></div>
+        <div style="display:grid;grid-template-columns:104px 150px 1fr;gap:12px;align-items:center;padding:8px 16px;"><span style="font-size:12px;font-weight:560;">tint</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#A7A19A;">120ms linear</span><span style="font-size:12px;color:#A7A19A;">colour only. Springs on colour read as flicker, so hover fills stay linear.</span></div>
+      </div>
+      <div style="width:320px;display:flex;flex-direction:column;gap:10px;">
+        <span style="font-size:12px;font-weight:590;">Try it</span>
+        <div style="border:1px solid #2A2724;border-radius:13px;padding:16px;display:flex;flex-direction:column;gap:12px;background:#131211;">
+          <div style="display:flex;gap:10px;align-items:center;">
+            <div style="width:56px;height:56px;border-radius:28px;background:#201E1B;border:1px solid #363230;cursor:pointer;transition:transform 260ms linear(0,.32 10%,.79 24%,1.04 40%,.99 58%,1),border-color 120ms linear;" style-hover="transform:scale(1.06);border-color:var(--accent)" style-active="transform:scale(.94)"></div>
+            <span style="font-size:12px;line-height:18px;color:#A7A19A;flex:1;">Hover and press the orb — settle spring, sampled to a <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;">linear()</span> curve for CSS.</span>
+          </div>
+          <div style="padding-top:10px;border-top:1px solid #221F1D;display:flex;flex-direction:column;gap:6px;">
+            <span style="font-size:12px;color:#A7A19A;">In Electron, drive these with a spring solver, not CSS. The <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;">linear()</span> values here are only the fallback.</span>
+            <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;line-height:16px;color:#746E67;">spring(k:420, c:32, m:1)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:20px;">
+    <div style="display:flex;align-items:baseline;gap:10px;">
+      <h2 style="margin:0;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;font-weight:590;letter-spacing:0.08em;text-transform:uppercase;color:#746E67;">08 — Where the grid was broken, on purpose</h2>
+    </div>
+    <div style="border:1px solid #2A2724;border-radius:9px;overflow:hidden;">
+      <div style="display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:baseline;padding:10px 16px;border-bottom:1px solid #221F1D;background:#191715;"><span style="font-size:12px;font-weight:560;">Button padding 11px</span><span style="font-size:12px;line-height:18px;color:#A7A19A;">Off-grid. A 1px border reads wider than none; filled and bordered buttons only look equal at 11 vs 12.</span></div>
+      <div style="display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:baseline;padding:10px 16px;border-bottom:1px solid #221F1D;"><span style="font-size:12px;font-weight:560;">Radii 3/5/7/9/13</span><span style="font-size:12px;line-height:18px;color:#A7A19A;">Off-grid odd steps so outer = inner + padding always resolves, and no two nested corners share a value.</span></div>
+      <div style="display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:baseline;padding:10px 16px;border-bottom:1px solid #221F1D;background:#191715;"><span style="font-size:12px;font-weight:560;">Rows at 30px</span><span style="font-size:12px;line-height:18px;color:#A7A19A;">Off-grid. 32 stacked five deep looked like a spreadsheet; 30 tightens the block without touching the 12/13px type.</span></div>
+      <div style="display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:baseline;padding:10px 16px;border-bottom:1px solid #221F1D;"><span style="font-size:12px;font-weight:560;">Serif rows 14px pad</span><span style="font-size:12px;line-height:18px;color:#A7A19A;">Newsreader's shorter x-height needs more air than SF at the same optical weight; sans rows stay at 10.</span></div>
+      <div style="display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:baseline;padding:10px 16px;border-bottom:1px solid #221F1D;background:#191715;"><span style="font-size:12px;font-weight:560;">Gaps 20 and 56</span><span style="font-size:12px;line-height:18px;color:#A7A19A;">Between blocks, 24 felt loose and 16 felt cramped, so 20. Between sections, 48 read as another block, so 56.</span></div>
+      <div style="display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:baseline;padding:10px 16px;border-bottom:1px solid #221F1D;"><span style="font-size:12px;font-weight:560;">Serif nudged −1px</span><span style="font-size:12px;line-height:18px;color:#A7A19A;">Where serif and sans share a baseline the serif is raised 1px; mathematically aligned, it sat visibly low.</span></div>
+      <div style="display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:baseline;padding:10px 16px;background:#191715;"><span style="font-size:12px;font-weight:560;">Dots at 6px, not 8</span><span style="font-size:12px;line-height:18px;color:#A7A19A;">A filled circle reads larger than a square of the same size; 6px matches the weight of the 12px label beside it.</span></div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:32px;padding-top:8px;border-top:1px solid #2A2724;">
+      <div style="display:flex;flex-direction:column;gap:4px;max-width:34ch;"><span style="font-size:12px;font-weight:590;">Unchanged from v1</span><span style="font-size:12px;line-height:18px;color:#A7A19A;">Structure, hierarchy, control heights, one accent used only for primary actions and active state, hairlines instead of shadows, and the density.</span></div>
+      <div style="display:flex;flex-direction:column;gap:4px;max-width:34ch;"><span style="font-size:12px;font-weight:590;">Still forbidden</span><span style="font-size:12px;line-height:18px;color:#A7A19A;">Gradients, drop shadows, blue-black surfaces, a second accent, and any neutral with equal RGB channels.</span></div>
+    </div>
+  </section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#C08552&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;options&quot;:[&quot;#C08552&quot;,&quot;#B08E45&quot;,&quot;#8E9B72&quot;,&quot;#A8836E&quot;],&quot;section&quot;:&quot;Theme&quot;},&quot;$preview&quot;:{&quot;width&quot;:1296}}">
+class Component extends DCLogic {
+  applyAccent() {
+    const hex = this.props.accent || "#C08552";
+    const r = document.documentElement.style;
+    r.setProperty("--accent", hex);
+    r.setProperty("--accent-hover", this.mix(hex, "#FFFFFF", 0.14));
+    r.setProperty("--accent-active", this.mix(hex, "#000000", 0.16));
+    r.setProperty("--accent-fg", this.mix(hex, "#000000", 0.87));
+    const el = document.querySelector("[data-accent-hex]");
+    if (el) el.textContent = hex.toUpperCase();
+  }
+  mix(a, b, t) {
+    const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+    const [r1, g1, b1] = p(a), [r2, g2, b2] = p(b);
+    const c = (x, y) => Math.round(x + (y - x) * t).toString(16).padStart(2, "0");
+    return "#" + c(r1, r2) + c(g1, g2) + c(b1, b2);
+  }
+  componentDidMount() { this.applyAccent(); }
+  componentDidUpdate() { this.applyAccent(); }
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

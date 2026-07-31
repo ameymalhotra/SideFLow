@@ -1,0 +1,266 @@
+/* SideFlow — design tokens v2 (warm pass)
+   Dark is the only mode. Every neutral carries ~60° hue at 0.004–0.010 chroma:
+   no channel in any neutral is equal to another. No gradients, no shadows. */
+
+:root {
+  /* ---- Surfaces ------------------------------------------------------- */
+  --sf-surface-0: #0C0B0A;   /* window void, area behind panels */
+  --sf-surface-1: #131211;   /* app background, recessed inputs */
+  --sf-surface-2: #191715;   /* panels, cards, table headers */
+  --sf-surface-3: #201E1B;   /* raised: secondary buttons, hover rows */
+
+  /* ---- Borders (hairlines only — 1px, never a shadow) ------------------ */
+  --sf-border-subtle: #221F1D;  /* row dividers inside a card */
+  --sf-border: #2A2724;         /* default container hairline */
+  --sf-border-strong: #363230;  /* hover / interactive containers */
+  --sf-border-strongest: #423D39; /* pressed + hovered secondary button */
+
+  /* ---- Text ----------------------------------------------------------- */
+  --sf-text-primary: #F6F3EE;
+  --sf-text-secondary: #A7A19A;
+  --sf-text-muted: #746E67;
+  --sf-text-disabled: #4F4A46;
+  --sf-text-faint: #403C39;   /* disabled body copy on surface-1 */
+  --sf-text-serif: #C9C3BB;   /* the one humanist line per surface */
+
+  /* ---- Accent (single accent: primary actions + active state only) ----- */
+  --sf-accent: #C08552;          /* oklch(0.66 0.085 62) */
+  --sf-accent-hover: #CE9663;
+  --sf-accent-active: #A26B3D;
+  --sf-accent-fg: #17110A;       /* text/icon on an accent fill */
+  --sf-accent-quiet: #2B2520;    /* disabled primary fill */
+  --sf-accent-quiet-fg: #7C6B58; /* disabled primary label */
+  --sf-accent-border: #4A3A28;   /* accent-tinted hairline, e.g. tags */
+
+  /* ---- Semantics (desaturated to sit under the accent) ---------------- */
+  --sf-danger: #BB6153;
+  --sf-danger-hover: #C97264;
+  --sf-danger-fg: #170D0B;             /* on a danger fill */
+  --sf-danger-bg: #1F1817;
+  --sf-danger-bg-hover: #291D1C;
+  --sf-danger-border: #40292A;
+  --sf-danger-border-hover: #553534;
+  --sf-danger-quiet-bg: #191514;
+  --sf-danger-quiet-fg: #6B4C47;
+  --sf-danger-quiet-border: #2A2222;
+  --sf-success: #6E9070;
+  --sf-warning: #B08E45;
+  --sf-inactive: #363230;   /* status dot, off */
+  --sf-inactive-quiet: #403C39;
+
+  /* ---- Grain (kills the flat-vacuum feel; never visible as texture) ---- */
+  --sf-grain-opacity: 0.035;
+  --sf-grain-tile: 160px;
+  --sf-grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+
+  /* ---- Type: family --------------------------------------------------- */
+  --sf-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, sans-serif;
+  --sf-font-serif: Newsreader, "Iowan Old Style", Georgia, serif; /* ONE line per surface */
+  --sf-font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* ---- Type scale: size / weight / line-height / tracking -------------
+     display   serif 400  40 / 44  -0.020em   one line, never two
+     quote     serif 400i 15 / 22   0         empty states, framing sentence
+     title     sans  620  22 / 28  -0.022em   window + panel headers
+     heading   sans  590  16 / 22  -0.016em   section + card titles
+     body      sans  400  13 / 20  -0.008em   messages, descriptions
+     strong    sans  590  13 / 20  -0.012em   card titles, emphasised rows
+     label     sans  500  12 / 16   0         control labels, list rows
+     caps      sans  590  11 / 14  +0.080em   uppercase group headers
+     mono-sm   mono  400  11 / 16  +0.000em   ids, shortcuts, counts
+     mono      mono  400  12 / 18   0         code blocks
+     ---------------------------------------------------------------------- */
+  --sf-text-display: 400 40px/44px var(--sf-font-serif);
+  --sf-text-quote: italic 400 15px/22px var(--sf-font-serif);
+  --sf-text-title: 620 22px/28px var(--sf-font-sans);
+  --sf-text-heading: 590 16px/22px var(--sf-font-sans);
+  --sf-text-body: 400 13px/20px var(--sf-font-sans);
+  --sf-text-strong: 590 13px/20px var(--sf-font-sans);
+  --sf-text-label: 500 12px/16px var(--sf-font-sans);
+  --sf-text-caps: 590 11px/14px var(--sf-font-sans);
+  --sf-text-mono-sm: 400 11px/16px var(--sf-font-mono);
+  --sf-text-mono: 400 12px/18px var(--sf-font-mono);
+
+  --sf-track-display: -0.020em;
+  --sf-track-title: -0.022em;
+  --sf-track-heading: -0.016em;
+  --sf-track-strong: -0.012em;
+  --sf-track-body: -0.008em;
+  --sf-track-label: 0em;
+  --sf-track-caps: 0.080em;
+
+  /* ---- Spacing: 8pt base, named by intent, not by number --------------
+     Use them for what they mean. Tight inside a group, generous between. */
+  --sf-space-hair: 2px;    /* value ↔ unit, dot ↔ label, stacked rows */
+  --sf-space-hug: 4px;     /* title ↔ subtitle: one thought, two lines */
+  --sf-space-pair: 8px;    /* sibling controls, icon ↔ text, chips */
+  --sf-space-group: 12px;  /* rows in one card, messages in a thread */
+  --sf-space-block: 20px;  /* label ↔ its table, card ↔ card  [off-grid] */
+  --sf-space-section: 56px;/* section ↔ section              [off-grid] */
+
+  /* Padding */
+  --sf-pad-row: 6px 16px;      /* dense table row            [off-grid] */
+  --sf-pad-row-serif: 14px 16px;/* row containing serif type [off-grid] */
+  --sf-pad-card: 14px;         /* card interior              [off-grid] */
+  --sf-pad-panel: 16px;
+  --sf-pad-window: 24px 32px;
+
+  /* Control heights — all on the 8pt grid, dense by default */
+  --sf-h-xs: 24px;   /* chips, status pills, tags */
+  --sf-h-sm: 28px;   /* DEFAULT button height */
+  --sf-h-md: 32px;   /* inputs, selects */
+  --sf-h-lg: 40px;   /* single primary action in a dialog */
+  --sf-h-row: 30px;  /* list row                   [off-grid] */
+  --sf-h-titlebar: 44px;
+
+  /* ---- Radii: odd steps so outer = inner + padding always resolves ----
+     Never repeat a value inside one nesting stack. */
+  --sf-radius-dot: 3px;    /* tags, status pills, 1–2px chips */
+  --sf-radius-control: 5px;/* buttons, segmented items */
+  --sf-radius-field: 7px;  /* inputs, selects, swatches */
+  --sf-radius-card: 9px;   /* cards, tables, grouped lists */
+  --sf-radius-panel: 13px; /* floating panel = 9 (inner card) + 4 pad… */
+  --sf-radius-window: 10px;/* main window chrome */
+  --sf-radius-orb: 9999px;
+  /* Nesting rule: outer = inner + padding.  5 + 8pad → 13.  5 + 12pad → 17. */
+
+  /* ---- Borders & shadows ---------------------------------------------- */
+  --sf-border-width: 1px;      /* every container. Hairline only. */
+  --sf-focus-ring: 1px solid var(--sf-accent); /* border swap, no outer ring, no glow */
+  --sf-selected-bar: 2px;      /* accent bar, inset 0, full height of the row */
+  --sf-shadow: none;           /* there are no shadows in SideFlow */
+
+  /* ---- Motion: springs, not durations --------------------------------
+     stiffness / damping / mass — feed straight to Framer Motion.
+     press   520 / 30 / 1.0   scale 1 → 0.985 → 1 on any button
+     snap    420 / 32 / 1.0   popovers, thread switcher, selection bar
+     settle  260 / 26 / 1.1   orb → panel expand, panel collapse
+     drag    700 / 40 / 1.0   orb snapping to a screen edge
+     Colour NEVER springs — hover/active fills are 120ms linear or they flicker.
+     Nothing should take longer than ~260ms to come to rest. */
+  --sf-tint: 120ms linear;
+  --sf-tint-slow: 140ms linear;
+  /* CSS fallbacks only (springs sampled to linear()); prefer Framer Motion. */
+  --sf-ease-press: linear(0, .4 12%, .86 28%, 1.02 46%, 1);
+  --sf-ease-snap: linear(0, .36 12%, .78 26%, 1.03 42%, 1.01 62%, 1);
+  --sf-ease-settle: linear(0, .32 10%, .79 24%, 1.04 40%, .99 58%, 1);
+}
+
+/* =====================================================================
+   COMPONENTS — exact per-state values
+   ===================================================================== */
+
+:root {
+  /* ---- Button · primary (accent fill, no border, r5, h28, pad 0 11px) -- */
+  --sf-btn-primary-bg: var(--sf-accent);
+  --sf-btn-primary-fg: var(--sf-accent-fg);
+  --sf-btn-primary-bg-hover: var(--sf-accent-hover);
+  --sf-btn-primary-bg-active: var(--sf-accent-active);
+  --sf-btn-primary-scale-active: 0.985;
+  --sf-btn-primary-bg-disabled: var(--sf-accent-quiet);
+  --sf-btn-primary-fg-disabled: var(--sf-accent-quiet-fg);
+
+  /* ---- Button · secondary (r5, h28, pad 0 11px, 1px border) ----------- */
+  --sf-btn-secondary-bg: var(--sf-surface-3);
+  --sf-btn-secondary-fg: #F4F1EC;
+  --sf-btn-secondary-border: var(--sf-border-strong);
+  --sf-btn-secondary-bg-hover: var(--sf-border);            /* #2A2724 */
+  --sf-btn-secondary-border-hover: var(--sf-border-strongest);
+  --sf-btn-secondary-bg-active: #161413;                    /* recedes on press */
+  --sf-btn-secondary-bg-disabled: var(--sf-surface-2);
+  --sf-btn-secondary-fg-disabled: #57524D;
+  --sf-btn-secondary-border-disabled: #232120;
+
+  /* ---- Button · ghost (r5, h28, pad 0 9px, transparent border) -------- */
+  --sf-btn-ghost-fg: var(--sf-text-secondary);
+  --sf-btn-ghost-bg-hover: var(--sf-surface-3);
+  --sf-btn-ghost-fg-hover: var(--sf-text-primary);
+  --sf-btn-ghost-bg-active: var(--sf-border);
+  --sf-btn-ghost-fg-disabled: var(--sf-text-disabled);
+
+  /* ---- Button · destructive (r5, h28, pad 0 11px) --------------------- */
+  --sf-btn-danger-bg: var(--sf-danger-bg);
+  --sf-btn-danger-fg: var(--sf-danger);
+  --sf-btn-danger-border: var(--sf-danger-border);
+  --sf-btn-danger-bg-hover: var(--sf-danger-bg-hover);
+  --sf-btn-danger-fg-hover: var(--sf-danger-hover);
+  --sf-btn-danger-border-hover: var(--sf-danger-border-hover);
+  --sf-btn-danger-bg-active: var(--sf-danger);   /* fills on press */
+  --sf-btn-danger-fg-active: var(--sf-danger-fg);
+  --sf-btn-danger-bg-disabled: var(--sf-danger-quiet-bg);
+  --sf-btn-danger-fg-disabled: var(--sf-danger-quiet-fg);
+  --sf-btn-danger-border-disabled: var(--sf-danger-quiet-border);
+
+  /* ---- Input (r7, h32, pad 0 10px, 1px border) ------------------------ */
+  --sf-input-bg: var(--sf-surface-1);
+  --sf-input-border: var(--sf-border);
+  --sf-input-fg: var(--sf-text-primary);
+  --sf-input-placeholder: #57524D;
+  --sf-input-bg-hover: var(--sf-surface-2);
+  --sf-input-border-hover: var(--sf-border-strong);
+  --sf-input-bg-focus: var(--sf-surface-2);
+  --sf-input-border-focus: var(--sf-accent);   /* border swap only */
+  --sf-input-caret: var(--sf-accent);
+  --sf-input-border-error: var(--sf-danger);
+  --sf-input-bg-error: #191514;
+  --sf-input-msg-error: var(--sf-danger);
+  --sf-input-bg-disabled: #121110;
+  --sf-input-border-disabled: var(--sf-border-subtle);
+  --sf-input-fg-disabled: var(--sf-text-faint);
+
+  /* ---- Card (r9, pad 14px, 1px border) -------------------------------- */
+  --sf-card-bg: var(--sf-surface-2);
+  --sf-card-border: var(--sf-border);
+  --sf-card-bg-hover: #1C1A18;
+  --sf-card-border-hover: var(--sf-border-strong);
+  --sf-card-bg-selected: var(--sf-surface-2);
+  --sf-card-border-selected: var(--sf-accent);
+  --sf-card-bar-selected: var(--sf-accent);      /* 2px, inset-y 0, left 0 */
+  --sf-card-bg-disabled: #121110;
+  --sf-card-border-disabled: var(--sf-border-subtle);
+  --sf-card-fg-disabled: var(--sf-text-faint);
+
+  /* ---- Row (h30, divider 1px border-subtle) --------------------------- */
+  --sf-row-bg: transparent;
+  --sf-row-bg-hover: var(--sf-surface-3);
+  --sf-row-bg-selected: transparent;             /* selection = bar, not fill */
+  --sf-row-bar-selected: var(--sf-accent);
+  --sf-row-fg-disabled: var(--sf-text-disabled);
+
+  /* ---- Status dot (6px circle — reads equal to an 8px square) --------- */
+  --sf-dot-size: 6px;
+  --sf-dot-ok: var(--sf-success);
+  --sf-dot-busy: var(--sf-accent);        /* + opacity pulse 1 → 0.32, 1.5s */
+  --sf-dot-warn: var(--sf-warning);
+  --sf-dot-error: var(--sf-danger);
+  --sf-dot-idle: var(--sf-text-muted);
+  --sf-dot-off: var(--sf-text-faint);
+  --sf-dot-disabled: var(--sf-inactive);
+
+  /* ---- Toggle (34×20, knob 16, pad 2) --------------------------------- */
+  --sf-toggle-on-bg: var(--sf-accent);
+  --sf-toggle-on-knob: #F5F5F6;
+  --sf-toggle-off-bg: var(--sf-border);
+  --sf-toggle-off-border: var(--sf-border-strong);
+  --sf-toggle-off-knob: var(--sf-text-muted);
+}
+
+/* ---------------------------------------------------------------------
+   OFF-GRID / OPTICAL DECISIONS — deliberate, keep them
+   1. Button padding 11px (not 12): a 1px border reads wider than none, so
+      filled and bordered buttons only look equal at 11 vs 12. Ghost = 9px so
+      its LABEL aligns with neighbours' labels, not their boxes.
+   2. Radii 3/5/7/9/13 (odd): keeps outer = inner + padding resolvable and
+      stops two nested corners sharing a value.
+   3. Row height 30px (not 32): five 32px rows stacked read as a spreadsheet.
+   4. Rows containing serif type get 14px vertical padding vs 10px for sans —
+      Newsreader's shorter x-height needs more air at the same optical weight.
+   5. Serif raised 1px where it shares a baseline with SF; mathematically
+      aligned it sits visibly low.
+   6. Block gap 20px (24 loose, 16 cramped) and section gap 56px (48 read as
+      another block).
+   7. Status dots 6px, not 8: a filled circle reads larger than a square of
+      the same size, and 6px matches the weight of the 12px label beside it.
+   8. Card padding 14px: at 16 the 12/13px type inside floated; at 12 the
+      title crowded the hairline.
+   --------------------------------------------------------------------- */

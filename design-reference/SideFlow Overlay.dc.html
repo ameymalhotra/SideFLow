@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+:root{--accent:#E08C42;--accent-hover:#EDA05C;--accent-active:#C4752F;--accent-fg:#1A1408;}
+html,body{margin:0;padding:0;background:#0B0B0C;-webkit-font-smoothing:antialiased;}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,sans-serif;}
+a{color:var(--accent);text-decoration:none;}
+a:hover{color:var(--accent-hover);}
+@keyframes sf-pulse{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes sf-ring{0%{transform:scale(1);opacity:.5}100%{transform:scale(1.5);opacity:0}}
+@keyframes sf-sweep{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
+@keyframes sf-caret{0%,49%{opacity:1}50%,100%{opacity:0}}
+@keyframes sf-dot{0%,80%,100%{opacity:.25}40%{opacity:1}}
+</style>
+</helmet>
+<div style="background:#0B0B0C;color:#F2F2F3;min-height:100vh;padding:40px 48px 96px;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',Helvetica,sans-serif;">
+<div style="max-width:1320px;margin:0 auto;display:flex;flex-direction:column;gap:48px;">
+
+  <header style="display:flex;flex-direction:column;gap:12px;padding-bottom:24px;border-bottom:1px solid #26262A;">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div style="width:16px;height:16px;border-radius:8px;background:var(--accent);"></div>
+      <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#6E6E76;letter-spacing:0.06em;text-transform:uppercase;">SideFlow · floating overlay · 380×488</span>
+    </div>
+    <h1 style="margin:0;font-size:28px;line-height:32px;font-weight:640;letter-spacing:-0.026em;">Collapsed orb, expanded panel, and every state in between.</h1>
+    <p style="margin:0;font-size:13px;line-height:20px;color:#A0A0A6;max-width:72ch;text-wrap:pretty;">Same tokens as the language sheet: flat fills, hairline borders, one accent. The panel is a fixed 380×488 surface — everything below is drawn at 1:1, so measurements transfer directly.</p>
+  </header>
+
+  <section style="display:flex;flex-direction:column;gap:16px;">
+    <div style="display:flex;align-items:baseline;gap:12px;">
+      <h2 style="margin:0;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;font-weight:590;letter-spacing:0.08em;text-transform:uppercase;color:#6E6E76;">01 — Collapsed orb · 72px</h2>
+      <span style="font-size:12px;color:#6E6E76;">Edge-docked, draggable by the whole body. No label, no badge chrome.</span>
+    </div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;">
+      <div style="display:flex;flex-direction:column;gap:8px;align-items:center;padding:24px;border:1px solid #1E1E21;border-radius:8px;background:#101011;">
+        <div style="width:72px;height:72px;border-radius:36px;background:#17171A;border:1px solid #303036;display:flex;align-items:center;justify-content:center;"><div style="width:10px;height:10px;border-radius:5px;background:#6E6E76;"></div></div>
+        <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#6E6E76;">idle</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;align-items:center;padding:24px;border:1px solid #1E1E21;border-radius:8px;background:#101011;">
+        <div style="width:72px;height:72px;border-radius:36px;background:#1D1D21;border:1px solid #3A3A41;display:flex;align-items:center;justify-content:center;"><div style="width:10px;height:10px;border-radius:5px;background:#A0A0A6;"></div></div>
+        <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#6E6E76;">hover</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;align-items:center;padding:24px;border:1px solid #1E1E21;border-radius:8px;background:#101011;">
+        <div style="width:72px;height:72px;border-radius:36px;background:#17171A;border:1px solid var(--accent);display:flex;align-items:center;justify-content:center;"><div style="width:10px;height:10px;border-radius:5px;background:var(--accent);"></div></div>
+        <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#6E6E76;">synced</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;align-items:center;padding:24px;border:1px solid #1E1E21;border-radius:8px;background:#101011;">
+        <div style="width:72px;height:72px;border-radius:36px;background:#17171A;border:1px solid var(--accent);display:flex;align-items:center;justify-content:center;position:relative;">
+          <div style="position:absolute;inset:-1px;border-radius:37px;border:1px solid var(--accent);animation:sf-ring 1.6s ease-out infinite;"></div>
+          <div style="display:flex;gap:4px;align-items:center;">
+            <div style="width:4px;height:4px;border-radius:2px;background:var(--accent);animation:sf-dot 1.2s ease-in-out infinite;"></div>
+            <div style="width:4px;height:4px;border-radius:2px;background:var(--accent);animation:sf-dot 1.2s ease-in-out .15s infinite;"></div>
+            <div style="width:4px;height:4px;border-radius:2px;background:var(--accent);animation:sf-dot 1.2s ease-in-out .3s infinite;"></div>
+          </div>
+        </div>
+        <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#6E6E76;">working</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;align-items:center;padding:24px;border:1px solid #1E1E21;border-radius:8px;background:#101011;">
+        <div style="width:72px;height:72px;border-radius:36px;background:#1A1516;border:1px solid #D2564B;display:flex;align-items:center;justify-content:center;"><div style="width:10px;height:10px;border-radius:5px;background:#D2564B;"></div></div>
+        <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#6E6E76;">error</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;align-items:center;padding:24px;border:1px solid #1E1E21;border-radius:8px;background:#101011;">
+        <div style="width:72px;height:72px;border-radius:36px;background:#131315;border:1px solid #26262A;display:flex;align-items:center;justify-content:center;"><div style="width:10px;height:10px;border-radius:5px;background:#3F3F45;"></div></div>
+        <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#6E6E76;">disconnected</span>
+      </div>
+      <div style="flex:1;min-width:280px;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:24px;border:1px solid #1E1E21;border-radius:8px;background:#101011;">
+        <span style="font-size:12px;font-weight:560;">Docked behavior</span>
+        <span style="font-size:12px;line-height:18px;color:#A0A0A6;">Snaps to the nearest edge with 16px inset, 24px of the orb hidden past the edge until hover. Drag anywhere on the body; click without drag expands. Nothing appears on the orb but state — no counts, no avatars.</span>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:8px;">
+          <div style="height:24px;padding:0 8px;display:flex;align-items:center;background:#17171A;border:1px solid #26262A;border-radius:4px;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#A0A0A6;">⌥Space toggles</div>
+          <div style="height:24px;padding:0 8px;display:flex;align-items:center;background:#17171A;border:1px solid #26262A;border-radius:4px;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#A0A0A6;">esc collapses</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:16px;">
+    <div style="display:flex;align-items:baseline;gap:12px;">
+      <h2 style="margin:0;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;font-weight:590;letter-spacing:0.08em;text-transform:uppercase;color:#6E6E76;">02 — Expanded panel · states</h2>
+      <span style="font-size:12px;color:#6E6E76;">Header 32 · thread switcher 28 (conditional) · scroll body · composer · footer 28.</span>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:24px;">
+
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#A0A0A6;letter-spacing:0.06em;text-transform:uppercase;">Empty · synced, no follow-ups</span>
+        <div style="width:380px;height:488px;background:#141416;border:1px solid #303036;border-radius:12px;display:flex;flex-direction:column;overflow:hidden;">
+          <div style="height:32px;flex:none;padding:0 8px 0 12px;display:flex;align-items:center;gap:8px;background:#17171A;border-bottom:1px solid #26262A;">
+            <div style="width:6px;height:6px;border-radius:3px;background:var(--accent);flex:none;"></div>
+            <span style="font-size:12px;font-weight:560;letter-spacing:-0.01em;flex:none;">ChatGPT</span>
+            <span style="font-size:12px;color:#A0A0A6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">Rust async patterns</span>
+            <div style="height:20px;padding:0 6px;display:flex;align-items:center;gap:4px;border-radius:4px;background:#1D1D21;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#A0A0A6;flex:none;">2 synced<span style="color:#6E6E76;">⌄</span></div>
+          </div>
+          <div style="flex:1;padding:16px 12px;display:flex;flex-direction:column;gap:16px;justify-content:center;">
+            <div style="display:flex;flex-direction:column;gap:4px;">
+              <span style="font-size:13px;font-weight:590;letter-spacing:-0.012em;">41 turns in context</span>
+              <span style="font-size:12px;line-height:18px;color:#A0A0A6;">Indexed locally 2 minutes ago. Ask anything about the thread — nothing leaves your machine until you send.</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:2px;border-top:1px solid #26262A;">
+              <div style="height:32px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #1E1E21;cursor:pointer;transition:background 90ms linear;padding:0 4px;" style-hover="background:#1A1A1E"><span style="font-size:12px;flex:1;">Summarize the tradeoffs discussed</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#6E6E76;">↩</span></div>
+              <div style="height:32px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #1E1E21;cursor:pointer;transition:background 90ms linear;padding:0 4px;" style-hover="background:#1A1A1E"><span style="font-size:12px;flex:1;">What did it get wrong?</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#6E6E76;">↩</span></div>
+              <div style="height:32px;display:flex;align-items:center;gap:8px;cursor:pointer;transition:background 90ms linear;padding:0 4px;" style-hover="background:#1A1A1E"><span style="font-size:12px;flex:1;">Turn the final answer into code</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#6E6E76;">↩</span></div>
+            </div>
+          </div>
+          <div style="flex:none;padding:8px;border-top:1px solid #26262A;display:flex;gap:8px;align-items:flex-end;background:#17171A;">
+            <div style="flex:1;min-height:28px;padding:5px 10px;background:#141416;border:1px solid #26262A;border-radius:6px;font-size:13px;color:#55555C;">Ask about this conversation…</div>
+            <button type="button" style="height:28px;padding:0 12px;border:none;border-radius:4px;background:#2A2621;color:#7A6B57;font:inherit;font-size:12px;font-weight:590;flex:none;">Send</button>
+          </div>
+          <div style="height:28px;flex:none;padding:0 12px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid #1E1E21;background:#141416;">
+            <div style="display:flex;align-items:center;gap:6px;cursor:pointer;"><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#A0A0A6;">claude-sonnet-4.6</span><span style="font-size:11px;color:#6E6E76;">⌄</span></div>
+            <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#6E6E76;">12.4k tok</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#A0A0A6;letter-spacing:0.06em;text-transform:uppercase;">Thinking · no tokens yet</span>
+        <div style="width:380px;height:488px;background:#141416;border:1px solid #303036;border-radius:12px;display:flex;flex-direction:column;overflow:hidden;">
+          <div style="height:32px;flex:none;padding:0 8px 0 12px;display:flex;align-items:center;gap:8px;background:#17171A;border-bottom:1px solid #26262A;">
+            <div style="width:6px;height:6px;border-radius:3px;background:var(--accent);flex:none;"></div>
+            <span style="font-size:12px;font-weight:560;letter-spacing:-0.01em;flex:none;">ChatGPT</span>
+            <span style="font-size:12px;color:#A0A0A6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">Rust async patterns</span>
+            <div style="height:20px;padding:0 6px;display:flex;align-items:center;gap:4px;border-radius:4px;background:#1D1D21;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#A0A0A6;flex:none;">2 synced<span style="color:#6E6E76;">⌄</span></div>
+          </div>
+          <div style="flex:1;padding:12px;display:flex;flex-direction:column;gap:12px;overflow:hidden;">
+            <div style="display:flex;justify-content:flex-end;"><div style="max-width:280px;padding:8px 10px;background:#1D1D21;border:1px solid #303036;border-radius:8px 8px 2px 8px;font-size:13px;line-height:19px;">Which of the three retry strategies does it actually recommend, and why?</div></div>
+            <div style="display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid #26262A;border-radius:8px;background:#17171A;">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#A0A0A6;letter-spacing:0.04em;text-transform:uppercase;">Working</span>
+                <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#6E6E76;">2.4s</span>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                <div style="display:flex;align-items:center;gap:8px;"><div style="width:6px;height:6px;border-radius:3px;background:#5B9E72;flex:none;"></div><span style="font-size:12px;color:#A0A0A6;flex:1;">Read 41 turns from ChatGPT</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#6E6E76;">0.3s</span></div>
+                <div style="display:flex;align-items:center;gap:8px;"><div style="width:6px;height:6px;border-radius:3px;background:#5B9E72;flex:none;"></div><span style="font-size:12px;color:#A0A0A6;flex:1;">Selected 9 relevant turns</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#6E6E76;">0.6s</span></div>
+                <div style="display:flex;align-items:center;gap:8px;"><div style="width:6px;height:6px;border-radius:3px;background:var(--accent);flex:none;animation:sf-pulse 1.3s ease-in-out infinite;"></div><span style="font-size:12px;color:#F2F2F3;flex:1;">Waiting on claude-sonnet-4.6</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#6E6E76;">1.5s</span></div>
+              </div>
+              <div style="height:2px;background:#26262A;border-radius:1px;overflow:hidden;position:relative;"><div style="position:absolute;top:0;bottom:0;width:33%;background:var(--accent);animation:sf-sweep 1.4s linear infinite;"></div></div>
+            </div>
+          </div>
+          <div style="flex:none;padding:8px;border-top:1px solid #26262A;display:flex;gap:8px;align-items:flex-end;background:#17171A;">
+            <div style="flex:1;min-height:28px;padding:5px 10px;background:#131315;border:1px solid #1E1E21;border-radius:6px;font-size:13px;color:#3F3F45;">Waiting for the answer…</div>
+            <button type="button" style="height:28px;padding:0 12px;border:1px solid #303036;border-radius:4px;background:#1D1D21;color:#F2F2F3;font:inherit;font-size:12px;font-weight:560;cursor:pointer;flex:none;transition:background 90ms linear;" style-hover="background:#26262A">Stop</button>
+          </div>
+          <div style="height:28px;flex:none;padding:0 12px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid #1E1E21;background:#141416;">
+            <div style="display:flex;align-items:center;gap:6px;"><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#A0A0A6;">claude-sonnet-4.6</span><span style="font-size:11px;color:#6E6E76;">⌄</span></div>
+            <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#6E6E76;">9 turns sent</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#A0A0A6;letter-spacing:0.06em;text-transform:uppercase;">Streaming · tokens arriving</span>
+        <div style="width:380px;height:488px;background:#141416;border:1px solid #303036;border-radius:12px;display:flex;flex-direction:column;overflow:hidden;">
+          <div style="height:32px;flex:none;padding:0 8px 0 12px;display:flex;align-items:center;gap:8px;background:#17171A;border-bottom:1px solid #26262A;">
+            <div style="width:6px;height:6px;border-radius:3px;background:var(--accent);flex:none;animation:sf-pulse 1.4s ease-in-out infinite;"></div>
+            <span style="font-size:12px;font-weight:560;letter-spacing:-0.01em;flex:none;">ChatGPT</span>
+            <span style="font-size:12px;color:#A0A0A6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">Rust async patterns</span>
+            <div style="height:20px;padding:0 6px;display:flex;align-items:center;gap:4px;border-radius:4px;background:#1D1D21;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#A0A0A6;flex:none;">2 synced<span style="color:#6E6E76;">⌄</span></div>
+          </div>
+          <div style="height:28px;flex:none;padding:0 8px;display:flex;align-items:center;gap:2px;border-bottom:1px solid #26262A;background:#141416;">
+            <span style="height:20px;padding:0 8px;display:flex;align-items:center;border-radius:4px;background:#26262A;font-size:12px;font-weight:560;color:#F2F2F3;">Retries</span>
+            <span style="height:20px;padding:0 8px;display:flex;align-items:center;border-radius:4px;font-size:12px;color:#A0A0A6;">Idempotency</span>
+            <span style="height:20px;padding:0 8px;display:flex;align-items:center;border-radius:4px;font-size:12px;color:#A0A0A6;">Bench</span>
+            <div style="flex:1;"></div>
+            <span style="width:20px;height:20px;display:flex;align-items:center;justify-content:center;border-radius:4px;color:#6E6E76;font-size:12px;">＋</span>
+          </div>
+          <div style="flex:1;padding:12px;display:flex;flex-direction:column;gap:12px;overflow:hidden;">
+            <div style="display:flex;justify-content:flex-end;"><div style="max-width:280px;padding:8px 10px;background:#1D1D21;border:1px solid #303036;border-radius:8px 8px 2px 8px;font-size:13px;line-height:19px;">Show the backoff it settled on as code.</div></div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <p style="margin:0;font-size:13px;line-height:20px;color:#F2F2F3;text-wrap:pretty;">Exponential with full jitter, capped at <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:12px;padding:1px 4px;background:#1D1D21;border-radius:3px;color:#E8E8EA;">30s</span> — the thread rejects fixed intervals because they resynchronize failures.</p>
+              <div style="border:1px solid #26262A;border-radius:6px;overflow:hidden;background:#101011;">
+                <div style="height:24px;padding:0 8px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #1E1E21;background:#17171A;"><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#6E6E76;">rust</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#6E6E76;">copy</span></div>
+                <pre style="margin:0;padding:8px;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:12px;line-height:18px;color:#C8C8CE;white-space:pre;overflow:hidden;">let d = base * 2u32.pow(n);
+let wait = rng.gen_range(
+  0..d.min(30_000),
+);
+sleep(Duration::from_millis(wait</pre>
+              </div>
+              <p style="margin:0;font-size:13px;line-height:20px;color:#F2F2F3;">Two caveats follow<span style="display:inline-block;width:2px;height:14px;background:var(--accent);vertical-align:-2px;margin-left:2px;animation:sf-caret .9s step-end infinite;"></span></p>
+            </div>
+          </div>
+          <div style="flex:none;padding:8px;border-top:1px solid #26262A;display:flex;gap:8px;align-items:flex-end;background:#17171A;">
+            <div style="flex:1;min-height:28px;padding:5px 10px;background:#141416;border:1px solid #26262A;border-radius:6px;font-size:13px;color:#55555C;">Queue a follow-up…</div>
+            <button type="button" style="height:28px;padding:0 12px;border:1px solid #303036;border-radius:4px;background:#1D1D21;color:#F2F2F3;font:inherit;font-size:12px;font-weight:560;cursor:pointer;flex:none;display:flex;align-items:center;gap:6px;transition:background 90ms linear;" style-hover="background:#26262A"><span style="width:7px;height:7px;background:#F2F2F3;border-radius:1px;"></span>Stop</button>
+          </div>
+          <div style="height:28px;flex:none;padding:0 12px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid #1E1E21;background:#141416;">
+            <div style="display:flex;align-items:center;gap:6px;"><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#A0A0A6;">claude-sonnet-4.6</span><span style="font-size:11px;color:#6E6E76;">⌄</span></div>
+            <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:var(--accent);">streaming · 214 tok</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#A0A0A6;letter-spacing:0.06em;text-transform:uppercase;">Error · no key configured</span>
+        <div style="width:380px;height:488px;background:#141416;border:1px solid #303036;border-radius:12px;display:flex;flex-direction:column;overflow:hidden;">
+          <div style="height:32px;flex:none;padding:0 8px 0 12px;display:flex;align-items:center;gap:8px;background:#17171A;border-bottom:1px solid #26262A;">
+            <div style="width:6px;height:6px;border-radius:3px;background:#D2564B;flex:none;"></div>
+            <span style="font-size:12px;font-weight:560;letter-spacing:-0.01em;flex:none;">ChatGPT</span>
+            <span style="font-size:12px;color:#A0A0A6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">Rust async patterns</span>
+            <div style="height:20px;padding:0 6px;display:flex;align-items:center;gap:4px;border-radius:4px;background:#1D1D21;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#A0A0A6;flex:none;">2 synced<span style="color:#6E6E76;">⌄</span></div>
+          </div>
+          <div style="flex:1;padding:12px;display:flex;flex-direction:column;gap:12px;overflow:hidden;">
+            <div style="display:flex;justify-content:flex-end;"><div style="max-width:280px;padding:8px 10px;background:#1D1D21;border:1px solid #303036;border-radius:8px 8px 2px 8px;font-size:13px;line-height:19px;">Which of the three retry strategies does it recommend?</div></div>
+            <div style="display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid #40282A;border-radius:8px;background:#1A1516;">
+              <div style="display:flex;align-items:center;gap:8px;"><div style="width:6px;height:6px;border-radius:3px;background:#D2564B;"></div><span style="font-size:12px;font-weight:590;color:#E0675C;">Request failed · 401</span></div>
+              <span style="font-size:12px;line-height:18px;color:#A0A0A6;">No API key configured for Anthropic. Your question is saved and will send as soon as a key is added.</span>
+              <div style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;line-height:16px;color:#6E6E76;padding:6px 8px;background:#131315;border:1px solid #26262A;border-radius:4px;">anthropic · missing ANTHROPIC_API_KEY</div>
+              <div style="display:flex;gap:8px;padding-top:4px;">
+                <button type="button" style="height:28px;padding:0 12px;border:none;border-radius:4px;background:var(--accent);color:var(--accent-fg);font:inherit;font-size:12px;font-weight:590;cursor:pointer;transition:background 90ms linear;" style-hover="background:var(--accent-hover)" style-active="background:var(--accent-active)">Add key</button>
+                <button type="button" style="height:28px;padding:0 12px;border:1px solid #303036;border-radius:4px;background:#1D1D21;color:#F2F2F3;font:inherit;font-size:12px;font-weight:560;cursor:pointer;transition:background 90ms linear;" style-hover="background:#26262A">Use local model</button>
+                <button type="button" style="height:28px;padding:0 10px;border:1px solid transparent;border-radius:4px;background:transparent;color:#A0A0A6;font:inherit;font-size:12px;cursor:pointer;transition:background 90ms linear,color 90ms linear;" style-hover="background:#1D1D21;color:#F2F2F3">Retry</button>
+              </div>
+            </div>
+          </div>
+          <div style="flex:none;padding:8px;border-top:1px solid #26262A;display:flex;gap:8px;align-items:flex-end;background:#17171A;">
+            <div style="flex:1;min-height:28px;padding:5px 10px;background:#141416;border:1px solid #26262A;border-radius:6px;font-size:13px;color:#55555C;">Ask about this conversation…</div>
+            <button type="button" style="height:28px;padding:0 12px;border:none;border-radius:4px;background:#2A2621;color:#7A6B57;font:inherit;font-size:12px;font-weight:590;flex:none;">Send</button>
+          </div>
+          <div style="height:28px;flex:none;padding:0 12px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid #1E1E21;background:#141416;">
+            <div style="display:flex;align-items:center;gap:6px;"><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#E0675C;">claude-sonnet-4.6</span><span style="font-size:11px;color:#6E6E76;">⌄</span></div>
+            <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#6E6E76;">no key</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#A0A0A6;letter-spacing:0.06em;text-transform:uppercase;">Disconnected · no extension</span>
+        <div style="width:380px;height:488px;background:#141416;border:1px solid #26262A;border-radius:12px;display:flex;flex-direction:column;overflow:hidden;">
+          <div style="height:32px;flex:none;padding:0 8px 0 12px;display:flex;align-items:center;gap:8px;background:#17171A;border-bottom:1px solid #26262A;">
+            <div style="width:6px;height:6px;border-radius:3px;background:#3F3F45;flex:none;"></div>
+            <span style="font-size:12px;font-weight:560;letter-spacing:-0.01em;color:#6E6E76;flex:1;">No conversation synced</span>
+            <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#4E4E55;flex:none;">offline</span>
+          </div>
+          <div style="flex:1;padding:16px 12px;display:flex;flex-direction:column;gap:16px;justify-content:center;">
+            <div style="display:flex;flex-direction:column;gap:4px;">
+              <span style="font-size:13px;font-weight:590;letter-spacing:-0.012em;">Browser bridge not connected</span>
+              <span style="font-size:12px;line-height:18px;color:#A0A0A6;">SideFlow reads the thread in your front tab through the companion extension. Install it once, then the orb picks up conversations automatically.</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:2px;border-top:1px solid #26262A;border-bottom:1px solid #26262A;padding:8px 0;">
+              <div style="height:24px;display:flex;align-items:center;gap:8px;"><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#5B9E72;width:14px;">✓</span><span style="font-size:12px;color:#A0A0A6;">Local daemon running</span></div>
+              <div style="height:24px;display:flex;align-items:center;gap:8px;"><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#5B9E72;width:14px;">✓</span><span style="font-size:12px;color:#A0A0A6;">Model key present</span></div>
+              <div style="height:24px;display:flex;align-items:center;gap:8px;"><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#6E6E76;width:14px;">—</span><span style="font-size:12px;color:#F2F2F3;">Extension handshake pending</span></div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button type="button" style="height:28px;padding:0 12px;border:none;border-radius:4px;background:var(--accent);color:var(--accent-fg);font:inherit;font-size:12px;font-weight:590;cursor:pointer;transition:background 90ms linear;" style-hover="background:var(--accent-hover)" style-active="background:var(--accent-active)">Install extension</button>
+              <button type="button" style="height:28px;padding:0 10px;border:1px solid transparent;border-radius:4px;background:transparent;color:#A0A0A6;font:inherit;font-size:12px;cursor:pointer;transition:background 90ms linear,color 90ms linear;" style-hover="background:#1D1D21;color:#F2F2F3">Retry handshake</button>
+            </div>
+          </div>
+          <div style="flex:none;padding:8px;border-top:1px solid #26262A;display:flex;gap:8px;align-items:flex-end;background:#17171A;">
+            <div style="flex:1;min-height:28px;padding:5px 10px;background:#131315;border:1px solid #1E1E21;border-radius:6px;font-size:13px;color:#3F3F45;">Connect a browser to ask about a thread</div>
+            <button type="button" style="height:28px;padding:0 12px;border:none;border-radius:4px;background:#1D1D21;color:#4E4E55;font:inherit;font-size:12px;font-weight:590;flex:none;">Send</button>
+          </div>
+          <div style="height:28px;flex:none;padding:0 12px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid #1E1E21;background:#141416;">
+            <div style="display:flex;align-items:center;gap:6px;"><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#6E6E76;">claude-sonnet-4.6</span><span style="font-size:11px;color:#4E4E55;">⌄</span></div>
+            <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#4E4E55;">bridge offline</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#A0A0A6;letter-spacing:0.06em;text-transform:uppercase;">Settled · thread with history</span>
+        <div style="width:380px;height:488px;background:#141416;border:1px solid #303036;border-radius:12px;display:flex;flex-direction:column;overflow:hidden;">
+          <div style="height:32px;flex:none;padding:0 8px 0 12px;display:flex;align-items:center;gap:8px;background:#17171A;border-bottom:1px solid #26262A;">
+            <div style="width:6px;height:6px;border-radius:3px;background:var(--accent);flex:none;"></div>
+            <span style="font-size:12px;font-weight:560;letter-spacing:-0.01em;flex:none;">Claude</span>
+            <span style="font-size:12px;color:#A0A0A6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">Storage engine review</span>
+            <div style="height:20px;padding:0 6px;display:flex;align-items:center;gap:4px;border-radius:4px;background:#1D1D21;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#A0A0A6;flex:none;">2 synced<span style="color:#6E6E76;">⌄</span></div>
+          </div>
+          <div style="height:28px;flex:none;padding:0 8px;display:flex;align-items:center;gap:2px;border-bottom:1px solid #26262A;background:#141416;">
+            <span style="height:20px;padding:0 8px;display:flex;align-items:center;border-radius:4px;font-size:12px;color:#A0A0A6;">Retries</span>
+            <span style="height:20px;padding:0 8px;display:flex;align-items:center;border-radius:4px;background:#26262A;font-size:12px;font-weight:560;color:#F2F2F3;">Idempotency</span>
+            <div style="flex:1;"></div>
+            <span style="width:20px;height:20px;display:flex;align-items:center;justify-content:center;border-radius:4px;color:#6E6E76;font-size:12px;">＋</span>
+          </div>
+          <div style="flex:1;padding:12px;display:flex;flex-direction:column;gap:12px;overflow:hidden;">
+            <div style="display:flex;justify-content:flex-end;"><div style="max-width:280px;padding:8px 10px;background:#1D1D21;border:1px solid #303036;border-radius:8px 8px 2px 8px;font-size:13px;line-height:19px;">Does the key need to survive a restart?</div></div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <p style="margin:0;font-size:13px;line-height:20px;color:#F2F2F3;text-wrap:pretty;">Yes — the thread assumes at-least-once delivery, so the key has to outlive the process:</p>
+              <div style="display:flex;flex-direction:column;gap:4px;">
+                <div style="display:flex;gap:8px;font-size:13px;line-height:19px;color:#F2F2F3;"><span style="color:#6E6E76;flex:none;">1.</span><span>Persist it with the request row, not in memory.</span></div>
+                <div style="display:flex;gap:8px;font-size:13px;line-height:19px;color:#F2F2F3;"><span style="color:#6E6E76;flex:none;">2.</span><span>Expire after the retry window closes.</span></div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;padding-top:4px;border-top:1px solid #1E1E21;">
+                <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#6E6E76;flex:1;">cited turns 12, 27, 39</span>
+                <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#6E6E76;">copy</span>
+                <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#6E6E76;">retry</span>
+              </div>
+            </div>
+          </div>
+          <div style="flex:none;padding:8px;border-top:1px solid #26262A;display:flex;gap:8px;align-items:flex-end;background:#17171A;">
+            <div style="flex:1;min-height:52px;padding:5px 10px;background:#17171A;border:1px solid var(--accent);border-radius:6px;font-size:13px;line-height:19px;color:#F2F2F3;">Rewrite point 2 as a migration note<span style="display:inline-block;width:1px;height:14px;background:var(--accent);vertical-align:-2px;margin-left:1px;animation:sf-caret .9s step-end infinite;"></span></div>
+            <button type="button" style="height:28px;padding:0 12px;border:none;border-radius:4px;background:var(--accent);color:var(--accent-fg);font:inherit;font-size:12px;font-weight:590;cursor:pointer;flex:none;transition:background 90ms linear;" style-hover="background:var(--accent-hover)" style-active="background:var(--accent-active)">Send</button>
+          </div>
+          <div style="height:28px;flex:none;padding:0 12px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid #1E1E21;background:#141416;">
+            <div style="display:flex;align-items:center;gap:6px;"><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#A0A0A6;">gpt-5.2-codex</span><span style="font-size:11px;color:#6E6E76;">⌄</span></div>
+            <span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#6E6E76;">⌘↩ to send</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <sc-if value="{{ showMenus }}" hint-placeholder-val="{{ true }}">
+  <section style="display:flex;flex-direction:column;gap:16px;">
+    <div style="display:flex;align-items:baseline;gap:12px;">
+      <h2 style="margin:0;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;font-weight:590;letter-spacing:0.08em;text-transform:uppercase;color:#6E6E76;">03 — Overflows</h2>
+      <span style="font-size:12px;color:#6E6E76;">Context picker and model picker: same 28px rows, checkmark for current.</span>
+    </div>
+    <div style="display:flex;gap:24px;flex-wrap:wrap;">
+      <div style="width:280px;background:#17171A;border:1px solid #303036;border-radius:8px;overflow:hidden;">
+        <div style="height:24px;padding:0 10px;display:flex;align-items:center;border-bottom:1px solid #26262A;"><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:#6E6E76;">Synced conversations</span></div>
+        <div style="height:28px;padding:0 10px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #1E1E21;background:#1D1D21;"><span style="width:10px;color:var(--accent);font-size:11px;">✓</span><span style="font-size:12px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">ChatGPT — Rust async patterns</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#6E6E76;">41</span></div>
+        <div style="height:28px;padding:0 10px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #1E1E21;"><span style="width:10px;"></span><span style="font-size:12px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#A0A0A6;">Claude — Storage engine review</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#6E6E76;">18</span></div>
+        <div style="height:28px;padding:0 10px;display:flex;align-items:center;gap:8px;"><span style="width:10px;"></span><span style="font-size:12px;flex:1;color:#4E4E55;">Gemini — no active thread</span></div>
+      </div>
+      <div style="width:280px;background:#17171A;border:1px solid #303036;border-radius:8px;overflow:hidden;">
+        <div style="height:24px;padding:0 10px;display:flex;align-items:center;border-bottom:1px solid #26262A;"><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:#6E6E76;">Model</span></div>
+        <div style="height:28px;padding:0 10px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #1E1E21;background:#1D1D21;"><span style="width:10px;color:var(--accent);font-size:11px;">✓</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;flex:1;">claude-sonnet-4.6</span><span style="width:6px;height:6px;border-radius:3px;background:#5B9E72;"></span></div>
+        <div style="height:28px;padding:0 10px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #1E1E21;"><span style="width:10px;"></span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;flex:1;color:#A0A0A6;">gpt-5.2-codex</span><span style="width:6px;height:6px;border-radius:3px;background:#5B9E72;"></span></div>
+        <div style="height:28px;padding:0 10px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #1E1E21;"><span style="width:10px;"></span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;flex:1;color:#A0A0A6;">llama-3.3-70b · local</span><span style="width:6px;height:6px;border-radius:3px;background:#5B9E72;"></span></div>
+        <div style="height:28px;padding:0 10px;display:flex;align-items:center;gap:8px;"><span style="width:10px;"></span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;flex:1;color:#4E4E55;">gemini-3-pro</span><span style="font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;color:#6B4A47;">no key</span></div>
+      </div>
+      <div style="flex:1;min-width:260px;display:flex;flex-direction:column;gap:8px;justify-content:center;">
+        <span style="font-size:12px;font-weight:590;">Notes</span>
+        <span style="font-size:12px;line-height:18px;color:#A0A0A6;max-width:44ch;">The thread switcher row only renders when a second follow-up thread exists — the empty and disconnected states drop it and gain 28px of body. Panel height stays fixed at 488; the message area is the only scroller.</span>
+      </div>
+    </div>
+  </section>
+  </sc-if>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#E08C42&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;options&quot;:[&quot;#E08C42&quot;,&quot;#C4713C&quot;,&quot;#5B9E72&quot;,&quot;#8A7BD8&quot;],&quot;section&quot;:&quot;Theme&quot;},&quot;showMenus&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Sections&quot;}}">
+class Component extends DCLogic {
+  applyAccent() {
+    const hex = this.props.accent || "#E08C42";
+    const r = document.documentElement.style;
+    r.setProperty("--accent", hex);
+    r.setProperty("--accent-hover", this.mix(hex, "#FFFFFF", 0.16));
+    r.setProperty("--accent-active", this.mix(hex, "#000000", 0.16));
+    r.setProperty("--accent-fg", this.mix(hex, "#000000", 0.86));
+  }
+  mix(a, b, t) {
+    const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+    const [r1, g1, b1] = p(a), [r2, g2, b2] = p(b);
+    const c = (x, y) => Math.round(x + (y - x) * t).toString(16).padStart(2, "0");
+    return "#" + c(r1, r2) + c(g1, g2) + c(b1, b2);
+  }
+  componentDidMount() { this.applyAccent(); }
+  componentDidUpdate() { this.applyAccent(); }
+  renderVals() {
+    return { showMenus: this.props.showMenus ?? true };
+  }
+}
+</script>
+</body>
+</html>
