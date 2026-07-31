@@ -9,6 +9,9 @@
     "skipLibCheck": true,
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
+    // src/design/sideflow.tokens.js is plain JS so tailwind.config.mjs (loaded by
+    // Node, which cannot import TS) and the renderer can share one token file.
+    "allowJs": true,
     "isolatedModules": true,
     "moduleDetection": "force",
     "noEmit": true,
